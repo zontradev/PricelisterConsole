@@ -134,6 +134,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'Headquarters, Enterprise, Supplier',
             notes: 'Net 30 payment terms.',
+            country: 'United Kingdom',
+            region: 'England',
+            subRegion: 'Greater London',
+            regionId: 'reg_uk_lon',
             isPrimary: true,
             imageUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=150&auto=format&fit=crop&q=60'
         },
@@ -147,6 +151,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'Wholesale Partner, Retail',
             notes: 'Preferred commercial client.',
+            country: 'United Kingdom',
+            region: 'England',
+            subRegion: 'Manchester Metro',
+            regionId: 'reg_uk_man',
             isPrimary: false,
             imageUrl: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=150&auto=format&fit=crop&q=60'
         }
@@ -163,6 +171,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'Corporate, B2B VIP',
             notes: 'Key IT deployment partner.',
+            country: 'United Kingdom',
+            region: 'England',
+            subRegion: 'Greater London',
+            regionId: 'reg_uk_lon',
             imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=60'
         },
         {
@@ -175,6 +187,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'Design Agency, Priority',
             notes: 'Monthly audio and hardware orders.',
+            country: 'United Kingdom',
+            region: 'Scotland',
+            subRegion: 'Edinburgh Lothian',
+            regionId: 'reg_uk_edi',
             imageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=60'
         }
     ];
@@ -190,6 +206,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'VIP, Power Buyer',
             notes: 'Prefers expedited delivery.',
+            country: 'United Kingdom',
+            region: 'England',
+            subRegion: 'Greater London',
+            regionId: 'reg_uk_lon',
             imageUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=60'
         },
         {
@@ -202,6 +222,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'Retail, Frequent',
             notes: 'Enjoys audio gear and monitors.',
+            country: 'United Kingdom',
+            region: 'England',
+            subRegion: 'West Midlands',
+            regionId: 'reg_uk_bir',
             imageUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=60'
         },
         {
@@ -214,6 +238,10 @@ export const getInitialDemoData = () => {
             status: 'Active',
             tags: 'Tech Lead',
             notes: 'Workstation bulk purchases.',
+            country: 'United Kingdom',
+            region: 'Scotland',
+            subRegion: 'Edinburgh Lothian',
+            regionId: 'reg_uk_edi',
             imageUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=60'
         }
     ];
@@ -342,6 +370,55 @@ export const getInitialDemoData = () => {
             note: 'Completed sale.',
             timestamp: now - (60 * DAY), // 2 Months ago
             createdAt: new Date(now - (60 * DAY)).toISOString()
+        },
+        {
+            id: 'inv_c_6',
+            uniqueId: 'INV-2025-001',
+            invoiceNumber: 'INV-2025-001',
+            title: 'Invoice',
+            customerName: 'Marcus Vance',
+            customerPhone: '+1 (555) 345-9812',
+            customerEmail: 'marcus@vancesystems.com',
+            customerAddress: '420 Innovation Blvd, Austin, TX',
+            businessId: 'bus_apex',
+            status: 'Paid',
+            items: [
+                { productId: 'prd_dell_ultrasharp', name: 'Dell UltraSharp 32" 4K Monitor', quantity: 2, price: 580, unitPrice: 799, total: 1598 }
+            ],
+            subtotal: 1598,
+            discount: 0,
+            additionalCut: 0,
+            tax: 8,
+            shipping: 25,
+            total: 1750.84,
+            note: 'Mid-year equipment invoice.',
+            timestamp: new Date(2025, 5, 20, 14, 30).getTime(), // June 2025
+            createdAt: new Date(2025, 5, 20, 14, 30).toISOString()
+        },
+        {
+            id: 'inv_c_7',
+            uniqueId: 'INV-2024-001',
+            invoiceNumber: 'INV-2024-001',
+            title: 'Invoice',
+            customerName: 'Alexander Wright',
+            customerPhone: '+1 (555) 123-4567',
+            customerEmail: 'alex.wright@gmail.com',
+            customerAddress: '124 Maple Drive, Boston, MA',
+            businessId: 'bus_apex',
+            status: 'Paid',
+            items: [
+                { productId: 'prd_sony_xm5', name: 'Sony WH-1000XM5 Wireless Headphones', quantity: 1, price: 260, unitPrice: 399, total: 399 },
+                { productId: 'prd_airpods_max', name: 'Apple AirPods Max (Silver)', quantity: 1, price: 380, unitPrice: 549, total: 549 }
+            ],
+            subtotal: 948,
+            discount: 10,
+            additionalCut: 0,
+            tax: 8.5,
+            shipping: 10,
+            total: 934.08,
+            note: 'First inaugural store invoice.',
+            timestamp: new Date(2024, 11, 15, 11, 0).getTime(), // December 2024
+            createdAt: new Date(2024, 11, 15, 11, 0).toISOString()
         }
     ];
 
@@ -607,16 +684,70 @@ export const getInitialDemoData = () => {
         }
     ];
 
+    const regions = [
+        {
+            id: 'reg_country_gb',
+            uniqueId: 'REG_GB_001',
+            country: 'United Kingdom',
+            countryCode: 'GB',
+            isNative: true,
+            creatorId: 'DEMO_ADMIN',
+            timestamp: now - 25 * DAY,
+            updateTimestamp: now - 14 * DAY,
+            regions: [
+                {
+                    regionId: 'reg_uk_eng',
+                    name: 'England',
+                    subRegions: [
+                        { subRegionId: 'reg_uk_lon', name: 'Greater London' },
+                        { subRegionId: 'reg_uk_man', name: 'Manchester Metro' },
+                        { subRegionId: 'reg_uk_bir', name: 'West Midlands' }
+                    ]
+                },
+                {
+                    regionId: 'reg_uk_sco',
+                    name: 'Scotland',
+                    subRegions: [
+                        { subRegionId: 'reg_uk_edi', name: 'Edinburgh Lothian' },
+                        { subRegionId: 'reg_uk_gla', name: 'Glasgow Metro' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'reg_country_us',
+            uniqueId: 'REG_US_002',
+            country: 'United States',
+            countryCode: 'US',
+            isNative: false,
+            creatorId: 'DEMO_ADMIN',
+            timestamp: now - 10 * DAY,
+            updateTimestamp: now - 10 * DAY,
+            regions: [
+                {
+                    regionId: 'reg_us_ca',
+                    name: 'California',
+                    subRegions: [
+                        { subRegionId: 'reg_us_bay', name: 'Bay Area' },
+                        { subRegionId: 'reg_us_la', name: 'Los Angeles Metro' }
+                    ]
+                }
+            ]
+        }
+    ];
+
     const settings = {
         isVendingEnabled: true,
         currency: '$',
         currencySymbol: '$',
+        saleGeography: 'SINGLE_COUNTRY',
         theme: 'crimson',
         companyName: 'PriceLister Demo Enterprise'
     };
 
     return {
         Categories: categories,
+        Regions: regions,
         Products: products,
         BusinessProfiles: businesses,
         ClientProfiles: clientProfiles,

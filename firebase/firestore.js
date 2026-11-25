@@ -103,6 +103,9 @@ export const firestoreService = {
                 currencySymbol: mockSaved.currencySymbol || mockSaved.currency || '$',
                 phone: mockSaved.phone || '+1 (555) 019-2834',
                 address: mockSaved.address || '100 Silicon Way, Suite 400, San Jose, CA',
+                country: mockSaved.country || 'United Kingdom',
+                countryCode: mockSaved.countryCode || 'GB',
+                saleGeography: mockSaved.saleGeography || 'SINGLE_COUNTRY',
                 isTestData: true,
                 ...mockSaved
             };
@@ -318,6 +321,7 @@ export const firestoreService = {
                 countryName: (workspaceData.countryName || workspaceData.country || "").trim(),
                 operatedCountry: (workspaceData.operatedCountry || workspaceData.countryName || workspaceData.country || "").trim(),
                 region: (workspaceData.region || "").trim(),
+                saleGeography: workspaceData.saleGeography === 'MULTI_COUNTRY' ? 'MULTI_COUNTRY' : 'SINGLE_COUNTRY',
                 email: workspaceData.email || email || "",
                 adminEmail: email || workspaceData.adminEmail || "",
                 adminName: adminNameResolved,
@@ -881,6 +885,7 @@ export const firestoreService = {
             'Invoices',
             'BusinessInvoices',
             'Categories',
+            'Regions',
             'ClientProfiles',
             'BusinessProfiles',
             'CustomerProfiles',

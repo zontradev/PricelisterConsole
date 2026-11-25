@@ -18,7 +18,9 @@
                         sessionStorage.setItem('pricelister_last_route', '/' + subroute.replace(/^\//, ''));
                     } catch(e) {}
                 }
-                window.location.replace('/app.html');
+                var search = window.location.search || '';
+                var hash = window.location.hash || '';
+                window.location.replace('/app.html' + search + hash);
             } catch(e) {
                 window.location.replace('/index.html');
             }
