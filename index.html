@@ -6692,6 +6692,30 @@
                                     style="width:100%;padding:0.5rem 0.75rem;border-radius:8px;border:1px solid #cbd5e1;font-size:0.85rem;background:#ffffff;">
                             </div>
 
+                            <!-- 2b. Sale Geography Mode (Crucial Setting: Default Single Country) -->
+                            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.75rem;">
+                                <label style="font-weight:800; font-size:0.78rem; color:var(--text-primary); margin-bottom:0.45rem; display:flex; align-items:center; justify-content:space-between;">
+                                    <span>Sale Geography Mode</span>
+                                    <span style="font-size:0.68rem; font-weight:700; color:#64748b; text-transform:uppercase;">Default: Single Country</span>
+                                </label>
+                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
+                                    <label style="display:flex; align-items:flex-start; gap:0.45rem; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:8px; padding:0.5rem 0.6rem; cursor:pointer; font-size:0.76rem;">
+                                        <input type="radio" name="ws-sale-geography" value="SINGLE_COUNTRY" checked style="margin-top:2px; accent-color:#09090b;">
+                                        <div>
+                                            <div style="font-weight:800; color:#09090b;">Single Country</div>
+                                            <div style="color:#64748b; font-size:0.69rem; line-height:1.25;">Follows Workspace Country (Region &gt; Sub-Region)</div>
+                                        </div>
+                                    </label>
+                                    <label style="display:flex; align-items:flex-start; gap:0.45rem; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:8px; padding:0.5rem 0.6rem; cursor:pointer; font-size:0.76rem;">
+                                        <input type="radio" name="ws-sale-geography" value="MULTI_COUNTRY" style="margin-top:2px; accent-color:#09090b;">
+                                        <div>
+                                            <div style="font-weight:800; color:#09090b;">Multi Country</div>
+                                            <div style="color:#64748b; font-size:0.69rem; line-height:1.25;">Country &rarr; Region &gt; Sub-Region analytics</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
                             <!-- 3. Currency (Independent from Country) & Currency Symbol -->
                             <div style="display:grid; grid-template-columns: 1fr 100px; gap:0.6rem; align-items:flex-end;">
                                 <div>

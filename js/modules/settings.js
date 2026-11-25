@@ -303,6 +303,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const wsCountry = currentSettings.country || currentSettings.countryName || wsData.country || 'United Kingdom';
         const wsCountryCode = currentSettings.countryCode || wsData.countryCode || 'GB';
         const wsRegion = currentSettings.region || wsData.region || 'England';
+        const wsSaleGeo = (currentSettings.saleGeography || wsData.saleGeography || 'SINGLE_COUNTRY') === 'MULTI_COUNTRY' ? 'MULTI_COUNTRY' : 'SINGLE_COUNTRY';
         const wsCurrencyCode = (currentSettings.currencyCode || wsData.currencyCode || 'EUR').toUpperCase();
         const wsCurrencyName = currentSettings.currencyName || wsData.currencyName || 'Euro';
         const matchedCountry = COUNTRIES_LIST.find(c => c.name.toLowerCase() === wsCountry.toLowerCase() || c.code === wsCountryCode) || { flag: '', name: wsCountry };
@@ -442,6 +443,10 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                         <div style="display: flex; align-items: center; gap: 0.4rem;">
                             <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Region:</span>
                             <strong id="hero-live-region" style="color: #cbd5e1;">${escapeHtml(wsRegion || 'Global')}</strong>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Sale Geography:</span>
+                            <strong id="hero-live-geography" style="color: #ffffff; background: rgba(255,255,255,0.14); padding: 0.1rem 0.45rem; border-radius: 5px; font-size: 0.72rem;">${wsSaleGeo === 'MULTI_COUNTRY' ? 'Multi Country' : 'Single Country'}</strong>
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.4rem;">
                             <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Currency:</span>
@@ -800,6 +805,20 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                         Sub-national jurisdiction displayed in the workspace header banner.
                                     </small>
                                 </div>
+
+                                <div id="set-sale-geography-card" class="form-group" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:0.75rem; transition: all 0.25s ease;">
+                                    <label style="font-weight: 800; font-size: 0.84rem; color: #09090b; margin-bottom: 0.35rem; display: flex; justify-content:space-between; align-items:center;">
+                                        <span>Sale Geography Mode</span>
+                                        <a href="#/country-region" style="font-size:0.72rem; font-weight:700; color:#2563eb; text-decoration:none;">Open Country &amp; Region &gt;</a>
+                                    </label>
+                                    <select id="set-sale-geography" class="form-control" style="border-radius: 8px; font-weight: 700; cursor: pointer; background:#ffffff; color:#09090b;">
+                                        <option value="SINGLE_COUNTRY" ${wsSaleGeo === 'SINGLE_COUNTRY' ? 'selected' : ''}>Single Country (Workspace Country)</option>
+                                        <option value="MULTI_COUNTRY" ${wsSaleGeo === 'MULTI_COUNTRY' ? 'selected' : ''}>Global Reach (Multi Country)</option>
+                                    </select>
+                                    <small style="color: #64748b; font-size: 0.73rem; margin-top: 0.35rem; display: block; line-height:1.35;">
+                                        <strong>Single Country</strong> shows Region &gt; Sub-Region analytics for your native country. <strong>Multi Country</strong> enables full Country &gt; Region &gt; Sub-Region tracking.
+                                    </small>
+                                </div>
                             </div>
 
                             <!-- Card 2: Accounting Currency Standard -->
@@ -1146,6 +1165,31 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             });
         });
 
+        // Deep-link focus handler (e.g. from Country & Region -> Switch Single / Multi Country)
+        try {
+            const rawFocus = sessionStorage.getItem('pricelister_settings_focus');
+            if (rawFocus) {
+                sessionStorage.removeItem('pricelister_settings_focus');
+                const focusCfg = JSON.parse(rawFocus);
+                if (focusCfg?.tab) {
+                    const targetTabBtn = container.querySelector(`.settings-tab-btn[data-tab="${focusCfg.tab}"]`);
+                    if (targetTabBtn) targetTabBtn.click();
+                }
+                if (focusCfg?.targetId) {
+                    setTimeout(() => {
+                        const targetEl = container.querySelector(`#${focusCfg.targetId}`);
+                        if (targetEl) {
+                            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            targetEl.classList.remove('settings-focus-blink');
+                            void targetEl.offsetWidth;
+                            targetEl.classList.add('settings-focus-blink');
+                            setTimeout(() => targetEl.classList.remove('settings-focus-blink'), 1800);
+                        }
+                    }, 120);
+                }
+            }
+        } catch (e) {}
+
         // Theme Mode settings controller
         const themeCards = container.querySelectorAll('.settings-theme-card');
         const activeThemeLabel = container.querySelector('#settings-active-theme-label');
@@ -1198,6 +1242,8 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
         const countrySelect = container.querySelector('#set-country');
         const regionInput = container.querySelector('#set-region');
+        const saleGeoSelect = container.querySelector('#set-sale-geography');
+        const heroLiveGeo = container.querySelector('#hero-live-geography');
         const currencyCodeSelect = container.querySelector('#set-currency-code');
         const currencyNameInput = container.querySelector('#set-currency-name');
         const currencyInput = container.querySelector('#set-currency');
@@ -1259,6 +1305,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             country: (countrySelect ? countrySelect.value.trim() : (wsCountry || '')),
             countryCode: (countrySelect?.selectedOptions?.[0]?.getAttribute('data-code') || wsCountryCode || '').trim(),
             region: (regionInput ? regionInput.value.trim() : (wsRegion || '')),
+            saleGeography: (saleGeoSelect ? saleGeoSelect.value : wsSaleGeo),
             name: (nameInput ? nameInput.value.trim() : (wsDisplayName || '')),
             tradeName: (tradeNameInput ? tradeNameInput.value.trim() : (wsTradeName || '')),
             industry: industrySelect ? industrySelect.value : (wsIndustry || 'General Commercial'),
@@ -1290,6 +1337,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 current.currencyName !== savedSnapshot.currencyName ||
                 current.country !== savedSnapshot.country ||
                 current.region !== savedSnapshot.region ||
+                current.saleGeography !== savedSnapshot.saleGeography ||
                 current.name !== savedSnapshot.name ||
                 current.tradeName !== savedSnapshot.tradeName ||
                 current.industry !== savedSnapshot.industry ||
@@ -1399,6 +1447,9 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             if (heroLiveRegion) {
                 heroLiveRegion.textContent = regionVal;
             }
+            if (heroLiveGeo && saleGeoSelect) {
+                heroLiveGeo.textContent = saleGeoSelect.value === 'MULTI_COUNTRY' ? 'Multi Country' : 'Single Country';
+            }
         };
 
         if (countrySelect) {
@@ -1410,6 +1461,12 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
         if (regionInput) {
             regionInput.addEventListener('input', () => {
+                updateCurrencyPreview();
+                checkDirty();
+            });
+        }
+        if (saleGeoSelect) {
+            saleGeoSelect.addEventListener('change', () => {
                 updateCurrencyPreview();
                 checkDirty();
             });
@@ -1710,6 +1767,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             
             if (countrySelect && savedSnapshot.country) countrySelect.value = savedSnapshot.country;
             if (regionInput) regionInput.value = savedSnapshot.region || '';
+            if (saleGeoSelect) saleGeoSelect.value = savedSnapshot.saleGeography || 'SINGLE_COUNTRY';
             if (currencyCodeSelect && savedSnapshot.currencyCode) currencyCodeSelect.value = savedSnapshot.currencyCode;
             if (currencyNameInput) currencyNameInput.value = savedSnapshot.currencyName || '';
 
@@ -1801,6 +1859,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             const chosenCountry = (countrySelect?.value || wsCountry || 'United Kingdom').trim();
             const chosenCountryCode = countrySelect?.selectedOptions?.[0]?.getAttribute('data-code') || wsCountryCode || 'GB';
             const chosenRegion = (regionInput?.value || wsRegion || '').trim();
+            const chosenSaleGeo = (saleGeoSelect?.value === 'MULTI_COUNTRY') ? 'MULTI_COUNTRY' : 'SINGLE_COUNTRY';
             const chosenCurrencyCode = (currencyCodeSelect?.value || wsCurrencyCode || 'USD').toUpperCase();
             const chosenCurrencyName = (currencyNameInput?.value || wsCurrencyName || 'US Dollar').trim();
 
@@ -1815,6 +1874,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 countryName: chosenCountry,
                 operatedCountry: chosenCountry,
                 region: chosenRegion,
+                saleGeography: chosenSaleGeo,
                 name: (nameInput?.value || '').trim(),
                 tradeName: (tradeNameInput?.value || nameInput?.value || '').trim(),
                 industry: industrySelect?.value || 'General Commercial',

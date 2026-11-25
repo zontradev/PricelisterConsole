@@ -4,7 +4,7 @@
  * and serves the respective HTML file (app.html or index.html or login.html) without server 404 crashes.
  */
 
-const CACHE_NAME = 'pricelister-spa-v4';
+const CACHE_NAME = 'pricelister-spa-v5';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
@@ -33,14 +33,14 @@ self.addEventListener('fetch', (event) => {
         if (path.startsWith('/workspace/')) {
             const cleanPath = url.pathname.replace(/^\/workspace/i, '');
             event.respondWith(
-                fetch(cleanPath).catch(() => fetch(event.request))
+                fetch(cleanPath, { cache: 'no-cache' }).catch(() => fetch(event.request))
             );
             return;
         }
         if (path.startsWith('/demo/')) {
             const cleanPath = url.pathname.replace(/^\/demo/i, '');
             event.respondWith(
-                fetch(cleanPath).catch(() => fetch(event.request))
+                fetch(cleanPath, { cache: 'no-cache' }).catch(() => fetch(event.request))
             );
             return;
         }

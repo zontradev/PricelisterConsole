@@ -2,9 +2,10 @@
  * Simple SPA Router for Workspace
  */
 
-import { renderOverview } from './workspace.js';
+import { renderDashboard, renderOverview } from './modules/dashboard.js';
 import { renderProducts } from './modules/products.js';
 import { renderCategories } from './modules/categories.js';
+import { renderCountryRegion } from './modules/countryRegion.js';
 import { renderMarketInserter } from './modules/marketInserter.js';
 import { renderPeople } from './modules/people.js';
 import { renderInvoices } from './modules/invoices.js';
@@ -23,6 +24,7 @@ import { renderProfitCalculator } from './modules/profitCalculator.js';
 import { renderShippingExport } from './modules/shippingExport.js';
 import { renderSupplierMarket } from './modules/supplierMarket.js';
 import { renderAutomationCenter } from './modules/automationCenter.js';
+import { initGlobalCustomDatePickers } from './utils/customDatePicker.js';
 import { authService } from '../firebase/auth.js';
 import { firestoreService } from '../firebase/firestore.js';
 
@@ -186,7 +188,7 @@ export const hasUnsavedChanges = () => {
 };
 
 const routes = {
-    '/overview': { render: (c, w) => renderOverview(c, w), title: 'Workspace / Overview' },
+    '/overview': { render: (c, w) => renderDashboard(c, w), title: 'Workspace / Overview' },
     '/analytics': { render: (c, w, feat) => renderAnalyticsHub(c, w, feat), title: 'Workspace / Data Analytics' },
     '/schema-analyzer': { render: (c, w, param) => renderSchemaAnalyzer(c, w, param), title: 'Workspace / Schema Analyzer' },
     '/members': { render: (c, w) => renderMembers(c, w), title: 'Workspace / Members & Contributions' },
@@ -215,6 +217,8 @@ const routes = {
     '/customers': { render: (c, w) => renderPeople(c, w, 'customers'), title: 'Contracts / Customers & Clients' },
     '/businesses': { render: (c, w) => renderPeople(c, w, 'businesses'), title: 'Contracts / Businesses' },
     '/clients': { render: (c, w) => renderPeople(c, w, 'clients'), title: 'Contracts / Clients' },
+    '/country-region': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country & Region' },
+    '/regions': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country & Region' },
     '/suppliers': { render: (c, w) => renderSupplierMarket(c, w, 'directory'), title: 'Contracts / Supplyers' },
 
     // AUTOMATION (Module 05)
@@ -408,6 +412,10 @@ export const initRouter = async (workspaceIdParam = null) => {
             // Save scroll position of previous route before leaving
             if (currentActiveRoute && currentActiveRoute !== targetPath) {
                 saveScrollPosition('route:' + currentActiveRoute);
+                try {
+                    sessionStorage.setItem('pricelister_prev_route', currentActiveRoute);
+                    window.__pricelister_prev_route = currentActiveRoute;
+                } catch (e) {}
             }
             currentActiveRoute = targetPath;
             try {
@@ -465,6 +473,9 @@ export const initRouter = async (workspaceIdParam = null) => {
                     mainContainer.appendChild(routeContainer);
                     await route.render(routeContainer, currentWorkspaceId, routeParam);
                     
+                    // Initialize custom date and datetime pickers across newly rendered view
+                    initGlobalCustomDatePickers(routeContainer);
+
                     // Sectional Scroll Memory: Restore target screen's scroll position (defaults to 0 for fresh/unvisited screens)
                     restoreScrollPosition('route:' + targetPath, 0);
                 }

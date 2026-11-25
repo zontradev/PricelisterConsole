@@ -349,6 +349,8 @@ export class WorkspaceInfo {
         this.operatedCountry = data.operatedCountry || data.country || "United Kingdom";
         this.countryCode = data.countryCode || "GB";
         this.region = data.region || "";
+        this.saleGeography = data.saleGeography === 'MULTI_COUNTRY' ? 'MULTI_COUNTRY' : 'SINGLE_COUNTRY';
+        this.saleGeography = data.saleGeography === 'MULTI_COUNTRY' ? 'MULTI_COUNTRY' : 'SINGLE_COUNTRY';
 
         // Independent Currency fields
         this.currencyCode = data.currencyCode || "EUR";
@@ -506,6 +508,10 @@ export class BusinessProfile {
         this.updatedTimestamp = data.updatedTimestamp || Date.now();
         this.creatorId = data.creatorId || "";
         this.isPrimary = Boolean(data.isPrimary) || false;
+        this.country = data.country || "";
+        this.region = data.region || "";
+        this.subRegion = data.subRegion || "";
+        this.regionId = data.regionId || "";
     }
 }
 
@@ -519,6 +525,10 @@ export class ClientProfile {
         this.phone = data.phone || "";
         this.address = data.address || "";
         this.email = data.email || "";
+        this.country = data.country || "";
+        this.region = data.region || "";
+        this.subRegion = data.subRegion || "";
+        this.regionId = data.regionId || "";
         this.imageUrl = data.imageUrl || data.imageUri || "";
         this.imageUri = data.imageUri || data.imageUrl || "";
         this.tags = Array.isArray(data.tags) ? data.tags : (data.tags ? String(data.tags).split(',').map(s => s.trim()) : []);
@@ -539,6 +549,10 @@ export class CustomerProfile {
         this.phone = data.phone || "";
         this.address = data.address || "";
         this.email = data.email || "";
+        this.country = data.country || "";
+        this.region = data.region || "";
+        this.subRegion = data.subRegion || "";
+        this.regionId = data.regionId || "";
         this.imageUrl = data.imageUrl || data.imageUri || "";
         this.imageUri = data.imageUri || data.imageUrl || "";
         this.tags = Array.isArray(data.tags) ? data.tags : (data.tags ? String(data.tags).split(',').map(s => s.trim()) : []);
@@ -546,6 +560,37 @@ export class CustomerProfile {
         this.status = data.status || "Active";
         this.creatorId = data.creatorId || "";
         this.timestamp = data.timestamp || Date.now();
+    }
+}
+
+export class Region {
+    constructor(data = {}) {
+        this.id = data.id || null;
+        this.country = data.country || "";
+        this.countryCode = data.countryCode || "";
+        this.isNative = Boolean(data.isNative);
+        // Chained hierarchy: 1 Country preset holds multiple Regions, each holding multiple Sub-Regions
+        this.regions = Array.isArray(data.regions)
+            ? data.regions.map(r => ({
+                regionId: r.regionId || generateUniqueId(),
+                name: String(r.name || r.region || "").trim(),
+                subRegions: Array.isArray(r.subRegions)
+                    ? r.subRegions.map(sr => ({
+                        subRegionId: sr.subRegionId || generateUniqueId(),
+                        name: String(typeof sr === 'string' ? sr : (sr.name || sr.subRegion || "")).trim()
+                    })).filter(sr => sr.name)
+                    : []
+            })).filter(r => r.name)
+            : (data.region ? [{
+                regionId: data.regionId || generateUniqueId(),
+                name: String(data.region).trim(),
+                subRegions: data.subRegion ? [{ subRegionId: generateUniqueId(), name: String(data.subRegion).trim() }] : []
+            }] : []);
+        this.creatorId = data.creatorId || "";
+        this.uniqueId = data.uniqueId || generateUniqueId();
+        this.timestamp = Number(data.timestamp) || Date.now();
+        this.updateTimestamp = Number(data.updateTimestamp || data.updatedTimestamp) || Date.now();
+        this.updatedTimestamp = this.updateTimestamp;
     }
 }
 

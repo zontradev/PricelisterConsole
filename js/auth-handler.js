@@ -2238,6 +2238,9 @@ export const initAuthHandler = (pageType) => {
 
                     window.__activeWorkspace = workspace;
                     window.__activeWorkspaceId = workspace.id;
+                    if (workspace.id) {
+                        try { localStorage.setItem('pricelister_active_ws', workspace.id); } catch(e) {}
+                    }
 
                     // Sync current active workspace into User Collection Workspace History
                     try {
@@ -3193,6 +3196,9 @@ export const initAuthHandler = (pageType) => {
                 code: 'GB', name: 'United Kingdom', flag: '🇬🇧', region: 'England'
             };
             const regionVal = (document.getElementById('ws-region')?.value || matchedCountry.region || "").trim();
+            const saleGeographyVal = document.querySelector('input[name="ws-sale-geography"]:checked')?.value === 'MULTI_COUNTRY'
+                ? 'MULTI_COUNTRY'
+                : 'SINGLE_COUNTRY';
 
             // Currency & Symbol (Independent)
             const selectedCurrCode = wsCurrencySelect?.value || "EUR";
@@ -3246,6 +3252,7 @@ export const initAuthHandler = (pageType) => {
                 countryCode: matchedCountry.code,
                 operatedCountry: selectedCountryName,
                 region: regionVal,
+                saleGeography: saleGeographyVal,
 
                 // Explicit Currency fields
                 currencyCode: matchedCurr.code,

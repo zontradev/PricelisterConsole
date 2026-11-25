@@ -1,4 +1,4 @@
-import { firestoreService } from '../../firebase/firestore.js';
+import { firestoreService, getRepoCache } from '../../firebase/firestore.js';
 import { authService } from '../../firebase/auth.js';
 import { getRoleBadgeHtml } from '../auth-handler.js';
 import { getProductService } from '../services/productService.js';
@@ -10,6 +10,276 @@ import { firebaseApp } from '../../firebase/firebase-config.js';
 
 const db = getFirestore(firebaseApp);
 
+// Fast In-Memory & Storage Cache for Instant Render
+const membersActivityCache = new Map();
+
+const getCachedMembersData = (wsId) => {
+    const key = wsId || 'default';
+    if (membersActivityCache.has(key)) return membersActivityCache.get(key);
+    try {
+        const raw = sessionStorage.getItem(`pl_members_activity_${key}`) || localStorage.getItem(`pl_members_activity_${key}`);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.wsInfo) {
+                membersActivityCache.set(key, parsed);
+                return parsed;
+            }
+        }
+    } catch (e) {}
+    return null;
+};
+
+const setCachedMembersData = (wsId, data) => {
+    const key = wsId || 'default';
+    membersActivityCache.set(key, data);
+    try {
+        const str = JSON.stringify(data);
+        sessionStorage.setItem(`pl_members_activity_${key}`, str);
+        localStorage.setItem(`pl_members_activity_${key}`, str);
+    } catch (e) {}
+};
+
+// Modern Skeleton Shimmer Placeholder
+const renderMembersSkeletonShimmer = (container) => {
+    container.innerHTML = `
+        <div class="module-header" style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div>
+                <div class="skeleton-shimmer" style="width: 320px; height: 32px; border-radius: 8px; margin-bottom: 0.5rem;"></div>
+                <div class="skeleton-shimmer" style="width: 440px; height: 16px; border-radius: 6px;"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width: 170px; height: 38px; border-radius: 10px;"></div>
+        </div>
+
+        <!-- 1. Executive KPI Header Card Skeleton -->
+        <div class="card" style="padding: 1.5rem 1.75rem; border-radius: 14px; margin-bottom: 1.5rem; background: #ffffff; border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.25rem;">
+                <div style="display:flex; align-items:center; gap:1.25rem;">
+                    <div class="skeleton-shimmer" style="width:64px; height:64px; border-radius:14px; flex-shrink:0;"></div>
+                    <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                        <div class="skeleton-shimmer" style="width:130px; height:12px; border-radius:4px;"></div>
+                        <div class="skeleton-shimmer" style="width:200px; height:24px; border-radius:6px;"></div>
+                        <div class="skeleton-shimmer" style="width:340px; height:14px; border-radius:4px;"></div>
+                    </div>
+                </div>
+                <div class="skeleton-shimmer" style="width:180px; height:32px; border-radius:8px;"></div>
+            </div>
+
+            <!-- 5 KPI Metric Tiles Skeleton -->
+            <div style="margin-top:1.5rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:0.85rem; border-top:1px solid var(--border-color); padding-top:1.25rem;">
+                ${Array(5).fill(0).map(() => `
+                    <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
+                        <div class="skeleton-shimmer" style="width:75px; height:12px; border-radius:4px; margin-bottom:0.45rem;"></div>
+                        <div class="skeleton-shimmer" style="width:50px; height:26px; border-radius:6px;"></div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <!-- Search Bar Skeleton -->
+        <div style="margin-bottom: 1.5rem;">
+            <div class="skeleton-shimmer" style="width:100%; height:42px; border-radius:10px;"></div>
+        </div>
+
+        <!-- Member Cards Skeleton Rows -->
+        <div style="display:flex; flex-direction:column; gap:1.5rem;">
+            <div>
+                <div class="skeleton-shimmer" style="width:110px; height:14px; border-radius:4px; margin-bottom:0.65rem;"></div>
+                <div class="card" style="padding:1rem 1.25rem; border-radius:12px; border:1px solid var(--border-color); background:#ffffff; margin-bottom:0.75rem; display:flex; align-items:center; justify-content:space-between;">
+                    <div style="display:flex; align-items:center; gap:0.85rem;">
+                        <div class="skeleton-shimmer" style="width:36px; height:36px; border-radius:50%; flex-shrink:0;"></div>
+                        <div style="display:flex; flex-direction:column; gap:0.35rem;">
+                            <div style="display:flex; gap:0.5rem; align-items:center;">
+                                <div class="skeleton-shimmer" style="width:160px; height:18px; border-radius:4px;"></div>
+                                <div class="skeleton-shimmer" style="width:65px; height:18px; border-radius:9999px;"></div>
+                            </div>
+                            <div class="skeleton-shimmer" style="width:220px; height:12px; border-radius:4px;"></div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:0.4rem;">
+                        <div class="skeleton-shimmer" style="width:90px; height:24px; border-radius:6px;"></div>
+                        <div class="skeleton-shimmer" style="width:90px; height:24px; border-radius:6px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="skeleton-shimmer" style="width:90px; height:14px; border-radius:4px; margin-bottom:0.65rem;"></div>
+                ${Array(2).fill(0).map(() => `
+                    <div class="card" style="padding:1rem 1.25rem; border-radius:12px; border:1px solid var(--border-color); background:#ffffff; margin-bottom:0.75rem; display:flex; align-items:center; justify-content:space-between;">
+                        <div style="display:flex; align-items:center; gap:0.85rem;">
+                            <div class="skeleton-shimmer" style="width:36px; height:36px; border-radius:50%; flex-shrink:0;"></div>
+                            <div style="display:flex; flex-direction:column; gap:0.35rem;">
+                                <div style="display:flex; gap:0.5rem; align-items:center;">
+                                    <div class="skeleton-shimmer" style="width:150px; height:18px; border-radius:4px;"></div>
+                                    <div class="skeleton-shimmer" style="width:60px; height:18px; border-radius:9999px;"></div>
+                                </div>
+                                <div class="skeleton-shimmer" style="width:190px; height:12px; border-radius:4px;"></div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:0.4rem;">
+                            <div class="skeleton-shimmer" style="width:85px; height:24px; border-radius:6px;"></div>
+                            <div class="skeleton-shimmer" style="width:85px; height:24px; border-radius:6px;"></div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+};
+
+const renderMembersContent = (container, data) => {
+    const { wsInfo, adminData, coAdmins, workers, totalTeamProducts, totalTeamInvoices, totalTeamCategories, totalTeamDeletions, adminUid } = data;
+    const allMemberList = [adminData, ...coAdmins, ...workers];
+
+    container.innerHTML = `
+        <div class="module-header" style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div>
+                <h2 style="margin:0 0 0.35rem 0; font-size:1.65rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Workspace Members &amp; Contributions</h2>
+                <p style="color: var(--text-secondary); margin: 0; font-size:0.88rem;">Monitor team distribution, real-time activity metrics, and contribution logs.</p>
+            </div>
+            <div style="display:flex; gap:0.75rem;">
+                <button class="btn btn-secondary" onclick="window.location.hash='#/workspace'" style="font-weight:700; display:flex; align-items:center; gap:0.45rem; padding:0.55rem 1rem; border:1px solid var(--border-color); background:#ffffff; color:var(--text-primary); border-radius:10px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    Permissions &amp; Invite
+                </button>
+            </div>
+        </div>
+
+        <!-- 1. WORKSPACE MANAGEMENT HEADER & KPI METRICS -->
+        <div class="card" style="padding: 1.5rem 1.75rem; border-radius: 14px; margin-bottom: 1.5rem; background: #ffffff; border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.25rem;">
+                <div style="display:flex; align-items:center; gap:1.25rem;">
+                    <!-- Square-Rounded Elevated Workspace Logo Box -->
+                    <div style="width:64px; height:64px; border-radius:14px; background:#ffffff; border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.04); overflow:hidden; flex-shrink:0;">
+                        ${(wsInfo.logoUrl || wsInfo.logo) ? `
+                            <img src="${wsInfo.logoUrl || wsInfo.logo}" alt="Workspace Logo" style="width:100%; height:100%; object-fit:cover;" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f4f4f5;color:var(--text-primary);font-weight:800;font-size:1.35rem;\\'>${(wsInfo.name || 'W').substring(0, 2).toUpperCase()}</div>';">
+                        ` : `
+                            <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#f4f4f5; color:var(--text-primary); font-weight:800; font-size:1.35rem;">
+                                ${(wsInfo.name || 'W').substring(0, 2).toUpperCase()}
+                            </div>
+                        `}
+                    </div>
+                    <div>
+                        <div style="font-size:0.72rem; font-weight:800; color:var(--text-secondary); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:0.25rem;">
+                            WORKSPACE ACTIVITY HUB
+                        </div>
+                        <h1 style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">
+                            ${wsInfo.name || 'Workspace'}
+                        </h1>
+                        <p style="color: var(--text-secondary); font-size:0.85rem; margin:0;">
+                            Real-time contribution logs, catalog additions, and deletion audits across all team members.
+                        </p>
+                    </div>
+                </div>
+                <div style="background:#ffffff; padding:0.5rem 0.85rem; border-radius:8px; border:1px solid var(--border-color); font-size:0.82rem;">
+                    <span style="color:var(--text-secondary);">Workspace ID:</span> 
+                    <code style="font-family:monospace; font-weight:700; color:var(--text-primary); margin-left:4px;">${wsInfo.workspaceId || adminUid}</code>
+                </div>
+            </div>
+
+            <!-- 5 Executive KPI Metric Tiles -->
+            <div style="margin-top:1.5rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:0.85rem; border-top:1px solid var(--border-color); padding-top:1.25rem;">
+                <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
+                    <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Team Members</div>
+                    <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${allMemberList.length}</div>
+                </div>
+                <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
+                    <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Products Created</div>
+                    <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamProducts}</div>
+                </div>
+                <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
+                    <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Invoices Created</div>
+                    <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamInvoices}</div>
+                </div>
+                <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
+                    <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Categories</div>
+                    <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamCategories}</div>
+                </div>
+                <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
+                    <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Audit Deletions</div>
+                    <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamDeletions}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Filter Bar -->
+        <div style="margin-bottom: 1.5rem; display:flex; gap:0.75rem;">
+            <input type="text" id="members-search-input" placeholder="Search members by email, name or ID..." style="flex:1; padding:0.65rem 1rem; border-radius:10px; border:1px solid var(--border-color); font-size:0.88rem; background:#ffffff; color:var(--text-primary); box-shadow:var(--shadow-subtle);">
+        </div>
+
+        <!-- 2. MEMBERS LIST SECTION -->
+        <div id="members-container-list" style="display:flex; flex-direction:column; gap:1.5rem;">
+            
+            <!-- SECTION: ADMINISTRATOR -->
+            <div class="member-group-section" data-group="admin">
+                <div style="font-size:0.75rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.65rem; padding-left:0.25rem;">
+                    ADMINISTRATOR
+                </div>
+                ${renderMemberRowHtml(adminData, true)}
+            </div>
+
+            <!-- SECTION: CO-ADMINS -->
+            ${coAdmins.length > 0 ? `
+                <div class="member-group-section" data-group="coadmin">
+                    <div style="font-size:0.75rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.65rem; padding-left:0.25rem;">
+                        CO-ADMINS (${coAdmins.length})
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                        ${coAdmins.map(ca => renderMemberRowHtml(ca, false)).join('')}
+                    </div>
+                </div>
+            ` : ''}
+
+            <!-- SECTION: WORKERS -->
+            ${workers.length > 0 ? `
+                <div class="member-group-section" data-group="worker">
+                    <div style="font-size:0.75rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.65rem; padding-left:0.25rem;">
+                        WORKERS (${workers.length})
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                        ${workers.map(w => renderMemberRowHtml(w, false)).join('')}
+                    </div>
+                </div>
+            ` : ''}
+
+            ${coAdmins.length === 0 && workers.length === 0 ? `
+                <div class="card" style="padding: 2rem; text-align:center; color:var(--text-secondary); border-radius:12px; background:#ffffff; border:1px solid var(--border-color);">
+                    <p style="margin:0; font-size:0.9rem;">No additional workers or co-admins joined this workspace yet.</p>
+                    <button class="btn btn-sm btn-primary mt-12" onclick="window.location.hash='#/workspace'" style="margin-top:0.75rem; font-weight:700;">Invite Worker</button>
+                </div>
+            ` : ''}
+        </div>
+    `;
+
+    // Attach Expand / Collapse Toggle Listeners
+    container.querySelectorAll('.member-row-header').forEach(header => {
+        header.addEventListener('click', () => {
+            const targetId = header.getAttribute('data-target');
+            const content = container.querySelector(`#${targetId}`);
+            const arrow = header.querySelector('.expand-icon');
+            if (content) {
+                const isHidden = content.style.display === 'none';
+                content.style.display = isHidden ? 'block' : 'none';
+                if (arrow) {
+                    arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+                }
+            }
+        });
+    });
+
+    // Search Filter
+    const searchInput = container.querySelector('#members-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            container.querySelectorAll('.member-card-wrapper').forEach(card => {
+                const text = card.textContent.toLowerCase();
+                card.style.display = text.includes(query) ? 'block' : 'none';
+            });
+        });
+    }
+};
+
 export const renderMembers = async (container, workspaceId) => {
     const currentUser = authService.getCurrentUser();
     if (!currentUser) {
@@ -17,17 +287,13 @@ export const renderMembers = async (container, workspaceId) => {
         return;
     }
 
-    // Skeleton loading state
-    container.innerHTML = `
-        <div class="module-header" style="margin-bottom: 1.5rem;">
-            <h2>Workspace Members</h2>
-            <p style="color: var(--text-secondary); margin: 0.25rem 0 0 0;">View activity, creations, and deletion statistics for all connected members.</p>
-        </div>
-        <div class="card" style="padding: 2.5rem; text-align:center;">
-            <div class="spinner-sm" style="display:inline-block; margin-right:8px;"></div>
-            Loading member contributions & activity...
-        </div>
-    `;
+    // 1. Instant Cache Check for 0ms Rendering
+    const cachedData = getCachedMembersData(workspaceId);
+    if (cachedData) {
+        renderMembersContent(container, cachedData);
+    } else {
+        renderMembersSkeletonShimmer(container);
+    }
 
     try {
         // 1. Fetch Workspace Document & Catalog Data in parallel
@@ -48,7 +314,9 @@ export const renderMembers = async (container, workspaceId) => {
         ]);
 
         if (!wsInfo) {
-            container.innerHTML = `<div class="card" style="padding:2rem; text-align:center;">No workspace information available.</div>`;
+            if (!cachedData) {
+                container.innerHTML = `<div class="card" style="padding:2rem; text-align:center;">No workspace information available.</div>`;
+            }
             return;
         }
 
@@ -171,161 +439,33 @@ export const renderMembers = async (container, workspaceId) => {
         const totalTeamCategories = allMemberList.reduce((acc, m) => acc + (m.categoryCount || 0), 0);
         const totalTeamDeletions = allMemberList.reduce((acc, m) => acc + (m.totalDeleted || 0), 0);
 
-        container.innerHTML = `
-            <div class="module-header" style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-                <div>
-                    <h2 style="margin:0 0 0.35rem 0; font-size:1.65rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Workspace Members &amp; Contributions</h2>
-                    <p style="color: var(--text-secondary); margin: 0; font-size:0.88rem;">Monitor team distribution, real-time activity metrics, and contribution logs.</p>
-                </div>
-                <div style="display:flex; gap:0.75rem;">
-                    <button class="btn btn-secondary" onclick="window.location.hash='#/workspace'" style="font-weight:700; display:flex; align-items:center; gap:0.45rem; padding:0.55rem 1rem; border:1px solid var(--border-color); background:#ffffff; color:var(--text-primary); border-radius:10px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                        Permissions &amp; Invite
-                    </button>
-                </div>
-            </div>
+        const calculatedPayload = {
+            wsInfo,
+            adminData,
+            coAdmins,
+            workers,
+            totalTeamProducts,
+            totalTeamInvoices,
+            totalTeamCategories,
+            totalTeamDeletions,
+            adminUid
+        };
 
-            <!-- 1. WORKSPACE MANAGEMENT HEADER & KPI METRICS -->
-            <div class="card" style="padding: 1.5rem 1.75rem; border-radius: 14px; margin-bottom: 1.5rem; background: #ffffff; border: 1px solid var(--border-color); box-shadow: var(--shadow-subtle);">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.25rem;">
-                    <div style="display:flex; align-items:center; gap:1.25rem;">
-                        <!-- Square-Rounded Elevated Workspace Logo Box -->
-                        <div style="width:64px; height:64px; border-radius:14px; background:#ffffff; border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.04); overflow:hidden; flex-shrink:0;">
-                            ${(wsInfo.logoUrl || wsInfo.logo) ? `
-                                <img src="${wsInfo.logoUrl || wsInfo.logo}" alt="Workspace Logo" style="width:100%; height:100%; object-fit:cover;" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f4f4f5;color:var(--text-primary);font-weight:800;font-size:1.35rem;\\'>${(wsInfo.name || 'W').substring(0, 2).toUpperCase()}</div>';">
-                            ` : `
-                                <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#f4f4f5; color:var(--text-primary); font-weight:800; font-size:1.35rem;">
-                                    ${(wsInfo.name || 'W').substring(0, 2).toUpperCase()}
-                                </div>
-                            `}
-                        </div>
-                        <div>
-                            <div style="font-size:0.72rem; font-weight:800; color:var(--text-secondary); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:0.25rem;">
-                                WORKSPACE ACTIVITY HUB
-                            </div>
-                            <h1 style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin:0 0 0.25rem 0;">
-                                ${wsInfo.name || 'Workspace'}
-                            </h1>
-                            <p style="color: var(--text-secondary); font-size:0.85rem; margin:0;">
-                                Real-time contribution logs, catalog additions, and deletion audits across all team members.
-                            </p>
-                        </div>
-                    </div>
-                    <div style="background:#ffffff; padding:0.5rem 0.85rem; border-radius:8px; border:1px solid var(--border-color); font-size:0.82rem;">
-                        <span style="color:var(--text-secondary);">Workspace ID:</span> 
-                        <code style="font-family:monospace; font-weight:700; color:var(--text-primary); margin-left:4px;">${wsInfo.workspaceId || adminUid}</code>
-                    </div>
-                </div>
+        // Cache fresh data for instant 0ms access next time
+        setCachedMembersData(workspaceId, calculatedPayload);
 
-                <!-- 5 Executive KPI Metric Tiles -->
-                <div style="margin-top:1.5rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:0.85rem; border-top:1px solid var(--border-color); padding-top:1.25rem;">
-                    <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
-                        <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Team Members</div>
-                        <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${allMemberList.length}</div>
-                    </div>
-                    <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
-                        <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Products Created</div>
-                        <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamProducts}</div>
-                    </div>
-                    <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
-                        <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Invoices Created</div>
-                        <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamInvoices}</div>
-                    </div>
-                    <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
-                        <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Categories</div>
-                        <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamCategories}</div>
-                    </div>
-                    <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem;">
-                        <div style="font-size:0.72rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.03em;">Audit Deletions</div>
-                        <div style="font-size:1.45rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${totalTeamDeletions}</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Search Filter Bar -->
-            <div style="margin-bottom: 1.5rem; display:flex; gap:0.75rem;">
-                <input type="text" id="members-search-input" placeholder="Search members by email, name or ID..." style="flex:1; padding:0.65rem 1rem; border-radius:10px; border:1px solid var(--border-color); font-size:0.88rem; background:#ffffff; color:var(--text-primary); box-shadow:var(--shadow-subtle);">
-            </div>
-
-            <!-- 2. MEMBERS LIST SECTION -->
-            <div id="members-container-list" style="display:flex; flex-direction:column; gap:1.5rem;">
-                
-                <!-- SECTION: ADMINISTRATOR -->
-                <div class="member-group-section" data-group="admin">
-                    <div style="font-size:0.75rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.65rem; padding-left:0.25rem;">
-                        ADMINISTRATOR
-                    </div>
-                    ${renderMemberRowHtml(adminData, true)}
-                </div>
-
-                <!-- SECTION: CO-ADMINS -->
-                ${coAdmins.length > 0 ? `
-                    <div class="member-group-section" data-group="coadmin">
-                        <div style="font-size:0.75rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.65rem; padding-left:0.25rem;">
-                            CO-ADMINS (${coAdmins.length})
-                        </div>
-                        <div style="display:flex; flex-direction:column; gap:0.75rem;">
-                            ${coAdmins.map(ca => renderMemberRowHtml(ca, false)).join('')}
-                        </div>
-                    </div>
-                ` : ''}
-
-                <!-- SECTION: WORKERS -->
-                ${workers.length > 0 ? `
-                    <div class="member-group-section" data-group="worker">
-                        <div style="font-size:0.75rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.65rem; padding-left:0.25rem;">
-                            WORKERS (${workers.length})
-                        </div>
-                        <div style="display:flex; flex-direction:column; gap:0.75rem;">
-                            ${workers.map(w => renderMemberRowHtml(w, false)).join('')}
-                        </div>
-                    </div>
-                ` : ''}
-
-                ${coAdmins.length === 0 && workers.length === 0 ? `
-                    <div class="card" style="padding: 2rem; text-align:center; color:var(--text-secondary); border-radius:12px; background:#ffffff; border:1px solid var(--border-color);">
-                        <p style="margin:0; font-size:0.9rem;">No additional workers or co-admins joined this workspace yet.</p>
-                        <button class="btn btn-sm btn-primary mt-12" onclick="window.location.hash='#/workspace'" style="margin-top:0.75rem; font-weight:700;">Invite Worker</button>
-                    </div>
-                ` : ''}
-            </div>
-        `;
-
-        // Attach Expand / Collapse Toggle Listeners
-        container.querySelectorAll('.member-row-header').forEach(header => {
-            header.addEventListener('click', () => {
-                const targetId = header.getAttribute('data-target');
-                const content = container.querySelector(`#${targetId}`);
-                const arrow = header.querySelector('.expand-icon');
-                if (content) {
-                    const isHidden = content.style.display === 'none';
-                    content.style.display = isHidden ? 'block' : 'none';
-                    if (arrow) {
-                        arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
-                    }
-                }
-            });
-        });
-
-        // Search Filter
-        const searchInput = container.querySelector('#members-search-input');
-        if (searchInput) {
-            searchInput.addEventListener('input', (e) => {
-                const query = e.target.value.toLowerCase().trim();
-                container.querySelectorAll('.member-card-wrapper').forEach(card => {
-                    const text = card.textContent.toLowerCase();
-                    card.style.display = text.includes(query) ? 'block' : 'none';
-                });
-            });
-        }
+        // Render fresh data
+        renderMembersContent(container, calculatedPayload);
 
     } catch (err) {
         console.error("renderMembers error:", err);
-        container.innerHTML = `
-            <div class="card" style="padding:2rem; text-align:center; color:var(--text-primary); background:#ffffff; border:1px solid var(--border-color);">
-                Failed to load members activity. Please refresh the page.
-            </div>
-        `;
+        if (!cachedData) {
+            container.innerHTML = `
+                <div class="card" style="padding:2rem; text-align:center; color:var(--text-primary); background:#ffffff; border:1px solid var(--border-color);">
+                    Failed to load members activity. Please refresh the page.
+                </div>
+            `;
+        }
     }
 };
 

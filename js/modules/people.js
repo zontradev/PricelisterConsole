@@ -10,10 +10,15 @@ import { getUserRestrictions } from '../auth-handler.js';
 import { getFinanceService } from '../services/financeService.js';
 import { renderPeopleInitialEmptyState, renderPeopleSearchEmptyState } from '../utils/emptyStateHelper.js';
 import { saveScrollPosition, restoreScrollPosition, resetScrollToTop } from '../utils/scrollMemory.js';
+import { getRegionService, getWorkspaceGeoContext, findCountryMeta } from '../services/regionService.js';
+import { COUNTRIES_LIST } from '../../DataModel.js';
 
 export const renderPeople = async (container, workspaceId, defaultTab = 'customers') => {
     const peopleService = getPeopleService(workspaceId);
     const invoiceService = getInvoiceService(workspaceId);
+    const regionService = getRegionService(workspaceId);
+    let allRegions = [];
+    let peopleGeoFilter = 'ALL';
     const currentUser = authService.getCurrentUser();
     const userRestrictions = getUserRestrictions();
     const canSetPrimary = Boolean(userRestrictions?.isCreator || userRestrictions?.isCoAdmin || userRestrictions?.isPrivileged);
@@ -279,7 +284,20 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
         if (activePersonDetail) {
             renderDedicatedDetailView();
         } else {
-            renderListView();
+            regionService.ensureNativeCountryPreset(currentUser?.uid)
+            .then(() => regionService.getAllRegions())
+            .then(regs => {
+                allRegions = regs || [];
+                if (container.querySelector('#person-geo-steps-mount')) {
+                    const curC = container.querySelector('#person-country')?.value || '';
+                    const curR = container.querySelector('#person-region-select')?.value || '';
+                    const curRN = container.querySelector('#person-region')?.value || '';
+                    const curSN = container.querySelector('#person-subregion')?.value || '';
+                    renderPersonGeoCards(curC, curR, curRN, curSN);
+                }
+                if (dataList.length > 0 && !activePersonDetail) renderRealtimeList(dataList);
+            }).catch(() => {});
+        renderListView();
             renderRealtimeList(dataList);
         }
     }
@@ -295,7 +313,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                 <!-- Form Top Header Bar -->
                 <div class="prd-form-header-bar" style="padding:1.25rem 1.75rem; border-bottom:1px solid #E4E4E7; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; background:linear-gradient(135deg, rgba(24, 24, 27, 0.03) 0%, rgba(24, 24, 27, 0.01) 100%);">
                     <div style="display:flex; align-items:center; gap:0.85rem;">
-                        <div id="person-form-header-avatar" style="width:46px; height:46px; border-radius:50%; background:#18181B; display:flex; align-items:center; justify-content:center; color:#FFFFFF; overflow:hidden; border:2px solid #E4E4E7; flex-shrink:0;">
+                        <div id="person-form-header-avatar" style="width:46px; height:46px; border-radius:50%; background:#ffffff; display:flex; align-items:center; justify-content:center; color:#09090b; overflow:hidden; border:1.5px solid #cbd5e1; flex-shrink:0;">
                             <span id="person-form-header-svg">${currentTab === 'clients' ? ICONS.client : (isBusinessMode ? ICONS.business : ICONS.person)}</span>
                         </div>
                         <div>
@@ -378,6 +396,29 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                 <div style="margin-bottom:1rem;">
                                     <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; color:#18181B;">Physical Address / Billing Street</label>
                                     <input type="text" id="person-address" class="form-control" placeholder="e.g. 124 Maple Drive, Boston, MA 02115" style="width:100%; padding:0.55rem 0.75rem; border:1px solid #E4E4E7; border-radius:8px; font-size:0.88rem;">
+                                </div>
+
+                                <!-- 3-Step Chained Rounded Card Territory Selector (Required: Country -> Region -> Sub-Region) -->
+                                <div id="person-geo-card-box" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:0.95rem; margin-bottom:1rem; display:flex; flex-direction:column; gap:0.85rem;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.5rem;">
+                                        <span style="font-size:0.78rem; font-weight:800; color:#09090b; text-transform:uppercase; letter-spacing:0.03em;">
+                                            Country &gt; Region &gt; Sub-Region <span style="color:#dc2626;">*</span>
+                                        </span>
+                                        <a href="#/country-region" style="font-size:0.73rem; font-weight:700; color:#2563eb; text-decoration:none;">Open Country &amp; Region &gt;</a>
+                                    </div>
+
+                                    <input type="hidden" id="person-country" value="">
+                                    <input type="hidden" id="person-region-select" value="">
+                                    <input type="hidden" id="person-region" value="">
+                                    <input type="hidden" id="person-subregion" value="">
+
+                                    <div id="person-geo-steps-mount" style="display:flex; flex-direction:column; gap:0.8rem;">
+                                        <div style="font-size:0.78rem; color:#64748b;">Loading territories...</div>
+                                    </div>
+
+                                    <div id="person-geo-helper" style="font-size:0.72rem; color:#64748b;">
+                                        Select Country &gt; Region &gt; Sub-Region (all 3 required). You can also add new Regions &amp; Sub-Regions inline.
+                                    </div>
                                 </div>
 
                                 <div>
@@ -472,7 +513,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                         <button type="button" class="btn btn-secondary person-cancel-trigger" style="padding:0.55rem 1.5rem; font-size:0.88rem; font-weight:700; border:1px solid #E4E4E7; background:#FFFFFF; color:#18181B; border-radius:8px; cursor:pointer;">
                             Cancel
                         </button>
-                        <button type="submit" id="person-submit-btn" class="btn btn-primary" style="padding:0.55rem 1.75rem; font-size:0.88rem; font-weight:700; background:#18181B; border:1px solid #18181B; color:#FFFFFF; border-radius:8px; cursor:pointer;">
+                        <button type="submit" id="person-submit-btn" class="btn btn-primary" style="padding:0.55rem 1.75rem; font-size:0.88rem; font-weight:700; background:#ffffff; border:1px solid #cbd5e1; color:#09090b; border-radius:8px; cursor:pointer;">
                             Save Profile
                         </button>
                     </div>
@@ -510,7 +551,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                         
                         <div style="display:flex; gap:0.6rem; align-items:center;">
                             ${userRestrictions.disableAdd ? '' : `
-                            <button id="btn-add-person" class="btn btn-primary" style="display:flex; align-items:center; gap:0.5rem; font-weight:700; background:#18181B; border:1px solid #18181B; color:#ffffff; padding:0.55rem 1.25rem;">
+                            <button id="btn-add-person" class="btn btn-primary" style="display:flex; align-items:center; gap:0.5rem; font-weight:700; background:#ffffff; border:1px solid #cbd5e1; color:#09090b; padding:0.55rem 1.25rem;">
                                 ${ICONS.plus}
                                 Add ${isBusinessMode ? 'Business' : (currentTab === 'clients' ? 'Client' : 'Customer')}
                             </button>
@@ -564,6 +605,12 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     <span style="font-size:0.75rem; color:#71717A; font-weight:700;">to</span>
                                     <input type="number" id="people-spent-max" min="0" placeholder="Max $" value="${escapeHtml(peopleSpentMax)}" style="width:72px; height:38px; border-radius:8px; border:1px solid #E4E4E7; padding:0 0.5rem; font-size:0.82rem; font-weight:700; color:#18181B; background:#FFFFFF; outline:none;" title="Maximum total spent">
                                 </div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:0.35rem;">
+                                <label style="font-size:0.78rem; font-weight:700; color:#71717A; text-transform:uppercase;">Region:</label>
+                                <select id="people-geo-filter" style="height:38px; border-radius:8px; border:1px solid #E4E4E7; padding:0 0.7rem; font-size:0.82rem; font-weight:600; background:#FFFFFF; color:#18181B; outline:none; cursor:pointer;">
+                                    <option value="ALL">All Regions</option>
+                                </select>
                             </div>
                             <div style="display:flex; align-items:center; gap:0.35rem;">
                                 <label style="font-size:0.78rem; font-weight:700; color:#71717A; text-transform:uppercase;">Sort:</label>
@@ -626,7 +673,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                             </button>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                            <button type="button" id="btn-people-batch-export" class="btn btn-primary btn-sm" style="height:32px; font-size:0.8rem; font-weight:700; border:1px solid #18181B; background:#18181B; color:#FFFFFF; border-radius:8px; display:inline-flex; align-items:center; gap:0.4rem;" title="Export selected profiles as CSV">
+                            <button type="button" id="btn-people-batch-export" class="btn btn-primary btn-sm" style="height:32px; font-size:0.8rem; font-weight:700; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; border-radius:8px; display:inline-flex; align-items:center; gap:0.4rem;" title="Export selected profiles as CSV">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                                 <span>Export Selected</span>
                             </button>
@@ -753,7 +800,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                         <button type="button" id="btn-edit-detail-profile" class="btn btn-secondary" style="font-size:0.85rem; font-weight:600; display:flex; align-items:center; gap:0.35rem;">
                             ${ICONS.edit} Edit Profile
                         </button>
-                        <button type="button" id="btn-detail-create-invoice" class="btn btn-primary" style="background:#18181B; font-size:0.85rem; font-weight:700; display:flex; align-items:center; gap:0.35rem; box-shadow:0 3px 10px rgba(0,0,0,0.15); border:1px solid #18181B; color:#ffffff;">
+                        <button type="button" id="btn-detail-create-invoice" class="btn btn-primary" style="background:#ffffff; font-size:0.85rem; font-weight:700; display:flex; align-items:center; gap:0.35rem; border:1px solid #cbd5e1; color:#09090b;">
                             ${ICONS.plus} Create Invoice
                         </button>
                     </div>
@@ -924,6 +971,14 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     <span style="color:var(--text-primary);">${escapeHtml(p.address || '—')}</span>
                                 </div>
                                 <div>
+                                    <span style="color:var(--text-muted); font-size:0.75rem; font-weight:600; text-transform:uppercase; display:block;">Country &amp; Region</span>
+                                    <span style="color:var(--text-primary); font-weight:600;">
+                                        ${p.country || p.region
+                                            ? `${escapeHtml(findCountryMeta(p.country).flag || '')} ${escapeHtml(p.country || '—')}${p.region ? ` • ${escapeHtml(p.region)}` : ''}${p.subRegion ? ` / ${escapeHtml(p.subRegion)}` : ''}`
+                                            : 'Unassigned'}
+                                    </span>
+                                </div>
+                                <div>
                                     <span style="color:var(--text-muted); font-size:0.75rem; font-weight:600; text-transform:uppercase; display:block;">Customer Type</span>
                                     <span style="color:var(--text-primary); font-weight:600;">${typeLabel} Profile</span>
                                 </div>
@@ -975,7 +1030,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                             </h3>
 
                             <div style="display:flex; flex-direction:column; gap:0.6rem;">
-                                <button type="button" id="btn-quick-new-invoice" class="btn btn-primary btn-block" style="display:flex; align-items:center; justify-content:center; gap:0.5rem; font-weight:700; background:#18181B; border:1px solid #18181B; color:#ffffff; padding:0.65rem;">
+                                <button type="button" id="btn-quick-new-invoice" class="btn btn-primary btn-block" style="display:flex; align-items:center; justify-content:center; gap:0.5rem; font-weight:700; background:#ffffff; border:1px solid #cbd5e1; color:#09090b; padding:0.65rem;">
                                     ${ICONS.plus} Create Invoice
                                 </button>
                                 
@@ -1017,13 +1072,13 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
 
                                         return `
                                             <div style="display:inline-flex; align-items:center; gap:0.35rem; margin-left:0.5rem; background:#F4F4F5; padding:3px 5px; border-radius:999px; border:1px solid #E4E4E7;">
-                                                <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'ALL' ? 'active-filter-pill' : ''}" data-inv-status="ALL" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'ALL' ? 'background:#18181B; color:#FFFFFF;' : 'background:transparent; color:#71717A;'}">
+                                                <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'ALL' ? 'active-filter-pill' : ''}" data-inv-status="ALL" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'ALL' ? 'background:#ffffff; color:#09090b; border:1px solid #cbd5e1;' : 'background:transparent; color:#71717A;'}">
                                                     All (${stats.invoices.length})
                                                 </button>
-                                                <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'PAID' ? 'active-filter-pill' : ''}" data-inv-status="PAID" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'PAID' ? 'background:#18181B; color:#FFFFFF;' : 'background:transparent; color:#71717A;'}">
+                                                <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'PAID' ? 'active-filter-pill' : ''}" data-inv-status="PAID" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'PAID' ? 'background:#ffffff; color:#09090b; border:1px solid #cbd5e1;' : 'background:transparent; color:#71717A;'}">
                                                     Paid (${paidCount})
                                                 </button>
-                                                <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'UNPAID' ? 'active-filter-pill' : ''}" data-inv-status="UNPAID" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'UNPAID' ? 'background:#18181B; color:#FFFFFF;' : 'background:transparent; color:#71717A;'}">
+                                                <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'UNPAID' ? 'active-filter-pill' : ''}" data-inv-status="UNPAID" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'UNPAID' ? 'background:#ffffff; color:#09090b; border:1px solid #cbd5e1;' : 'background:transparent; color:#71717A;'}">
                                                     Unpaid (${unpaidCount})
                                                 </button>
                                             </div>
@@ -1063,7 +1118,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                     <td colspan="6" style="padding:2.5rem 1rem; text-align:center; color:var(--text-muted);">
                                                         <strong>No Invoices Found</strong>
                                                         <p style="margin:0.25rem 0 1rem 0; font-size:0.85rem;">No ${detailInvoiceStatusFilter !== 'ALL' ? detailInvoiceStatusFilter.toLowerCase() : ''} invoices found for this profile.</p>
-                                                        <button type="button" id="btn-tab-empty-invoice" class="btn btn-primary btn-sm" style="background:#18181B; font-weight:700;">Create Invoice</button>
+                                                        <button type="button" id="btn-tab-empty-invoice" class="btn btn-primary btn-sm" style="background:#ffffff; border:1px solid #cbd5e1; color:#09090b; font-weight:700;">Create Invoice</button>
                                                     </td>
                                                 </tr>
                                             ` : displayedInvoices.map(inv => {
@@ -1118,7 +1173,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                         <label style="font-weight:700; font-size:0.85rem; color:var(--text-primary); display:block; margin-bottom:0.4rem;">Customer Remarks & Notes</label>
                                         <textarea id="detail-notes-input" rows="4" class="form-control" style="width:100%; font-family:inherit; line-height:1.5;" placeholder="Type notes regarding customer preferences, payment instructions, delivery address details...">${escapeHtml(p.notes || '')}</textarea>
                                     </div>
-                                    <button type="button" id="btn-save-detail-notes" class="btn btn-primary" style="background:#18181B; border-color:#18181B; font-weight:700; padding:0.5rem 1.25rem;">
+                                    <button type="button" id="btn-save-detail-notes" class="btn btn-primary" style="background:#ffffff; border:1px solid #cbd5e1; color:#09090b; font-weight:700; padding:0.5rem 1.25rem;">
                                         Save Notes
                                     </button>
                                 </div>
@@ -1396,6 +1451,10 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             phone: container.querySelector('#person-phone')?.value?.trim() || '',
             email: container.querySelector('#person-email')?.value?.trim() || '',
             address: container.querySelector('#person-address')?.value?.trim() || '',
+            country: container.querySelector('#person-country')?.value || '',
+            regionId: container.querySelector('#person-region-select')?.value || '',
+            region: container.querySelector('#person-region')?.value || '',
+            subRegion: container.querySelector('#person-subregion')?.value || '',
             tags: container.querySelector('#person-tags')?.value?.trim() || '',
             status: container.querySelector('#person-status')?.value || 'Active',
             notes: container.querySelector('#person-notes')?.value?.trim() || '',
@@ -1451,6 +1510,10 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             if (data.phone !== undefined && container.querySelector('#person-phone')) container.querySelector('#person-phone').value = data.phone;
             if (data.email !== undefined && container.querySelector('#person-email')) container.querySelector('#person-email').value = data.email;
             if (data.address !== undefined && container.querySelector('#person-address')) container.querySelector('#person-address').value = data.address;
+            if (data.country !== undefined && container.querySelector('#person-country')) {
+                container.querySelector('#person-country').value = data.country;
+                renderPersonGeoCards(data.country, data.regionId || '', data.region || '', data.subRegion || '');
+            }
             if (data.tags !== undefined && container.querySelector('#person-tags')) container.querySelector('#person-tags').value = data.tags;
             if (data.status !== undefined && container.querySelector('#person-status')) container.querySelector('#person-status').value = data.status;
             if (data.notes !== undefined && container.querySelector('#person-notes')) container.querySelector('#person-notes').value = data.notes;
@@ -1474,6 +1537,238 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             console.warn("Could not parse person draft:", e);
             return false;
         }
+    };
+
+    const renderPersonGeoCards = (selectedCountry, selectedRegionId = '', fallbackRegion = '', fallbackSubRegion = '') => {
+        const geoCtx = getWorkspaceGeoContext(workspaceId);
+        const isMulti = geoCtx.saleGeography === 'MULTI_COUNTRY';
+
+        const countryEl = container.querySelector('#person-country');
+        const regIdEl = container.querySelector('#person-region-select');
+        const regNameEl = container.querySelector('#person-region');
+        const subNameEl = container.querySelector('#person-subregion');
+        const mountEl = container.querySelector('#person-geo-steps-mount');
+        const helperEl = container.querySelector('#person-geo-helper');
+        if (!mountEl || !countryEl || !regIdEl || !regNameEl || !subNameEl) return;
+
+        let targetCountry = isMulti ? (selectedCountry || geoCtx.country) : geoCtx.country;
+        countryEl.value = targetCountry;
+
+        const visibleCountryPresets = isMulti
+            ? (allRegions || [])
+            : (allRegions || []).filter(p => p.isNative || (p.country || '').toLowerCase() === geoCtx.country.toLowerCase());
+
+        const activePreset = (allRegions || []).find(p => (p.country || '').trim().toLowerCase() === targetCountry.trim().toLowerCase()) || null;
+        const regList = activePreset?.regions || [];
+
+        let activeReg = regList.find(r =>
+            (selectedRegionId && r.regionId === selectedRegionId) ||
+            (fallbackRegion && r.name.toLowerCase() === fallbackRegion.trim().toLowerCase()) ||
+            (selectedRegionId && (r.subRegions || []).some(sr => sr.subRegionId === selectedRegionId))
+        ) || null;
+
+        regIdEl.value = activeReg ? activeReg.regionId : '';
+        regNameEl.value = activeReg ? activeReg.name : (fallbackRegion || '');
+
+        const subList = activeReg?.subRegions || [];
+        let activeSub = subList.find(sr => fallbackSubRegion && sr.name.toLowerCase() === fallbackSubRegion.trim().toLowerCase()) || null;
+        subNameEl.value = activeSub ? activeSub.name : '';
+
+        if (helperEl) {
+            helperEl.innerHTML = isMulti
+                ? 'Multi Country Mode: Click rounded cards to choose Country &gt; Region &gt; Sub-Region (all 3 required).'
+                : `Single Country Mode: Locked to <strong>${escapeHtml(geoCtx.flag)} ${escapeHtml(geoCtx.country)}</strong>. Choose or add Region &gt; Sub-Region (required).`;
+        }
+
+        const availCountries = COUNTRIES_LIST.filter(c => !(allRegions || []).some(p => p.country.toLowerCase() === c.name.toLowerCase()));
+
+        mountEl.innerHTML = `
+            <!-- STEP 1: COUNTRY ROUNDED CARDS -->
+            <div id="person-geo-step-country" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.8rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+                    <span style="font-size:0.74rem; font-weight:800; color:#09090b; text-transform:uppercase;">1. Country <span style="color:#dc2626;">*</span></span>
+                    ${isMulti && availCountries.length > 0 ? `
+                        <div style="display:flex; gap:4px; align-items:center;">
+                            <select id="person-inline-country-select" style="font-size:0.74rem; padding:3px 7px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-weight:600;">
+                                <option value="">+ Add country...</option>
+                                ${availCountries.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.flag)} ${escapeHtml(c.name)}</option>`).join('')}
+                            </select>
+                            <button type="button" id="btn-person-inline-add-country" style="font-size:0.72rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; cursor:pointer;">Add</button>
+                        </div>
+                    ` : `<span style="font-size:0.7rem; color:#64748b; font-weight:600;">${isMulti ? 'All listed' : 'Native Country'}</span>`}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
+                    ${visibleCountryPresets.length === 0 ? `
+                        <div class="person-geo-card active" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:10px; border:1.5px solid #475569; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700;">
+                            <span>${escapeHtml(geoCtx.flag)}</span>
+                            <span>${escapeHtml(targetCountry)}</span>
+                        </div>
+                    ` : visibleCountryPresets.map(cp => {
+                        const isSel = cp.country.toLowerCase() === targetCountry.toLowerCase();
+                        const meta = findCountryMeta(cp.country);
+                        return `
+                            <button type="button" class="person-geo-country-card" data-country="${escapeHtml(cp.country)}" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; cursor:${isMulti ? 'pointer' : 'default'}; transition:border-color 0.15s ease;">
+                                <span>${escapeHtml(meta.flag || '')}</span>
+                                <span>${escapeHtml(cp.country)}</span>
+                                <span style="font-size:0.68rem; color:#64748b; font-weight:600;">(${(cp.regions || []).length})</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- STEP 2: REGION ROUNDED CARDS + INLINE ADD -->
+            <div id="person-geo-step-region" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.8rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+                    <span style="font-size:0.74rem; font-weight:800; color:#09090b; text-transform:uppercase;">2. Region in ${escapeHtml(targetCountry)} <span style="color:#dc2626;">*</span></span>
+                    <div style="display:flex; gap:4px; align-items:center;">
+                        <input type="text" id="person-inline-region-input" placeholder="+ Add new region..." style="font-size:0.76rem; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; width:155px;">
+                        <button type="button" id="btn-person-inline-add-region" style="font-size:0.72rem; font-weight:700; padding:4px 9px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; cursor:pointer;">+ Add</button>
+                    </div>
+                </div>
+                <div id="person-inline-region-fb" style="display:none; margin-bottom:0.45rem; font-size:0.72rem; padding:4px 8px; border-radius:6px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;"></div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
+                    ${regList.length === 0 ? `
+                        <div style="font-size:0.76rem; color:#64748b; padding:4px 0;">No regions in ${escapeHtml(targetCountry)} yet. Type a region name above and click <strong>+ Add</strong>.</div>
+                    ` : regList.map(r => {
+                        const isSel = activeReg && r.regionId === activeReg.regionId;
+                        return `
+                            <button type="button" class="person-geo-region-card" data-rid="${escapeHtml(r.regionId)}" data-region="${escapeHtml(r.name)}" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; cursor:pointer; transition:border-color 0.15s ease;">
+                                <span>${escapeHtml(r.name)}</span>
+                                <span style="font-size:0.68rem; color:#64748b; font-weight:600;">(${(r.subRegions || []).length} sub)</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- STEP 3: SUB-REGION ROUNDED CARDS + INLINE ADD -->
+            <div id="person-geo-step-subregion" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.8rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap;">
+                    <span style="font-size:0.74rem; font-weight:800; color:#09090b; text-transform:uppercase;">3. Sub-Region ${activeReg ? `in ${escapeHtml(activeReg.name)}` : ''} <span style="color:#dc2626;">*</span></span>
+                    ${activeReg ? `
+                        <div style="display:flex; gap:4px; align-items:center;">
+                            <input type="text" id="person-inline-sub-input" placeholder="+ Add sub-region..." style="font-size:0.76rem; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; width:155px;">
+                            <button type="button" id="btn-person-inline-add-sub" style="font-size:0.72rem; font-weight:700; padding:4px 9px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; cursor:pointer;">+ Add</button>
+                        </div>
+                    ` : ''}
+                </div>
+                <div id="person-inline-sub-fb" style="display:none; margin-bottom:0.45rem; font-size:0.72rem; padding:4px 8px; border-radius:6px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;"></div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
+                    ${!activeReg ? `
+                        <div style="font-size:0.76rem; color:#64748b; padding:4px 0;">Select a Region in Step 2 first to pick or add a Sub-Region.</div>
+                    ` : (subList.length === 0 ? `
+                        <div style="font-size:0.76rem; color:#64748b; padding:4px 0;">No sub-regions in <strong>${escapeHtml(activeReg.name)}</strong> yet. Add one above!</div>
+                    ` : subList.map(sr => {
+                        const isSel = activeSub && sr.subRegionId === activeSub.subRegionId;
+                        return `
+                            <button type="button" class="person-geo-sub-card" data-sub="${escapeHtml(sr.name)}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.77rem; font-weight:700; cursor:pointer; transition:border-color 0.15s ease;">
+                                <span>${escapeHtml(sr.name)}</span>
+                            </button>
+                        `;
+                    }).join(''))}
+                </div>
+            </div>
+        `;
+
+        // Wire card clicks
+        if (isMulti) {
+            mountEl.querySelectorAll('.person-geo-country-card').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    renderPersonGeoCards(btn.getAttribute('data-country'), '', '', '');
+                    checkPersonDirty();
+                });
+            });
+            mountEl.querySelector('#btn-person-inline-add-country')?.addEventListener('click', async () => {
+                const cName = mountEl.querySelector('#person-inline-country-select')?.value;
+                if (!cName) { showAlert.warning('Select a country first.'); return; }
+                try {
+                    await regionService.addCountryPreset(cName, '', [], currentUser?.uid);
+                    allRegions = await regionService.getAllRegions();
+                    showAlert.success(`Country "${cName}" added!`);
+                    renderPersonGeoCards(cName, '', '', '');
+                    checkPersonDirty();
+                } catch (err) { showAlert.error(err.message); }
+            });
+        }
+
+        mountEl.querySelectorAll('.person-geo-region-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                renderPersonGeoCards(targetCountry, btn.getAttribute('data-rid'), btn.getAttribute('data-region'), '');
+                checkPersonDirty();
+            });
+        });
+
+        mountEl.querySelectorAll('.person-geo-sub-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                renderPersonGeoCards(targetCountry, activeReg?.regionId || '', activeReg?.name || '', btn.getAttribute('data-sub'));
+                checkPersonDirty();
+            });
+        });
+
+        // Inline Add Region
+        const inRegEl = mountEl.querySelector('#person-inline-region-input');
+        const inRegFb = mountEl.querySelector('#person-inline-region-fb');
+        const doInlineAddReg = async () => {
+            const val = inRegEl?.value?.trim();
+            if (!val) {
+                if (inRegEl) inRegEl.style.borderColor = '#dc2626';
+                if (inRegFb) { inRegFb.style.display = 'block'; inRegFb.textContent = 'Enter a unique region name first.'; }
+                return;
+            }
+            try {
+                const updated = await regionService.addRegionToCountry(activePreset?.id || null, targetCountry, val, [], currentUser?.uid);
+                allRegions = await regionService.getAllRegions();
+                const newR = (updated.regions || []).find(r => r.name.toLowerCase() === val.toLowerCase());
+                showAlert.success(`Region "${val}" added!`);
+                renderPersonGeoCards(targetCountry, newR?.regionId || '', val, '');
+                checkPersonDirty();
+            } catch (err) {
+                if (inRegEl) inRegEl.style.borderColor = '#dc2626';
+                if (inRegFb) {
+                    inRegFb.style.display = 'block';
+                    inRegFb.innerHTML = `<strong>${escapeHtml(err.message)}</strong> ${err.suggestion ? `<button type="button" class="btn-inl-sug-reg" style="margin-left:6px; padding:1px 6px; border-radius:4px; border:1px solid #dc2626; background:#fff; color:#991b1b; font-size:0.7rem; font-weight:700; cursor:pointer;">Use "${escapeHtml(err.suggestion)}"</button>` : ''}`;
+                    inRegFb.querySelector('.btn-inl-sug-reg')?.addEventListener('click', () => {
+                        if (inRegEl) { inRegEl.value = err.suggestion; inRegEl.style.borderColor = '#cbd5e1'; inRegFb.style.display = 'none'; }
+                    });
+                }
+                showAlert.warning(err.message);
+            }
+        };
+        mountEl.querySelector('#btn-person-inline-add-region')?.addEventListener('click', doInlineAddReg);
+        inRegEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doInlineAddReg(); } });
+
+        // Inline Add Sub-Region
+        const inSubEl = mountEl.querySelector('#person-inline-sub-input');
+        const inSubFb = mountEl.querySelector('#person-inline-sub-fb');
+        const doInlineAddSub = async () => {
+            const raw = inSubEl?.value?.trim() || '';
+            const subs = raw.split(',').map(s => s.trim()).filter(Boolean);
+            if (!activePreset?.id || !activeReg?.regionId || subs.length === 0) {
+                if (inSubEl) inSubEl.style.borderColor = '#dc2626';
+                if (inSubFb) { inSubFb.style.display = 'block'; inSubFb.textContent = 'Enter a unique sub-region name first.'; }
+                return;
+            }
+            try {
+                await regionService.addSubRegionsToRegion(activePreset.id, activeReg.regionId, subs);
+                allRegions = await regionService.getAllRegions();
+                showAlert.success(`Sub-Region "${subs[0]}" added!`);
+                renderPersonGeoCards(targetCountry, activeReg.regionId, activeReg.name, subs[0]);
+                checkPersonDirty();
+            } catch (err) {
+                if (inSubEl) inSubEl.style.borderColor = '#dc2626';
+                if (inSubFb) {
+                    inSubFb.style.display = 'block';
+                    inSubFb.innerHTML = `<strong>${escapeHtml(err.message)}</strong> ${err.suggestion ? `<button type="button" class="btn-inl-sug-sub" style="margin-left:6px; padding:1px 6px; border-radius:4px; border:1px solid #dc2626; background:#fff; color:#991b1b; font-size:0.7rem; font-weight:700; cursor:pointer;">Use "${escapeHtml(err.suggestion)}"</button>` : ''}`;
+                    inSubFb.querySelector('.btn-inl-sug-sub')?.addEventListener('click', () => {
+                        if (inSubEl) { inSubEl.value = err.suggestion; inSubEl.style.borderColor = '#cbd5e1'; inSubFb.style.display = 'none'; }
+                    });
+                }
+                showAlert.warning(err.message);
+            }
+        };
+        mountEl.querySelector('#btn-person-inline-add-sub')?.addEventListener('click', doInlineAddSub);
+        inSubEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doInlineAddSub(); } });
     };
 
     const showPersonEditor = (person = null, fromDetail = false) => {
@@ -1522,6 +1817,14 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             if (container.querySelector('#person-phone')) container.querySelector('#person-phone').value = person.phone || '';
             if (container.querySelector('#person-email')) container.querySelector('#person-email').value = person.email || '';
             if (container.querySelector('#person-address')) container.querySelector('#person-address').value = person.address || '';
+            const wsGeoCtxEdit = getWorkspaceGeoContext(workspaceId);
+            renderPersonGeoCards(person.country || wsGeoCtxEdit.country, person.regionId || '', person.region || '', person.subRegion || '');
+            regionService.ensureNativeCountryPreset(currentUser?.uid).then(() => regionService.getAllRegions()).then(regs => {
+                if (Array.isArray(regs)) {
+                    allRegions = regs;
+                    renderPersonGeoCards(person.country || wsGeoCtxEdit.country, person.regionId || '', person.region || '', person.subRegion || '');
+                }
+            }).catch(() => {});
             if (container.querySelector('#person-contact-liaison')) container.querySelector('#person-contact-liaison').value = person.contactPerson || '';
             if (container.querySelector('#person-tags')) {
                 const rawTags = Array.isArray(person.tags) ? person.tags : (person.tags ? String(person.tags).split(',') : []);
@@ -1578,6 +1881,14 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             if (removeImgBtn) removeImgBtn.style.display = 'none';
             if (container.querySelector('#person-status')) container.querySelector('#person-status').value = 'Active';
             if (container.querySelector('#person-primary')) container.querySelector('#person-primary').checked = false;
+            const wsGeoCtxNew = getWorkspaceGeoContext(workspaceId);
+            renderPersonGeoCards(wsGeoCtxNew.country, '', '', '');
+            regionService.ensureNativeCountryPreset(currentUser?.uid).then(() => regionService.getAllRegions()).then(regs => {
+                if (Array.isArray(regs)) {
+                    allRegions = regs;
+                    renderPersonGeoCards(wsGeoCtxNew.country, '', '', '');
+                }
+            }).catch(() => {});
 
             restorePersonDraftIfAny('new');
         }
@@ -1737,6 +2048,8 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             el.addEventListener('change', checkPersonDirty);
         });
 
+        // Geo rounded cards are dynamically wired inside renderPersonGeoCards()
+
         // Form Submit
         form.onsubmit = async (e) => {
             e.preventDefault();
@@ -1771,6 +2084,10 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     phone: container.querySelector('#person-phone')?.value?.trim() || '',
                     email: container.querySelector('#person-email')?.value?.trim() || '',
                     address: container.querySelector('#person-address')?.value?.trim() || '',
+                    country: container.querySelector('#person-country')?.value?.trim() || getWorkspaceGeoContext(workspaceId).country,
+                    regionId: container.querySelector('#person-region-select')?.value?.trim() || '',
+                    region: container.querySelector('#person-region')?.value?.trim() || '',
+                    subRegion: container.querySelector('#person-subregion')?.value?.trim() || '',
                     tags: container.querySelector('#person-tags')?.value?.split(',').map(s => s.trim()).filter(Boolean) || [],
                     status: container.querySelector('#person-status')?.value || 'Active',
                     notes: container.querySelector('#person-notes')?.value || '',
@@ -1781,6 +2098,22 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     imageUrl: finalImageUrl,
                     imageUri: finalImageUrl
                 };
+
+                if (!payload.country) {
+                    const stepC = container.querySelector('#person-geo-step-country');
+                    if (stepC) stepC.style.borderColor = '#dc2626';
+                    throw new Error("Country selection is required.");
+                }
+                if (!payload.region) {
+                    const stepR = container.querySelector('#person-geo-step-region');
+                    if (stepR) stepR.style.borderColor = '#dc2626';
+                    throw new Error("Region selection is required. Choose a Region card or add one.");
+                }
+                if (!payload.subRegion) {
+                    const stepS = container.querySelector('#person-geo-step-subregion');
+                    if (stepS) stepS.style.borderColor = '#dc2626';
+                    throw new Error("Sub-Region selection is required. Choose a Sub-Region card or add one.");
+                }
 
                 if (isBusinessMode || currentTab === 'businesses') {
                     payload.businessName = payload.name;
@@ -2392,7 +2725,32 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                 const email = (p.email || '').toLowerCase();
                 const addr = (p.address || '').toLowerCase();
                 const uid = (p.uniqueId || p.id || '').toLowerCase();
-                return name.includes(q) || phone.includes(q) || email.includes(q) || addr.includes(q) || uid.includes(q);
+                const geo = `${p.country || ''} ${p.region || ''} ${p.subRegion || ''}`.toLowerCase();
+                return name.includes(q) || phone.includes(q) || email.includes(q) || addr.includes(q) || uid.includes(q) || geo.includes(q);
+            });
+        }
+
+        // Populate & apply Region filter
+        const geoFilterSelect = container.querySelector('#people-geo-filter');
+        if (geoFilterSelect) {
+            const regSet = new Set();
+            allRegions.forEach(cp => { (cp.regions || []).forEach(r => { if (r && r.name) regSet.add(r.name); }); });
+            dataList.forEach(p => { if (p && p.region) regSet.add(p.region); });
+            const opts = Array.from(regSet).sort();
+            geoFilterSelect.innerHTML = `<option value="ALL">All Regions</option><option value="__UNASSIGNED__" ${peopleGeoFilter === '__UNASSIGNED__' ? 'selected' : ''}>Unassigned Region</option>` +
+                opts.map(r => `<option value="${escapeHtml(r)}" ${peopleGeoFilter === r ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
+            if (!geoFilterSelect.__bound) {
+                geoFilterSelect.__bound = true;
+                geoFilterSelect.addEventListener('change', (e) => {
+                    peopleGeoFilter = e.target.value;
+                    renderRealtimeList(dataList);
+                });
+            }
+        }
+        if (peopleGeoFilter && peopleGeoFilter !== 'ALL') {
+            filtered = filtered.filter(p => {
+                if (peopleGeoFilter === '__UNASSIGNED__') return !p.region;
+                return (p.region || '').toLowerCase() === peopleGeoFilter.toLowerCase();
             });
         }
 
@@ -2541,8 +2899,14 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                         ${person.email ? `<div style="color:var(--text-muted); display:flex; align-items:center; gap:4px;"><span style="color:#71717A;">${ICONS.email}</span> ${escapeHtml(person.email)}</div>` : ''}
                         ${!person.phone && !person.email ? '<span style="color:var(--text-muted);">—</span>' : ''}
                     </td>
-                    <td style="padding:0.9rem 1rem; font-size:0.85rem; color:var(--text-secondary); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                        ${escapeHtml(person.address || '—')}
+                    <td style="padding:0.9rem 1rem; font-size:0.85rem; color:var(--text-secondary); max-width:210px;">
+                        <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(person.address || '—')}</div>
+                        ${(person.country || person.region) ? `
+                            <div style="margin-top:3px; display:inline-flex; align-items:center; gap:4px; font-size:0.72rem; font-weight:700; color:#09090b; background:#f8fafc; border:1px solid #e2e8f0; border-radius:5px; padding:1px 6px;">
+                                <span>${escapeHtml(findCountryMeta(person.country).flag || '')}</span>
+                                <span>${escapeHtml(person.region || person.country || '')}${person.subRegion ? ` / ${escapeHtml(person.subRegion)}` : ''}</span>
+                            </div>
+                        ` : ''}
                     </td>
                     <td style="padding:0.9rem 1rem; font-weight:700; color:var(--text-primary); font-size:0.9rem;">
                         ${currSym} ${stats.totalSpent.toFixed(2)}
@@ -2560,7 +2924,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     Make Primary
                                 </button>
                             ` : ''}
-                            <button type="button" class="btn btn-sm btn-primary add-invoice-for-person" data-id="${person.id}" style="background:#18181B; border:1px solid #18181B; color:#ffffff; font-weight:700; font-size:0.78rem; padding:0.25rem 0.65rem; display:inline-flex; align-items:center; gap:3px;" title="Create new invoice for ${escapeHtml(person.name)}">
+                            <button type="button" class="btn btn-sm btn-primary add-invoice-for-person" data-id="${person.id}" style="background:#ffffff; border:1px solid #cbd5e1; color:#09090b; font-weight:700; font-size:0.78rem; padding:0.25rem 0.65rem; display:inline-flex; align-items:center; gap:3px;" title="Create new invoice for ${escapeHtml(person.name)}">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                                 Invoice
                             </button>
@@ -2864,7 +3228,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     showAlert.warning("Please select at least one profile to export.");
                     return;
                 }
-                const header = ["ID", "Name", "Phone", "Email", "Address", "Total Spent", "Invoices"];
+                const header = ["ID", "Name", "Phone", "Email", "Address", "Country", "Region", "Sub Region", "Total Spent", "Invoices"];
                 const rows = sel.map(p => {
                     const stats = getPersonStats(p);
                     return [
@@ -2873,6 +3237,9 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                         `"${(p.phone || '').replace(/"/g, '""')}"`,
                         `"${(p.email || '').replace(/"/g, '""')}"`,
                         `"${(p.address || '').replace(/"/g, '""')}"`,
+                        `"${(p.country || '').replace(/"/g, '""')}"`,
+                        `"${(p.region || '').replace(/"/g, '""')}"`,
+                        `"${(p.subRegion || '').replace(/"/g, '""')}"`,
                         stats.totalSpent.toFixed(2),
                         stats.count
                     ].join(',');
@@ -3039,7 +3406,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     </div>
                     <div style="font-weight: 800; font-size: 1.15rem; color: #18181B; margin-bottom: 0.35rem;">Unable to Load Directory</div>
                     <div style="font-size: 0.88rem; color: #71717A; max-width: 440px; margin: 0 auto 1.25rem auto; line-height: 1.5;">${escapeHtml(msg)}</div>
-                    <button type="button" id="btn-people-retry-load" class="btn btn-primary" style="padding:0.55rem 1.5rem; font-weight:700; background:#18181B; color:#FFFFFF; border-radius:8px; cursor:pointer;">
+                    <button type="button" id="btn-people-retry-load" class="btn btn-primary" style="padding:0.55rem 1.5rem; font-weight:700; background:#ffffff; border:1px solid #cbd5e1; color:#09090b; border-radius:8px; cursor:pointer;">
                         Retry Connection
                     </button>
                 </td>

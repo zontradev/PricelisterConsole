@@ -9,6 +9,7 @@ import { getCategoryService } from './categoryService.js';
 import { getInvoiceService } from './invoiceService.js';
 import { getPeopleService } from './peopleService.js';
 import { getOrderService } from './orderService.js';
+import { getRegionService, getWorkspaceGeoContext, findCountryMeta } from './regionService.js';
 import { createRepository } from '../../firebase/firestore.js';
 import { getInitialDemoData } from '../../firebase/demoData.js';
 
@@ -38,6 +39,7 @@ export const getSchemaAnalyzerService = (workspaceId) => {
     const invoiceService = getInvoiceService(workspaceId);
     const peopleService = getPeopleService(workspaceId);
     const orderService = getOrderService(workspaceId);
+    const regionService = getRegionService(workspaceId);
     const membersRepo = createRepository('Members', workspaceId);
 
     return {
@@ -54,7 +56,8 @@ export const getSchemaAnalyzerService = (workspaceId) => {
                 clients,
                 customers,
                 orders,
-                members
+                members,
+                regions
             ] = await Promise.all([
                 productService.getAllActiveProducts().catch(() => []),
                 categoryService.getAllCategories().catch(() => []),
@@ -64,7 +67,8 @@ export const getSchemaAnalyzerService = (workspaceId) => {
                 peopleService.getAllClients().catch(() => []),
                 peopleService.getAllCustomers().catch(() => []),
                 orderService.getAllOrders().catch(() => []),
-                membersRepo.getAll().catch(() => [])
+                membersRepo.getAll().catch(() => []),
+                regionService.getAllRegions().catch(() => [])
             ]);
 
             products = products || [];
@@ -76,6 +80,8 @@ export const getSchemaAnalyzerService = (workspaceId) => {
             customers = customers || [];
             orders = orders || [];
             members = members || [];
+            regions = regions || [];
+            const geoCtx = getWorkspaceGeoContext(workspaceId);
 
             // If workspace is fresh with no data or in test sandbox, load seed demo data for instant analysis
             if (products.length === 0 && customerInvoices.length === 0) {
@@ -109,7 +115,9 @@ export const getSchemaAnalyzerService = (workspaceId) => {
                 customers,
                 allParties,
                 orders,
-                members
+                members,
+                regions,
+                geoCtx
             };
         },
 
@@ -795,6 +803,298 @@ export const getSchemaAnalyzerService = (workspaceId) => {
                     missingImage
                 },
                 dormantProducts: dormantProducts.slice(0, 50)
+            };
+        },
+
+        /**
+         * Compute hierarchical Geography (Country -> Region -> Sub-Region) schema intelligence
+         */
+        computeGeographySchema: (data) => {
+            const geoCtx = data.geoCtx || getWorkspaceGeoContext(workspaceId);
+            const isMulti = geoCtx.saleGeography === 'MULTI_COUNTRY';
+            const presets = data.regions || [];
+            const allInvoices = data.allInvoices || [];
+            const businesses = data.businesses || [];
+            const clients = data.clients || [];
+            const customers = data.customers || [];
+
+            const partyGeoMap = new Map();
+            const unmappedParties = [];
+
+            const registerParty = (p, role) => {
+                if (!p) return;
+                const country = cleanStr(p.country);
+                const region = cleanStr(p.region);
+                const subRegion = cleanStr(p.subRegion);
+                const name = p.name || p.businessName || 'Unnamed';
+                const rec = { id: p.id || p.uniqueId, name, role, country, region, subRegion };
+                if (p.id) partyGeoMap.set(String(p.id), rec);
+                if (p.uniqueId) partyGeoMap.set(String(p.uniqueId), rec);
+                if (name) partyGeoMap.set('name:' + name.toLowerCase(), rec);
+                if (!country || !region || !subRegion) {
+                    unmappedParties.push({
+                        id: rec.id,
+                        name,
+                        role,
+                        missingFields: [
+                            !country ? 'Country' : null,
+                            !region ? 'Region' : null,
+                            !subRegion ? 'Sub-Region' : null
+                        ].filter(Boolean)
+                    });
+                }
+            };
+
+            businesses.forEach(b => registerParty(b, 'Business'));
+            clients.forEach(c => registerParty(c, 'Client'));
+            customers.forEach(c => registerParty(c, 'Customer'));
+
+            const countryMap = new Map();
+            const ensureCountry = (countryName) => {
+                const key = countryName || 'Unassigned';
+                if (!countryMap.has(key.toLowerCase())) {
+                    const meta = findCountryMeta(key);
+                    const preset = presets.find(pr => cleanStr(pr.country).toLowerCase() === key.toLowerCase());
+                    countryMap.set(key.toLowerCase(), {
+                        country: preset?.country || key,
+                        flag: meta.flag || '',
+                        isNative: Boolean(preset?.isNative || key.toLowerCase() === cleanStr(geoCtx.country).toLowerCase()),
+                        customersCount: 0,
+                        clientsCount: 0,
+                        businessesCount: 0,
+                        invoiceCount: 0,
+                        paidCount: 0,
+                        totalRevenue: 0,
+                        paidRevenue: 0,
+                        buyerMap: new Map(),
+                        productMap: new Map(),
+                        regionsMap: new Map()
+                    });
+                }
+                return countryMap.get(key.toLowerCase());
+            };
+
+            const ensureRegion = (cNode, regionName) => {
+                const rKey = (regionName || 'Unassigned').toLowerCase();
+                if (!cNode.regionsMap.has(rKey)) {
+                    cNode.regionsMap.set(rKey, {
+                        country: cNode.country,
+                        flag: cNode.flag,
+                        region: regionName || 'Unassigned',
+                        customersCount: 0,
+                        clientsCount: 0,
+                        businessesCount: 0,
+                        invoiceCount: 0,
+                        paidCount: 0,
+                        totalRevenue: 0,
+                        paidRevenue: 0,
+                        buyerMap: new Map(),
+                        productMap: new Map(),
+                        subRegionsMap: new Map()
+                    });
+                }
+                return cNode.regionsMap.get(rKey);
+            };
+
+            const ensureSubRegion = (rNode, subName) => {
+                const sKey = (subName || 'Unassigned').toLowerCase();
+                if (!rNode.subRegionsMap.has(sKey)) {
+                    rNode.subRegionsMap.set(sKey, {
+                        country: rNode.country,
+                        flag: rNode.flag,
+                        region: rNode.region,
+                        subRegion: subName || 'Unassigned',
+                        customersCount: 0,
+                        clientsCount: 0,
+                        businessesCount: 0,
+                        invoiceCount: 0,
+                        paidCount: 0,
+                        totalRevenue: 0,
+                        paidRevenue: 0,
+                        buyerMap: new Map(),
+                        productMap: new Map()
+                    });
+                }
+                return rNode.subRegionsMap.get(sKey);
+            };
+
+            // Seed configured Countries -> Regions -> Sub-Regions
+            presets.forEach(cp => {
+                if (!isMulti && cleanStr(cp.country).toLowerCase() !== cleanStr(geoCtx.country).toLowerCase()) return;
+                const cNode = ensureCountry(cp.country);
+                (cp.regions || []).forEach(r => {
+                    const rNode = ensureRegion(cNode, r.name);
+                    (r.subRegions || []).forEach(sr => {
+                        ensureSubRegion(rNode, sr.name);
+                    });
+                });
+            });
+
+            // Attribute all Parties
+            const bumpPartyCounts = (node, role) => {
+                if (role === 'Customer') node.customersCount++;
+                else if (role === 'Client') node.clientsCount++;
+                else if (role === 'Business') node.businessesCount++;
+            };
+            partyGeoMap.forEach((rec, mapKey) => {
+                if (mapKey.startsWith('name:')) return;
+                const c = rec.country || (isMulti ? 'Unassigned' : geoCtx.country);
+                if (!isMulti && c.toLowerCase() !== cleanStr(geoCtx.country).toLowerCase()) return;
+                const r = rec.region || 'Unassigned';
+                const sr = rec.subRegion || 'Unassigned';
+                const cNode = ensureCountry(c);
+                const rNode = ensureRegion(cNode, r);
+                const sNode = ensureSubRegion(rNode, sr);
+                bumpPartyCounts(cNode, rec.role);
+                bumpPartyCounts(rNode, rec.role);
+                bumpPartyCounts(sNode, rec.role);
+            });
+
+            // Attribute all Invoices + Items + Buyers
+            let attributedInvoicesCount = 0;
+            let geoAttributedRevenue = 0;
+            const overallBuyerMap = new Map();
+
+            allInvoices.forEach(inv => {
+                const isBiz = Boolean(inv.isBusinessInvoice);
+                let matched = null;
+                if (isBiz && inv.businessId) matched = partyGeoMap.get(String(inv.businessId));
+                if (!matched && inv.clientId) matched = partyGeoMap.get(String(inv.clientId));
+                if (!matched && inv.customerId) matched = partyGeoMap.get(String(inv.customerId));
+                const partyName = isBiz ? (inv.businessName || inv.clientName || 'Business Partner') : (inv.customerName || inv.clientName || 'Customer');
+                if (!matched && partyName) matched = partyGeoMap.get('name:' + partyName.toLowerCase());
+
+                const country = cleanStr(inv.country || matched?.country || (isMulti ? '' : geoCtx.country)) || 'Unassigned';
+                if (!isMulti && country !== 'Unassigned' && country.toLowerCase() !== cleanStr(geoCtx.country).toLowerCase()) return;
+
+                const region = cleanStr(inv.region || matched?.region) || 'Unassigned';
+                const subRegion = cleanStr(inv.subRegion || matched?.subRegion) || 'Unassigned';
+                const amt = Number(inv.totalPrice) || 0;
+                const isPaid = cleanStr(inv.status).toUpperCase() === 'PAID';
+
+                if (country !== 'Unassigned' && region !== 'Unassigned') {
+                    attributedInvoicesCount++;
+                    geoAttributedRevenue += amt;
+                }
+
+                const cNode = ensureCountry(country);
+                const rNode = ensureRegion(cNode, region);
+                const sNode = ensureSubRegion(rNode, subRegion);
+
+                const applyStats = (node) => {
+                    node.invoiceCount++;
+                    if (isPaid) {
+                        node.paidCount++;
+                        node.paidRevenue += amt;
+                    }
+                    node.totalRevenue += amt;
+                    const prevBuyer = node.buyerMap.get(partyName) || { name: partyName, role: isBiz ? 'Business' : 'Client/Customer', spend: 0, invoices: 0 };
+                    prevBuyer.spend += amt;
+                    prevBuyer.invoices += 1;
+                    node.buyerMap.set(partyName, prevBuyer);
+
+                    (inv.items || []).forEach(it => {
+                        const pName = cleanStr(it.productName || it.name || 'Item');
+                        if (!pName) return;
+                        node.productMap.set(pName, (node.productMap.get(pName) || 0) + (Number(it.quantity) || 1));
+                    });
+                };
+
+                applyStats(cNode);
+                applyStats(rNode);
+                applyStats(sNode);
+
+                const ob = overallBuyerMap.get(partyName) || { name: partyName, role: isBiz ? 'Business' : 'Client/Customer', spend: 0, invoices: 0, country, region, subRegion };
+                ob.spend += amt;
+                ob.invoices += 1;
+                overallBuyerMap.set(partyName, ob);
+            });
+
+            const finalizeNode = (node) => {
+                let topBuyer = null;
+                node.buyerMap.forEach(b => {
+                    if (!topBuyer || b.spend > topBuyer.spend) topBuyer = b;
+                });
+                let topProduct = null;
+                let topProdQty = 0;
+                node.productMap.forEach((q, name) => {
+                    if (q > topProdQty) { topProdQty = q; topProduct = { name, qty: q }; }
+                });
+                const totalParties = node.customersCount + node.clientsCount + node.businessesCount;
+                const paidPct = node.totalRevenue > 0 ? Math.round((node.paidRevenue / node.totalRevenue) * 100) : 0;
+                return {
+                    ...node,
+                    totalParties,
+                    paidPct,
+                    topBuyer,
+                    topProduct
+                };
+            };
+
+            const countries = [];
+            const regionsFlat = [];
+            const subRegionsFlat = [];
+
+            countryMap.forEach(cNode => {
+                const regs = [];
+                cNode.regionsMap.forEach(rNode => {
+                    const subs = [];
+                    rNode.subRegionsMap.forEach(sNode => {
+                        const finSub = finalizeNode(sNode);
+                        delete finSub.buyerMap;
+                        delete finSub.productMap;
+                        subs.push(finSub);
+                        subRegionsFlat.push(finSub);
+                    });
+                    subs.sort((a, b) => b.totalRevenue - a.totalRevenue || b.totalParties - a.totalParties);
+                    const finReg = finalizeNode(rNode);
+                    delete finReg.buyerMap;
+                    delete finReg.productMap;
+                    delete finReg.subRegionsMap;
+                    finReg.subRegions = subs;
+                    regs.push(finReg);
+                    regionsFlat.push(finReg);
+                });
+                regs.sort((a, b) => b.totalRevenue - a.totalRevenue || b.totalParties - a.totalParties);
+                const finCountry = finalizeNode(cNode);
+                delete finCountry.buyerMap;
+                delete finCountry.productMap;
+                delete finCountry.regionsMap;
+                finCountry.regions = regs;
+                finCountry.regionsCount = regs.length;
+                finCountry.subRegionsCount = regs.reduce((s, r) => s + r.subRegions.length, 0);
+                countries.push(finCountry);
+            });
+
+            countries.sort((a, b) => b.totalRevenue - a.totalRevenue || b.totalParties - a.totalParties);
+            regionsFlat.sort((a, b) => b.totalRevenue - a.totalRevenue || b.totalParties - a.totalParties);
+            subRegionsFlat.sort((a, b) => b.totalRevenue - a.totalRevenue || b.totalParties - a.totalParties);
+
+            let highestBuyerOverall = null;
+            overallBuyerMap.forEach(b => {
+                if (!highestBuyerOverall || b.spend > highestBuyerOverall.spend) highestBuyerOverall = b;
+            });
+
+            const totalAllParties = businesses.length + clients.length + customers.length;
+            const mappedPartiesCount = Math.max(0, totalAllParties - unmappedParties.length);
+            const attributionRatePct = totalAllParties > 0 ? Math.round((mappedPartiesCount / totalAllParties) * 100) : 100;
+
+            return {
+                geoCtx,
+                isMulti,
+                countries,
+                regionsFlat,
+                subRegionsFlat,
+                unmappedParties,
+                totalAllParties,
+                mappedPartiesCount,
+                attributionRatePct,
+                attributedInvoicesCount,
+                geoAttributedRevenue,
+                topCountry: countries[0] || null,
+                topRegion: regionsFlat[0] || null,
+                topSubRegion: subRegionsFlat[0] || null,
+                highestBuyerOverall
             };
         }
     };

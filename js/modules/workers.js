@@ -6,6 +6,7 @@ import { getProductService } from '../services/productService.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { getSettingsService } from '../services/settingsService.js';
 import { openBannerPickerModal } from './bannerModal.js';
+import { attachCustomDatePicker } from '../utils/customDatePicker.js';
 import { getFirestore, doc, collection, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, getDocs, increment } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { firebaseApp } from '../../firebase/firebase-config.js';
 
@@ -297,10 +298,6 @@ export const renderWorkers = async (container, workspaceId) => {
                     <!-- Right Top Actions: Change Banner & Edit Workspace -->
                     <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
                         ${isAdmin ? `
-                            <button type="button" id="btn-hero-change-banner" class="btn" style="background: rgba(255, 255, 255, 0.95); color: #18181b; font-weight: 700; font-size: 0.84rem; padding: 0.6rem 1.15rem; border-radius: 10px; border: none; box-shadow: 0 4px 14px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 0.45rem; cursor: pointer; transition: all 0.2s ease;">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                                <span>Change Cover Banner</span>
-                            </button>
                             <button type="button" id="btn-hero-edit-workspace" class="btn" style="background: rgba(255, 255, 255, 0.2); color: #ffffff; font-weight: 700; font-size: 0.84rem; padding: 0.6rem 1.15rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.35); backdrop-filter: blur(8px); display: flex; align-items: center; gap: 0.45rem; cursor: pointer; transition: all 0.2s ease;">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                                 <span>Workspace Settings</span>
@@ -991,7 +988,7 @@ export const renderWorkers = async (container, workspaceId) => {
                             </button>
                             <div style="display: flex; gap: 0.75rem;">
                                 <button type="button" id="btn-cancel-manage" class="btn" style="height: 44px; font-weight: 700; background: #FFFFFF; border: 1.5px solid #E4E4E7; color: #09090B; border-radius: 12px; padding: 0 1.4rem; cursor: pointer; transition: all 0.15s ease;">Cancel</button>
-                                <button type="submit" id="btn-save-manage" class="btn" style="height: 44px; background: #09090B; border: none; color: #FFFFFF; font-weight: 700; border-radius: 12px; padding: 0 1.75rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.15s ease;">
+                                <button type="submit" id="btn-save-manage" class="btn" disabled style="height: 44px; background: #09090B; border: none; color: #FFFFFF; font-weight: 700; border-radius: 12px; padding: 0 1.75rem; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: not-allowed; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.15s ease; opacity: 0.45; pointer-events: none;">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                     <span>Save Changes</span>
                                 </button>
@@ -1469,7 +1466,48 @@ export const renderWorkers = async (container, workspaceId) => {
         const curManage = document.getElementById('manage-worker-container') || manageContainer;
         const mDoc = curManage || document;
         const btnSave = mDoc.querySelector('#btn-save-manage');
-        if (btnSave) btnSave.disabled = false;
+        if (!btnSave) return;
+        if (!initialManageSnapshot) {
+            btnSave.disabled = true;
+            btnSave.style.opacity = '0.45';
+            btnSave.style.cursor = 'not-allowed';
+            btnSave.style.pointerEvents = 'none';
+            return;
+        }
+
+        const roleSelect = mDoc.querySelector('#manage-role');
+        const endInput = mDoc.querySelector('#manage-revoke-end-input');
+
+        const currentRole = roleSelect ? roleSelect.value : 'WORKER';
+        const currentCannotCost = Boolean(mDoc.querySelector('#manage-cannot-see-cost')?.checked);
+        const currentCannotProfit = Boolean(mDoc.querySelector('#manage-cannot-see-profit')?.checked);
+        const currentDAdd = Boolean(mDoc.querySelector('#manage-disable-add')?.checked);
+        const currentDDelOthers = Boolean(mDoc.querySelector('#manage-disable-delete-others')?.checked);
+        const currentDUpdOthers = Boolean(mDoc.querySelector('#manage-disable-update-others')?.checked);
+        const currentIsRevoked = Boolean(mDoc.querySelector('#manage-access-revoke-toggle')?.checked);
+        const currentEndVal = (endInput ? endInput.value : '').trim();
+
+        const isDirty = (
+            currentRole !== initialManageSnapshot.role ||
+            currentCannotCost !== initialManageSnapshot.cannotCost ||
+            currentCannotProfit !== initialManageSnapshot.cannotProfit ||
+            currentDAdd !== initialManageSnapshot.dAdd ||
+            currentDDelOthers !== initialManageSnapshot.dDelOthers ||
+            currentDUpdOthers !== initialManageSnapshot.dUpdOthers ||
+            currentIsRevoked !== initialManageSnapshot.isRevoked ||
+            (currentIsRevoked && currentEndVal !== initialManageSnapshot.endVal)
+        );
+
+        btnSave.disabled = !isDirty;
+        if (isDirty) {
+            btnSave.style.opacity = '1';
+            btnSave.style.cursor = 'pointer';
+            btnSave.style.pointerEvents = 'auto';
+        } else {
+            btnSave.style.opacity = '0.45';
+            btnSave.style.cursor = 'not-allowed';
+            btnSave.style.pointerEvents = 'none';
+        }
     };
 
     const closeManageModal = () => {
@@ -1590,17 +1628,16 @@ export const renderWorkers = async (container, workspaceId) => {
 
             initialManageSnapshot = {
                 role: (roleSelect ? roleSelect.value : 'WORKER'),
-                cannotCost: (r === 'CO_ADMIN' || r === 'CO-ADMIN') ? false : cannotCost,
-                cannotProfit: (r === 'CO_ADMIN' || r === 'CO-ADMIN') ? false : cannotProfit,
-                dAdd: (r === 'CO_ADMIN' || r === 'CO-ADMIN') ? false : dAdd,
-                dDelOthers: (r === 'CO_ADMIN' || r === 'CO-ADMIN') ? false : dDelOthers,
-                dUpdOthers: (r === 'CO_ADMIN' || r === 'CO-ADMIN') ? false : dUpdOthers,
-                isRevoked,
-                endVal: endInput ? endInput.value : ''
+                cannotCost: Boolean(mDoc.querySelector('#manage-cannot-see-cost')?.checked),
+                cannotProfit: Boolean(mDoc.querySelector('#manage-cannot-see-profit')?.checked),
+                dAdd: Boolean(mDoc.querySelector('#manage-disable-add')?.checked),
+                dDelOthers: Boolean(mDoc.querySelector('#manage-disable-delete-others')?.checked),
+                dUpdOthers: Boolean(mDoc.querySelector('#manage-disable-update-others')?.checked),
+                isRevoked: Boolean(mDoc.querySelector('#manage-access-revoke-toggle')?.checked),
+                endVal: (endInput ? endInput.value : '').trim()
             };
 
-            const btnSave = mDoc.querySelector('#btn-save-manage');
-            if (btnSave) btnSave.disabled = false;
+            checkManageDirty();
         } catch (popErr) {
             console.warn("Manage modal population notice:", popErr);
         }
@@ -2264,10 +2301,16 @@ export const renderWorkers = async (container, workspaceId) => {
         checkManageDirty();
     });
 
-    (manageContainer || document).querySelector('#manage-revoke-end-input')?.addEventListener('input', () => {
-        updateRevocationDurationPreview();
-        checkManageDirty();
-    });
+    const revokeEndInput = (manageContainer || document).querySelector('#manage-revoke-end-input');
+    if (revokeEndInput) {
+        attachCustomDatePicker(revokeEndInput, { mode: 'datetime' });
+        const onRevokeEndChange = () => {
+            updateRevocationDurationPreview();
+            checkManageDirty();
+        };
+        revokeEndInput.addEventListener('input', onRevokeEndChange);
+        revokeEndInput.addEventListener('change', onRevokeEndChange);
+    }
 
     // Save Manage Changes with Action Restrictions, Visibility Restrictions and Temporary Revocation
     const handleManageSubmit = async (e) => {
@@ -2275,7 +2318,16 @@ export const renderWorkers = async (container, workspaceId) => {
         const curManage = document.getElementById('manage-worker-container') || manageContainer;
         const mDoc = curManage || document;
         const btnSave = mDoc.querySelector('#btn-save-manage');
-        if (btnSave) btnSave.disabled = true;
+        if (btnSave) {
+            btnSave.disabled = true;
+            btnSave.style.pointerEvents = 'none';
+            btnSave.style.opacity = '0.85';
+            btnSave.dataset.originalHtml = btnSave.innerHTML;
+            btnSave.innerHTML = `
+                <span style="display:inline-block; width:15px; height:15px; border:2px solid #ffffff; border-top-color:transparent; border-radius:50%; animation:spin 0.75s linear infinite;"></span>
+                <span>Saving...</span>
+            `;
+        }
 
         const email = (mDoc.querySelector('#manage-email')?.value || '').trim().toLowerCase();
         if (!email) {
@@ -2342,6 +2394,8 @@ export const renderWorkers = async (container, workspaceId) => {
         }
 
         const targetWorkspaceRole = isCoAdmin ? 2 : 3;
+        const memberData = (currentMembersList || []).find(x => (x.email || '').toLowerCase() === email.toLowerCase());
+        const workerUid = memberData?.workerUid || null;
 
         try {
             const memberRef = doc(db, 'Workspaces/' + workspaceId + '/Members', email);
@@ -2364,7 +2418,7 @@ export const renderWorkers = async (container, workspaceId) => {
                 updatedAt: Date.now()
             };
 
-            // Notification Handler: Record in worker document & dispatch to console and Firestore
+            // Notification Payload
             if (isPromoted) {
                 updatePayload.lastNotification = {
                     type: 'ROLE_PROMOTION',
@@ -2379,6 +2433,15 @@ export const renderWorkers = async (container, workspaceId) => {
                     message: `Shifted to Worker by ${currentUser.email || 'Admin'}`,
                     timestamp: Date.now()
                 };
+            }
+
+            // Immediately update in-memory member list for instant visual feedback
+            if (Array.isArray(currentMembersList)) {
+                const memIdx = currentMembersList.findIndex(m => (m.email || '').toLowerCase() === email.toLowerCase());
+                if (memIdx >= 0) {
+                    currentMembersList[memIdx] = { ...currentMembersList[memIdx], ...updatePayload };
+                    renderMembersCards(currentMembersList);
+                }
             }
 
             // If mock / demo sandbox, update in local storage mock members
@@ -2398,100 +2461,93 @@ export const renderWorkers = async (container, workspaceId) => {
                     console.warn("Mock member update notice:", e);
                 }
             } else {
-                await setDoc(memberRef, updatePayload, { merge: true });
+                // Execute core updates concurrently for maximum speed
+                const writePromises = [
+                    setDoc(memberRef, updatePayload, { merge: true })
+                ];
 
-                // Synchronize role and restriction status with Connections collection if workerUid exists
-                try {
-                    let workerUid = null;
-                    const mSnap = await getDoc(memberRef);
-                    if (mSnap.exists()) {
-                        workerUid = mSnap.data()?.workerUid;
-                    }
-                    if (workerUid) {
-                        const connRef = doc(db, 'Connections', workerUid);
-                        await setDoc(connRef, {
+                if (workerUid) {
+                    const connRef = doc(db, 'Connections', workerUid);
+                    writePromises.push(
+                        setDoc(connRef, {
                             role: newRole,
                             workspaceRole: targetWorkspaceRole,
                             roleTag: finalRoleTag,
                             isAccessBlocked: isAccessBlocked,
                             accessRevoked: accessRevoked,
                             updatedAt: Date.now()
-                        }, { merge: true });
-                    }
-                } catch (cErr) {
-                    console.warn("Connection sync warning on manage save:", cErr);
+                        }, { merge: true }).catch(() => {})
+                    );
                 }
+
+                await Promise.all(writePromises);
             }
 
-                // Send Firestore Notification & Console Broadcast
-                if (isPromoted) {
-                    // Send to worker console
-                    console.log(
-                        '%c[PriceLister Firebase Firestore]%c Worker Promoted to Co-Admin: %c' + email + '%c. Notification dispatched to worker console and stored in Firestore.',
-                        'background: #18181B; color: #FFFFFF; font-weight: 800; padding: 2px 8px; border-radius: 4px;',
-                        'color: #09090B; font-weight: 700;',
-                        'color: #18181B; font-weight: 800;',
-                        'color: #71717A;'
-                    );
+            // Close dialog immediately without any extra delays
+            closeManageModal();
 
-                    try {
-                        const notifRef = doc(collection(db, 'Workspaces/' + workspaceId + '/Notifications'));
-                        await setDoc(notifRef, {
-                            type: 'ROLE_PROMOTION',
-                            targetEmail: email,
-                            promotedBy: currentUser.email || 'Admin',
-                            previousRole: 'WORKER',
-                            newRole: 'CO_ADMIN',
-                            title: 'You have been promoted to Co-Admin!',
-                            message: `Admin ${currentUser.email || 'Admin'} promoted you to Co-Admin in workspace ${wsInfo.name || 'PriceLister'}. You now have full management privileges.`,
-                            read: false,
-                            timestamp: Date.now()
-                        });
-                    } catch (e) {
-                        console.warn("Could not save promotion notification doc:", e);
-                    }
-
-                    showAlert.success(`Worker ${email} promoted to Co-Admin! Notification sent to worker console and saved in Firebase Firestore.`);
-                } else if (isDemoted) {
-                    console.log(
-                        '%c[PriceLister Firebase Firestore]%c Co-Admin Demoted to Worker: %c' + email + '%c. Restrictions can now be applied.',
-                        'background: #18181B; color: #FFFFFF; font-weight: 800; padding: 2px 8px; border-radius: 4px;',
-                        'color: #09090B; font-weight: 700;',
-                        'color: #18181B; font-weight: 800;',
-                        'color: #71717A;'
-                    );
-
-                    try {
-                        const notifRef = doc(collection(db, 'Workspaces/' + workspaceId + '/Notifications'));
-                        await setDoc(notifRef, {
-                            type: 'ROLE_DEMOTION',
-                            targetEmail: email,
-                            demotedBy: currentUser.email || 'Admin',
-                            previousRole: 'CO_ADMIN',
-                            newRole: 'WORKER',
-                            title: 'Role Shifted to Worker',
-                            message: `Your role has been shifted to Worker in workspace ${wsInfo.name || 'PriceLister'}. Restrictions may now apply.`,
-                            read: false,
-                            timestamp: Date.now()
-                        });
-                    } catch (e) {
-                        console.warn("Could not save demotion notification doc:", e);
-                    }
-
-                    showAlert.info(`Co-Admin ${email} demoted to Worker. Restrictions applied.`);
-                } else if (isAccessBlocked) {
-                    console.warn('[PriceLister Firebase Firestore] Worker ' + email + ' is now functionally BLOCKED from workspace ' + workspaceId);
-                    showAlert.warning(`Worker ${email} is now Temporarily Blocked and suspended from the workspace.`);
-                } else {
-                    showAlert.success(`Member settings updated for ${email}`);
+            // Background notifications (non-blocking)
+            if (isPromoted) {
+                console.log(
+                    '%c[PriceLister Firebase Firestore]%c Worker Promoted to Co-Admin: %c' + email,
+                    'background: #18181B; color: #FFFFFF; font-weight: 800; padding: 2px 8px; border-radius: 4px;',
+                    'color: #09090B; font-weight: 700;',
+                    'color: #18181B; font-weight: 800;'
+                );
+                if (!isMock) {
+                    const notifRef = doc(collection(db, 'Workspaces/' + workspaceId + '/Notifications'));
+                    setDoc(notifRef, {
+                        type: 'ROLE_PROMOTION',
+                        targetEmail: email,
+                        promotedBy: currentUser.email || 'Admin',
+                        previousRole: 'WORKER',
+                        newRole: 'CO_ADMIN',
+                        title: 'You have been promoted to Co-Admin!',
+                        message: `Admin ${currentUser.email || 'Admin'} promoted you to Co-Admin in workspace ${wsInfo.name || 'PriceLister'}. You now have full management privileges.`,
+                        read: false,
+                        timestamp: Date.now()
+                    }).catch(() => {});
                 }
-                
-                closeManageModal();
+                showAlert.success(`Worker ${email} promoted to Co-Admin!`);
+            } else if (isDemoted) {
+                console.log(
+                    '%c[PriceLister Firebase Firestore]%c Co-Admin Demoted to Worker: %c' + email,
+                    'background: #18181B; color: #FFFFFF; font-weight: 800; padding: 2px 8px; border-radius: 4px;',
+                    'color: #09090B; font-weight: 700;',
+                    'color: #18181B; font-weight: 800;'
+                );
+                if (!isMock) {
+                    const notifRef = doc(collection(db, 'Workspaces/' + workspaceId + '/Notifications'));
+                    setDoc(notifRef, {
+                        type: 'ROLE_DEMOTION',
+                        targetEmail: email,
+                        demotedBy: currentUser.email || 'Admin',
+                        previousRole: 'CO_ADMIN',
+                        newRole: 'WORKER',
+                        title: 'Role Shifted to Worker',
+                        message: `Your role has been shifted to Worker in workspace ${wsInfo.name || 'PriceLister'}. Restrictions may now apply.`,
+                        read: false,
+                        timestamp: Date.now()
+                    }).catch(() => {});
+                }
+                showAlert.info(`Co-Admin ${email} demoted to Worker. Restrictions applied.`);
+            } else if (isAccessBlocked) {
+                console.warn('[PriceLister Firebase Firestore] Worker ' + email + ' is now functionally BLOCKED from workspace ' + workspaceId);
+                showAlert.warning(`Worker ${email} is now Temporarily Blocked and suspended from the workspace.`);
+            } else {
+                showAlert.success(`Member settings updated for ${email}`);
+            }
             } catch (err) {
                 console.error("Update member error:", err);
                 showAlert.error("Failed to update member. Check permissions.");
             } finally {
-                btnSave.disabled = false;
+                if (btnSave) {
+                    if (btnSave.dataset.originalHtml) {
+                        btnSave.innerHTML = btnSave.dataset.originalHtml;
+                        delete btnSave.dataset.originalHtml;
+                    }
+                    checkManageDirty();
+                }
             }
         };
 

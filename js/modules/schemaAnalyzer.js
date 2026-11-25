@@ -31,7 +31,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.5rem; flex-wrap:wrap; gap:1rem;">
                 <div>
                     <div style="display:inline-flex; align-items:center; gap:0.6rem; margin-bottom:0.35rem;">
-                        <div style="width:36px; height:36px; border-radius:10px; background:#18181b; display:flex; align-items:center; justify-content:center; color:#ffffff; box-shadow:0 4px 14px rgba(0,0,0,0.15);">
+                        <div style="width:36px; height:36px; border-radius:10px; background:#ffffff; display:flex; align-items:center; justify-content:center; color:#09090b; box-shadow:0 1px 3px rgba(0,0,0,0.04); border:1px solid #e2e8f0;">
                             ${SCHEMA_ICON_SVG}
                         </div>
                         <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.03em;">Schema Analyzer</h2>
@@ -57,6 +57,8 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
 
         let activeTab = 'product-demand';
         let selectedProductId = null;
+        let selectedGeoCountry = null;
+        let selectedGeoViewLevel = null;
         let isFloatingDrawerOpen = false;
         let isFloatingDrawerExpanded = false;
         let activeFloatingSubTab = 'lineage';
@@ -66,6 +68,8 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
             const cleanParam = String(activeParam).toLowerCase();
             if (cleanParam.includes('topology') || cleanParam.includes('graph')) {
                 activeTab = 'schema-topology';
+            } else if (cleanParam.includes('geo') || cleanParam.includes('country') || cleanParam.includes('region')) {
+                activeTab = 'geography-analytics';
             } else if (cleanParam.includes('health') || cleanParam.includes('audit')) {
                 activeTab = 'schema-health';
             } else if (cleanParam.includes('invoice') || cleanParam.includes('parties')) {
@@ -88,6 +92,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
         const renderFullView = () => {
             const topology = analyzerService.computeSchemaTopology(rawData);
             const healthAudit = analyzerService.auditSchemaHealth(rawData);
+            const geoSchema = analyzerService.computeGeographySchema(rawData);
 
             const healthColor = healthAudit.healthScore >= 90 ? '#10B981' : (healthAudit.healthScore >= 75 ? '#F59E0B' : '#EF4444');
 
@@ -97,7 +102,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.75rem; flex-wrap:wrap; gap:1rem;">
                         <div>
                             <div style="display:inline-flex; align-items:center; gap:0.65rem; margin-bottom:0.25rem;">
-                                <div style="width:38px; height:38px; border-radius:10px; background:#18181b; display:flex; align-items:center; justify-content:center; color:#ffffff; box-shadow:0 4px 14px rgba(0,0,0,0.18);">
+                                <div style="width:38px; height:38px; border-radius:10px; background:#ffffff; display:flex; align-items:center; justify-content:center; color:#09090b; box-shadow:0 1px 3px rgba(0,0,0,0.04); border:1px solid #e2e8f0;">
                                     ${SCHEMA_ICON_SVG}
                                 </div>
                                 <h2 style="margin:0; font-size:1.85rem; font-weight:800; color:#09090b; letter-spacing:-0.03em;">Schema Analyzer</h2>
@@ -121,11 +126,11 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     <!-- Top KPI Metric Cards (Glass on Dotted Grid) -->
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1.2rem; margin-bottom:1.75rem;">
                         <!-- Card 1: Total Entities -->
-                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; border-left:4px solid #18181b; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
                                     <span>Entities (Nodes)</span>
-                                    <span style="font-size:0.68rem; color:#18181b; background:rgba(0,0,0,0.06); padding:0.12rem 0.45rem; border-radius:4px; font-weight:700;">Workspace</span>
+                                    <span style="font-size:0.68rem; color:#334155; background:#f1f5f9; border:1px solid #cbd5e1; padding:0.12rem 0.45rem; border-radius:4px; font-weight:700;">Workspace</span>
                                 </div>
                                 <div style="font-size:1.95rem; font-weight:800; color:#09090b; margin-top:0.35rem; letter-spacing:-0.03em;">
                                     ${topology.nodeCounts.totalNodes.toLocaleString()}
@@ -137,7 +142,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
 
                         <!-- Card 2: Connected Edges -->
-                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; border-left:4px solid #0284c7; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
                                     <span>Active Links (Edges)</span>
@@ -153,7 +158,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
 
                         <!-- Card 3: Metadata Quality -->
-                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; border-left:4px solid #10B981; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
                                     <span>Catalog Completeness</span>
@@ -169,7 +174,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
 
                         <!-- Card 4: Schema Health Index -->
-                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; border-left:4px solid ${healthColor}; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.35rem 1.45rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
                                     <span>Schema Integrity</span>
@@ -203,7 +208,11 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </button>
                         <button class="schema-blueprint-tab-btn ${activeTab === 'business-clients' ? 'active' : ''}" data-tab="business-clients">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path></svg>
-                            Parties & Client Matrix
+                            Parties &amp; Client Matrix
+                        </button>
+                        <button class="schema-blueprint-tab-btn ${activeTab === 'geography-analytics' ? 'active' : ''}" data-tab="geography-analytics">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                            Geography &amp; Region (${geoSchema.regionsFlat.length})
                         </button>
                         <button class="schema-blueprint-tab-btn ${activeTab === 'schema-health' ? 'active' : ''}" data-tab="schema-health">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -212,7 +221,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- Active Tab Content Area -->
-                    <div id="schema-tab-content"></div>
+                    <div id="schema-tab-content" class="schema-tab-animated"></div>
 
                     <!-- Floating Connection Inspector Dock Container -->
                     <div id="schema-floating-dock-container"></div>
@@ -286,7 +295,10 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     renderInvoicesPartiesTab(contentContainer);
                     break;
                 case 'business-clients':
-                    renderBusinessClientsTab(contentContainer);
+                    renderBusinessClientsTab(contentContainer, geoSchema);
+                    break;
+                case 'geography-analytics':
+                    renderGeographyAnalyticsTab(contentContainer, geoSchema);
                     break;
                 case 'schema-health':
                     renderSchemaHealthTab(contentContainer, healthAudit);
@@ -317,7 +329,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             Relational Breadcrumb Trail
                         </div>
                         <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.45rem; font-size:0.78rem; font-weight:700;">
-                            <span style="background:#18181b; color:#fff; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22.01"></line><line x1="15" y1="22" x2="15" y2="22.01"></line></svg> Workspace</span>
+                            <span style="background:#ffffff; color:#09090b; border:1px solid #cbd5e1; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22.01"></line><line x1="15" y1="22" x2="15" y2="22.01"></line></svg> Workspace</span>
                             <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
                             <span style="background:#0284c7; color:#fff; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg> ${category ? category.name : 'Category'}</span>
                             <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
@@ -331,7 +343,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
 
                     <!-- Two-Column Architecture Topology Breakdown -->
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.9rem;">
-                        <div style="background:#ffffff; border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:1rem; border-left:4px solid #0284c7;">
+                        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:1rem;">
                             <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#0284c7; margin-bottom:0.4rem;">Upstream Lineage</div>
                             <div style="font-size:0.86rem; font-weight:700; color:#09090b; margin-bottom:0.25rem;">Taxonomy & Origin</div>
                             <div style="font-size:0.75rem; color:var(--text-secondary); line-height:1.45;">
@@ -341,7 +353,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             </div>
                         </div>
 
-                        <div style="background:#ffffff; border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:1rem; border-left:4px solid #059669;">
+                        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:1rem;">
                             <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#059669; margin-bottom:0.4rem;">Downstream Connections</div>
                             <div style="font-size:0.86rem; font-weight:700; color:#09090b; margin-bottom:0.25rem;">Market Dispersal</div>
                             <div style="font-size:0.75rem; color:var(--text-secondary); line-height:1.45;">
@@ -356,7 +368,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     <div style="background:#fafafa; border:1px dashed rgba(0,0,0,0.12); border-radius:10px; padding:0.9rem 1rem;">
                         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem;">
                             <span style="color:var(--text-muted); font-weight:600;">Entity Lineage Node Hash:</span>
-                            <code style="font-family:monospace; font-size:0.72rem; color:#18181b; background:rgba(0,0,0,0.06); padding:0.15rem 0.4rem; border-radius:4px;">${product.id || product.uniqueId || 'PRD'}</code>
+                            <code style="font-family:monospace; font-size:0.72rem; color:#334155; background:#f1f5f9; border:1px solid #cbd5e1; padding:0.15rem 0.4rem; border-radius:4px;">${product.id || product.uniqueId || 'PRD'}</code>
                         </div>
                     </div>
                 </div>
@@ -370,14 +382,14 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
             return `
                 <div style="display:flex; flex-direction:column; gap:1.15rem;">
                     <!-- Formula Card 1: Apriori Association Rule Mining -->
-                    <div style="background:#ffffff; border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:1.15rem; border-left:4px solid #18181b; box-shadow:0 1px 4px rgba(0,0,0,0.02);">
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:1.15rem; box-shadow:0 1px 4px rgba(15,23,42,0.02);">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
                             <div style="font-weight:800; font-size:0.9rem; color:#09090b;">Apriori Basket Lift & Affinity</div>
-                            <span style="font-size:0.7rem; font-weight:800; padding:0.12rem 0.5rem; border-radius:4px; background:#18181b; color:#fff;">
+                            <span style="font-size:0.7rem; font-weight:800; padding:0.12rem 0.5rem; border-radius:4px; background:#ffffff; color:#09090b; border:1px solid #cbd5e1;">
                                 ${topPair ? topPair.lift + 'x Max Lift' : 'Baseline 1.0x'}
                             </span>
                         </div>
-                        <div style="background:#f4f4f5; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:monospace; font-size:0.75rem; color:#18181b; overflow-x:auto;">
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.75rem; color:#334155; overflow-x:auto;">
                             Lift(A &rarr; B) = P(A &cap; B) / (P(A) &bull; P(B)) = (coCount &bull; N) / (freqA &bull; freqB)
                         </div>
                         <p style="font-size:0.78rem; color:var(--text-secondary); margin:0 0 0.75rem 0; line-height:1.45;">
@@ -404,14 +416,14 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- Formula Card 2: Demand Volatility (CV) -->
-                    <div style="background:#ffffff; border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:1.15rem; border-left:4px solid ${advancedMath.volatilityColor}; box-shadow:0 1px 4px rgba(0,0,0,0.02);">
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:1.15rem; box-shadow:0 1px 4px rgba(15,23,42,0.02);">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
                             <div style="font-weight:800; font-size:0.9rem; color:#09090b;">Demand Volatility Index (CV)</div>
                             <span style="font-size:0.7rem; font-weight:800; padding:0.12rem 0.5rem; border-radius:4px; background:${advancedMath.volatilityColor}18; color:${advancedMath.volatilityColor};">
                                 ${advancedMath.volatilityLabel}
                             </span>
                         </div>
-                        <div style="background:#f4f4f5; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:monospace; font-size:0.75rem; color:#18181b;">
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.75rem; color:#334155;">
                             CV = &sigma; / &mu; = ${advancedMath.volatilityCV} (StdDev / Mean Monthly Demand)
                         </div>
                         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem; font-size:0.76rem;">
@@ -427,14 +439,14 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- Formula Card 3: GMROI & Capital Productivity -->
-                    <div style="background:#ffffff; border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:1.15rem; border-left:4px solid #059669; box-shadow:0 1px 4px rgba(0,0,0,0.02);">
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:1.15rem; box-shadow:0 1px 4px rgba(15,23,42,0.02);">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
                             <div style="font-weight:800; font-size:0.9rem; color:#09090b;">GMROI & Capital Yield</div>
                             <span style="font-size:0.7rem; font-weight:800; padding:0.12rem 0.5rem; border-radius:4px; background:#05966918; color:#059669;">
                                 ${advancedMath.gmroi}% GMROI
                             </span>
                         </div>
-                        <div style="background:#f4f4f5; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:monospace; font-size:0.75rem; color:#18181b;">
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.75rem; color:#334155;">
                             GMROI = (Gross Margin $ / Average Inventory Cost) &bull; 100%
                         </div>
                         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.6rem; font-size:0.76rem;">
@@ -461,7 +473,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
             return `
                 <div style="display:flex; flex-direction:column; gap:1.15rem;">
                     <!-- Inventory Health Status Banner -->
-                    <div style="background:#ffffff; border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:1.25rem; border-left:4px solid ${advancedMath.stockStatusColor};">
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:1.25rem;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
                             <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Inventory Replenishment Status</div>
                             <span style="font-size:0.7rem; font-weight:800; padding:0.15rem 0.55rem; border-radius:4px; background:${advancedMath.stockStatusColor}18; color:${advancedMath.stockStatusColor};">
@@ -498,7 +510,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <span style="color:#09090b;">${progressPct}% of threshold</span>
                         </div>
                         <div style="width:100%; height:8px; background:rgba(0,0,0,0.06); border-radius:4px; overflow:hidden; margin-bottom:0.75rem;">
-                            <div style="width:${progressPct}%; height:100%; background:${advancedMath.stockStatusColor}; border-radius:4px;"></div>
+                            <div class="schema-textured-progress" style="width:${progressPct}%; height:100%; background-color:${advancedMath.stockStatusColor};"></div>
                         </div>
                         <div style="font-size:0.72rem; color:var(--text-muted); line-height:1.4;">
                             Formula: <code>ROP = (Daily Demand &bull; Lead Time 7d) + Safety Stock</code>.<br>
@@ -544,7 +556,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                     <div style="display:flex; align-items:center; gap:0.6rem;">
                                         <span style="font-size:0.68rem; font-weight:700; color:var(--text-muted); white-space:nowrap;">Loyalty: ${tb.loyaltyIndex}/100</span>
                                         <div style="flex:1; height:5px; background:rgba(0,0,0,0.06); border-radius:3px; overflow:hidden;">
-                                            <div style="width:${tb.loyaltyIndex}%; height:100%; background:${tb.retentionColor}; border-radius:3px;"></div>
+                                            <div class="schema-textured-progress" style="width:${tb.loyaltyIndex}%; height:100%; background-color:${tb.retentionColor};"></div>
                                         </div>
                                         <span style="font-size:0.68rem; color:var(--text-secondary); white-space:nowrap;">${tb.daysSinceLastOrder === 999 ? 'N/A' : tb.daysSinceLastOrder + 'd ago'}</span>
                                     </div>
@@ -617,6 +629,197 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
         // =====================================================================
         // FLOATING CONNECTION TAB & DEEP INSPECTOR DOCK
         // =====================================================================
+        
+        
+        // Windows-Like Mouse Window Resizing Engine (8 Directions & Corners)
+        const setupResizableElement = (el, sizeKey, posKey) => {
+            if (!el) return;
+
+            // Restore saved size if available
+            const savedSize = window[sizeKey];
+            if (savedSize && typeof savedSize.width === 'number' && typeof savedSize.height === 'number') {
+                const maxWidth = Math.max(380, window.innerWidth - 30);
+                const maxHeight = Math.max(280, window.innerHeight - 30);
+                el.style.width = Math.min(Math.max(360, savedSize.width), maxWidth) + 'px';
+                el.style.height = Math.min(Math.max(280, savedSize.height), maxHeight) + 'px';
+            }
+
+            const handles = el.querySelectorAll('.schema-resize-handle');
+            handles.forEach(handle => {
+                const dir = handle.getAttribute('data-dir');
+                handle.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const rect = el.getBoundingClientRect();
+                    const initialWidth = rect.width;
+                    const initialHeight = rect.height;
+                    const initialLeft = rect.left;
+                    const initialTop = rect.top;
+
+                    el.classList.add('is-resizing');
+                    document.body.style.userSelect = 'none';
+
+                    const onPointerMove = (ev) => {
+                        const dx = ev.clientX - startX;
+                        const dy = ev.clientY - startY;
+
+                        let nextWidth = initialWidth;
+                        let nextHeight = initialHeight;
+                        let nextLeft = initialLeft;
+                        let nextTop = initialTop;
+
+                        const minW = 360;
+                        const minH = 280;
+                        const maxW = Math.max(minW, window.innerWidth - 20);
+                        const maxH = Math.max(minH, window.innerHeight - 20);
+
+                        if (dir.includes('e')) {
+                            nextWidth = Math.min(Math.max(minW, initialWidth + dx), maxW);
+                        }
+                        if (dir.includes('s')) {
+                            nextHeight = Math.min(Math.max(minH, initialHeight + dy), maxH);
+                        }
+                        if (dir.includes('w')) {
+                            const proposedW = initialWidth - dx;
+                            if (proposedW >= minW && proposedW <= maxW) {
+                                nextWidth = proposedW;
+                                nextLeft = initialLeft + dx;
+                            }
+                        }
+                        if (dir.includes('n')) {
+                            const proposedH = initialHeight - dy;
+                            if (proposedH >= minH && proposedH <= maxH) {
+                                nextHeight = proposedH;
+                                nextTop = initialTop + dy;
+                            }
+                        }
+
+                        el.style.width = nextWidth + 'px';
+                        el.style.height = nextHeight + 'px';
+                        el.style.left = nextLeft + 'px';
+                        el.style.top = nextTop + 'px';
+                        el.style.right = 'auto';
+                        el.style.bottom = 'auto';
+                    };
+
+                    const onPointerUp = () => {
+                        el.classList.remove('is-resizing');
+                        document.body.style.userSelect = '';
+                        window.removeEventListener('pointermove', onPointerMove);
+                        window.removeEventListener('pointerup', onPointerUp);
+
+                        const finalRect = el.getBoundingClientRect();
+                        window[sizeKey] = { width: finalRect.width, height: finalRect.height };
+                        window[posKey] = { left: finalRect.left, top: finalRect.top };
+                    };
+
+                    window.addEventListener('pointermove', onPointerMove);
+                    window.addEventListener('pointerup', onPointerUp);
+                });
+            });
+        };
+
+        // Movable Floating Inspector Drag & Touch Engine
+        const setupDraggableElement = (el, handle, storageKey) => {
+            if (!el) return;
+            const grip = handle || el;
+
+            // Restore saved position if available
+            const saved = window[storageKey];
+            if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+                const maxX = Math.max(10, window.innerWidth - (el.offsetWidth || 340) - 10);
+                const maxY = Math.max(10, window.innerHeight - (el.offsetHeight || 120) - 10);
+                const clampedX = Math.min(Math.max(10, saved.left), maxX);
+                const clampedY = Math.min(Math.max(10, saved.top), maxY);
+                el.style.left = clampedX + 'px';
+                el.style.top = clampedY + 'px';
+                el.style.right = 'auto';
+                el.style.bottom = 'auto';
+            }
+
+            let isDragging = false;
+            let startX = 0, startY = 0;
+            let initialX = 0, initialY = 0;
+            let dragDistance = 0;
+
+            const onPointerDown = (e) => {
+                if (e.target.closest('button, input, a, select') && e.target.closest('button') !== el) {
+                    return;
+                }
+
+                isDragging = true;
+                dragDistance = 0;
+                startX = e.clientX;
+                startY = e.clientY;
+
+                const rect = el.getBoundingClientRect();
+                initialX = rect.left;
+                initialY = rect.top;
+
+                el.classList.add('is-dragging');
+
+                const onPointerMove = (ev) => {
+                    if (!isDragging) return;
+                    const dx = ev.clientX - startX;
+                    const dy = ev.clientY - startY;
+                    dragDistance = Math.hypot(dx, dy);
+
+                    if (dragDistance > 3) {
+                        const maxX = Math.max(10, window.innerWidth - el.offsetWidth - 10);
+                        const maxY = Math.max(10, window.innerHeight - el.offsetHeight - 10);
+                        const nextX = Math.min(Math.max(10, initialX + dx), maxX);
+                        const nextY = Math.min(Math.max(10, initialY + dy), maxY);
+
+                        el.style.left = nextX + 'px';
+                        el.style.top = nextY + 'px';
+                        el.style.right = 'auto';
+                        el.style.bottom = 'auto';
+                    }
+                };
+
+                const onPointerUp = () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    el.classList.remove('is-dragging');
+
+                    window.removeEventListener('pointermove', onPointerMove);
+                    window.removeEventListener('pointerup', onPointerUp);
+
+                    if (dragDistance > 3) {
+                        const rect = el.getBoundingClientRect();
+                        window[storageKey] = { left: rect.left, top: rect.top };
+                    }
+                };
+
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+            };
+
+            grip.addEventListener('pointerdown', onPointerDown);
+
+            // Suppress click trigger if dragged
+            el.addEventListener('click', (e) => {
+                if (dragDistance > 4) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    dragDistance = 0;
+                }
+            }, true);
+
+            // Double click to reset to default position
+            grip.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                window[storageKey] = null;
+                el.style.left = '';
+                el.style.top = '';
+                el.style.right = '';
+                el.style.bottom = '';
+            });
+        };
+
         const renderFloatingConnectionDock = () => {
             const dockContainer = container.querySelector('#schema-floating-dock-container');
             if (!dockContainer) return;
@@ -632,20 +835,43 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
 
             dockContainer.innerHTML = `
                 <!-- Floating Pill Trigger (Pinned Bottom-Right) -->
-                <button id="schema-floating-pill-trigger" class="schema-floating-pill" style="${isFloatingDrawerOpen ? 'display:none;' : ''}" title="Inspect deep entity lineage & mathematical calculations">
+                <button id="schema-floating-pill-trigger" class="schema-floating-pill" style="${isFloatingDrawerOpen ? 'display:none;' : ''}" title="Drag to reposition &bull; Click to open Inspector &bull; Double-click to reset position">
+                    <div class="schema-pill-drag-grip" title="Drag to reposition">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+                    </div>
                     <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10B981; box-shadow:0 0 8px #10B981;"></span>
                     <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block; vertical-align:-2px; margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Connection Inspector: <strong>${(product.name || 'Product').slice(0, 16)}${(product.name || '').length > 16 ? '...' : ''}</strong></span>
-                    <span style="font-size:0.7rem; background:rgba(255,255,255,0.22); padding:0.12rem 0.5rem; border-radius:999px; font-weight:800;">
+                    <span style="font-size:0.7rem; background:#f8fafc; color:#09090b; border:1px solid #e2e8f0; padding:0.12rem 0.5rem; border-radius:999px; font-weight:800;">
                         ${invoices.length} Links &bull; ${topPair ? topPair.lift + 'x Lift' : 'Apriori'}
                     </span>
                 </button>
 
                 <!-- Floating Connection Drawer Panel -->
                 <div id="schema-floating-drawer" class="schema-floating-drawer ${isFloatingDrawerExpanded ? 'expanded' : ''}" style="${isFloatingDrawerOpen ? 'display:flex;' : 'display:none;'}">
-                    <!-- Drawer Header -->
-                    <div class="schema-drawer-header">
+                    <!-- 8-Direction Windows Resize Handles -->
+                    <div class="schema-resize-handle schema-resize-n" data-dir="n"></div>
+                    <div class="schema-resize-handle schema-resize-s" data-dir="s"></div>
+                    <div class="schema-resize-handle schema-resize-e" data-dir="e"></div>
+                    <div class="schema-resize-handle schema-resize-w" data-dir="w"></div>
+                    <div class="schema-resize-handle schema-resize-ne" data-dir="ne"></div>
+                    <div class="schema-resize-handle schema-resize-nw" data-dir="nw"></div>
+                    <div class="schema-resize-handle schema-resize-sw" data-dir="sw"></div>
+                    <div class="schema-resize-handle schema-resize-se" data-dir="se" title="Resize window (Click & drag corner)">
+                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <line x1="9" y1="2" x2="2" y2="9"/>
+                            <line x1="9" y1="5" x2="5" y2="9"/>
+                            <line x1="9" y1="8" x2="8" y2="9"/>
+                        </svg>
+                    </div>
+
+                    <div class="schema-floating-drawer-inner">
+                        <!-- Drawer Header -->
+                    <div class="schema-drawer-header" id="schema-drawer-drag-handle" title="Drag header to move anywhere &bull; Double-click to reset position">
                         <div style="display:flex; align-items:center; gap:0.65rem;">
-                            <div style="width:34px; height:34px; border-radius:8px; background:#18181b; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 8px rgba(0,0,0,0.15);">
+                            <div class="schema-drag-grip" title="Drag to move anywhere (Double-click to reset)">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+                            </div>
+                            <div style="width:34px; height:34px; border-radius:8px; background:#ffffff; color:#09090b; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,0.04); border:1px solid #e2e8f0;">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                             </div>
                             <div>
@@ -656,7 +882,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                     </span>
                                 </div>
                                 <div style="font-size:0.75rem; color:var(--text-muted);">
-                                    Relational Lineage & Advanced Mathematical Model
+                                    Relational Lineage & Advanced Mathematical Model &bull; <span style="font-size:0.68rem; opacity:0.8;">Movable</span>
                                 </div>
                             </div>
                         </div>
@@ -693,16 +919,25 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     <div class="schema-drawer-body">
                         ${renderDrawerSubTabBody(activeFloatingSubTab, detailAnalysis)}
                     </div>
+                    </div> <!-- end schema-floating-drawer-inner -->
                 </div>
             `;
 
             // Event handlers for drawer controls
             const pill = dockContainer.querySelector('#schema-floating-pill-trigger');
             if (pill) {
+                setupDraggableElement(pill, pill, '__schemaPillPos');
                 pill.addEventListener('click', () => {
                     isFloatingDrawerOpen = true;
                     renderFloatingConnectionDock();
                 });
+            }
+
+            const drawer = dockContainer.querySelector('#schema-floating-drawer');
+            const drawerHeader = dockContainer.querySelector('#schema-drawer-drag-handle');
+            if (drawer && drawerHeader) {
+                setupDraggableElement(drawer, drawerHeader, '__schemaDrawerPos');
+                setupResizableElement(drawer, '__schemaDrawerSize', '__schemaDrawerPos');
             }
 
             const closeBtn = dockContainer.querySelector('#btn-close-floating-drawer');
@@ -743,7 +978,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
         // =====================================================================
         const renderProductDemandTab = (tabContainer) => {
             tabContainer.innerHTML = `
-                <div style="display:grid; grid-template-columns: 340px 1fr; gap:1.5rem; align-items:start;">
+                <div class="schema-product-demand-grid">
                     
                     <!-- Left: Searchable Product Selector -->
                     <div class="schema-card-glass" style="padding:1.35rem;">
@@ -758,12 +993,12 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute; left:0.75rem; top:50%; transform:translateY(-50%); color:var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         </div>
 
-                        <!-- Filter Chips -->
-                        <div style="display:flex; gap:0.35rem; margin-bottom:1rem; overflow-x:auto;">
-                            <button class="btn btn-sm btn-primary schema-prd-filter" data-filter="ALL" style="font-size:0.72rem; padding:0.2rem 0.55rem; background:#18181b; color:#fff;">All</button>
-                            <button class="btn btn-sm btn-secondary schema-prd-filter" data-filter="HIGH_DEMAND" style="font-size:0.72rem; padding:0.2rem 0.55rem; background:#ffffff;">High Demand</button>
-                            <button class="btn btn-sm btn-secondary schema-prd-filter" data-filter="LOW_STOCK" style="font-size:0.72rem; padding:0.2rem 0.55rem; background:#ffffff;">Low Stock</button>
-                            <button class="btn btn-sm btn-secondary schema-prd-filter" data-filter="DORMANT" style="font-size:0.72rem; padding:0.2rem 0.55rem; background:#ffffff;">Dormant</button>
+                        <!-- Filter Chips (Non-collapsing & Enterprise Grey) -->
+                        <div class="schema-prd-filter-bar">
+                            <button class="schema-filter-chip active" data-filter="ALL">All</button>
+                            <button class="schema-filter-chip" data-filter="HIGH_DEMAND">High Demand</button>
+                            <button class="schema-filter-chip" data-filter="LOW_STOCK">Low Stock</button>
+                            <button class="schema-filter-chip" data-filter="DORMANT">Dormant</button>
                         </div>
 
                         <!-- Product List -->
@@ -793,6 +1028,14 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
 
                     if (currentFilter === 'LOW_STOCK') {
                         return (Number(p.quantity) || 0) <= 5;
+                    }
+                    if (currentFilter === 'HIGH_DEMAND') {
+                        const pid = String(p.id || p.uniqueId);
+                        return (rawData.allInvoices || []).some(inv => (inv.items || []).some(it => String(it.productId || it.id) === pid));
+                    }
+                    if (currentFilter === 'DORMANT') {
+                        const pid = String(p.id || p.uniqueId);
+                        return !(rawData.allInvoices || []).some(inv => (inv.items || []).some(it => String(it.productId || it.id) === pid));
                     }
                     return true;
                 });
@@ -825,18 +1068,10 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                 });
             };
 
-            tabContainer.querySelectorAll('.schema-prd-filter').forEach(btn => {
+            tabContainer.querySelectorAll('.schema-filter-chip').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    tabContainer.querySelectorAll('.schema-prd-filter').forEach(b => {
-                        b.classList.remove('btn-primary');
-                        b.classList.add('btn-secondary');
-                        b.style.background = '#ffffff';
-                        b.style.color = '#000000';
-                    });
-                    btn.classList.add('btn-primary');
-                    btn.classList.remove('btn-secondary');
-                    btn.style.background = '#18181b';
-                    btn.style.color = '#ffffff';
+                    tabContainer.querySelectorAll('.schema-filter-chip').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
                     currentFilter = btn.getAttribute('data-filter');
                     populateProductList();
                 });
@@ -875,13 +1110,13 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     <!-- Product Header Profile Card -->
                     <div class="schema-card-glass" style="padding:1.4rem 1.6rem; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
                         <div style="display:flex; align-items:center; gap:1.15rem;">
-                            <div style="width:54px; height:54px; border-radius:12px; background:#f4f4f5; border:1px solid rgba(0,0,0,0.1); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.25rem; color:#18181b; overflow:hidden;">
+                            <div style="width:54px; height:54px; border-radius:12px; background:#f8fafc; border:1px solid #cbd5e1; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.25rem; color:#334155; overflow:hidden;">
                                 ${product.imageUri ? `<img src="${product.imageUri}" style="width:100%; height:100%; object-fit:cover;">` : (product.name ? product.name.charAt(0).toUpperCase() : 'P')}
                             </div>
                             <div>
                                 <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
                                     <h3 style="margin:0; font-size:1.35rem; font-weight:800; color:#09090b; letter-spacing:-0.02em;">${product.name || 'Unnamed Product'}</h3>
-                                    <span class="status-pill status-pill-active" style="font-size:0.72rem; padding:0.15rem 0.55rem; background:#18181b; color:#fff; font-weight:700;">
+                                    <span class="status-pill status-pill-active" style="font-size:0.72rem; padding:0.15rem 0.55rem; background:#ffffff; color:#09090b; border:1px solid #e2e8f0; font-weight:700;">
                                         ${category ? category.name : 'Uncategorized'}
                                     </span>
                                 </div>
@@ -900,7 +1135,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                     Runway: ~${summary.stockRunwayDays === 999 ? '&infin;' : summary.stockRunwayDays} days at current demand
                                 </div>
                             </div>
-                            <button id="btn-open-floating-connection" class="btn btn-sm btn-primary" style="background:#18181b; color:#fff; display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:0.78rem; padding:0.4rem 0.85rem; border-radius:8px; box-shadow:0 3px 10px rgba(0,0,0,0.15); cursor:pointer;">
+                            <button id="btn-open-floating-connection" class="btn btn-sm btn-secondary" style="background:#ffffff; color:#09090b; border:1px solid #cbd5e1; display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:0.78rem; padding:0.4rem 0.85rem; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.04); cursor:pointer;">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                                 <span>Floating Connection Inspector</span>
                             </button>
@@ -908,23 +1143,23 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- 4 Standard Product KPI Metric Tiles -->
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
-                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem; border-left:4px solid #18181b;">
+                    <div class="schema-metrics-quad-grid">
+                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem;">
                             <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Lifetime Quantity Sold</div>
                             <div style="font-size:1.55rem; font-weight:800; color:#09090b; margin-top:0.25rem;">${summary.totalQuantityInvoiced.toLocaleString()}</div>
                             <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.2rem;">Across ${summary.totalInvoicesCount} invoices</div>
                         </div>
-                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem; border-left:4px solid #10B981;">
+                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem;">
                             <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Total Revenue Made</div>
                             <div style="font-size:1.55rem; font-weight:800; color:#059669; margin-top:0.25rem;">${formatCurrency(summary.totalRevenueGenerated)}</div>
                             <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.2rem;">Net Profit: ${formatCurrency(summary.totalProfitGenerated)}</div>
                         </div>
-                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem; border-left:4px solid #D97706;">
+                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem;">
                             <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Demand Velocity (30d)</div>
                             <div style="font-size:1.55rem; font-weight:800; color:#d97706; margin-top:0.25rem;">${summary.qtyLast30Days} <span style="font-size:0.85rem; font-weight:600;">units</span></div>
                             <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.2rem;">${summary.dailyBurnRate} units/day avg</div>
                         </div>
-                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem; border-left:4px solid #0284C7;">
+                        <div class="schema-card-glass" style="padding:1.1rem 1.25rem;">
                             <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--text-muted);">Peak Demand Day</div>
                             <div style="font-size:1.55rem; font-weight:800; color:#0284c7; margin-top:0.25rem;">${summary.peakDayName}</div>
                             <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.2rem;">Highest purchase frequency</div>
@@ -932,9 +1167,9 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- 4 Advanced Mathematical Calculations Cards -->
-                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:1rem; margin-bottom:1.5rem;">
+                    <div class="schema-metrics-quad-grid">
                         <!-- Card 1: Apriori Basket Association Lift -->
-                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; border-left:4px solid #18181b; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
                                     <span style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Apriori Basket Lift</span>
@@ -952,7 +1187,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
 
                         <!-- Card 2: Demand Volatility Index (CV) -->
-                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; border-left:4px solid ${advancedMath.volatilityColor}; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
                                     <span style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Demand Volatility (CV)</span>
@@ -970,7 +1205,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
 
                         <!-- Card 3: GMROI & Capital Productivity -->
-                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; border-left:4px solid #059669; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
                                     <span style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Capital Yield (GMROI)</span>
@@ -988,7 +1223,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
 
                         <!-- Card 4: Restock Radar & Replenishment -->
-                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; border-left:4px solid ${advancedMath.stockStatusColor}; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="schema-card-glass" style="padding:1.15rem 1.25rem; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
                                     <span style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Restock Radar</span>
@@ -1007,7 +1242,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- Demand Timeline & Day Distribution Graphs -->
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.25rem; margin-bottom:1.5rem;">
+                    <div class="schema-two-col-grid">
                         
                         <!-- Monthly Trend Chart -->
                         <div class="schema-card-glass" style="padding:1.35rem;">
@@ -1019,7 +1254,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                         return `
                                             <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;">
                                                 <span style="font-size:0.7rem; font-weight:700; color:#09090b;">${m.qty}</span>
-                                                <div style="width:100%; height:${Math.max(pct, 8)}%; background:#18181b; border-radius:4px 4px 0 0;" title="${m.month}: ${m.qty} units"></div>
+                                                <div class="schema-textured-bar" style="width:100%; height:${Math.max(pct, 8)}%; background-color:#64748b;" title="${m.month}: ${m.qty} units"></div>
                                                 <span style="font-size:0.68rem; color:var(--text-muted); white-space:nowrap;">${m.month.slice(5)}</span>
                                             </div>
                                         `;
@@ -1037,7 +1272,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                     return `
                                         <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;">
                                             <span style="font-size:0.7rem; font-weight:700; color:#09090b;">${d.qty}</span>
-                                            <div style="width:100%; height:${Math.max(pct, 8)}%; background:#059669; border-radius:4px 4px 0 0;" title="${d.day}: ${d.qty} units"></div>
+                                            <div class="schema-textured-bar" style="width:100%; height:${Math.max(pct, 8)}%; background-color:#059669;" title="${d.day}: ${d.qty} units"></div>
                                             <span style="font-size:0.68rem; color:var(--text-muted);">${d.day}</span>
                                         </div>
                                     `;
@@ -1048,7 +1283,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     </div>
 
                     <!-- Basket Affinity & Top Buyers Row -->
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.25rem; margin-bottom:1.5rem;">
+                    <div class="schema-two-col-grid">
                         
                         <!-- Basket Co-occurrence Affinity ("Which use likes more") -->
                         <div class="schema-card-glass" style="padding:1.35rem;">
@@ -1074,7 +1309,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                                 </div>
                                             </div>
                                             <div style="width:100%; height:5px; background:rgba(0,0,0,0.06); border-radius:3px; overflow:hidden;">
-                                                <div style="width:${co.confidencePct}%; height:100%; background:#18181b; border-radius:3px;"></div>
+                                                <div class="schema-textured-progress" style="width:${co.confidencePct}%; height:100%; background-color:#64748b;"></div>
                                             </div>
                                         </div>
                                     `).join('')}
@@ -1218,7 +1453,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <p style="color:var(--text-secondary); margin:0.2rem 0 0 0; font-size:0.85rem;">Interactive visual layout of workspace entity relationships and connection flow.</p>
                         </div>
                         <div>
-                            <span class="status-pill status-pill-active" style="font-size:0.75rem; padding:0.2rem 0.65rem; font-weight:700; background:#18181b; color:#fff;">
+                            <span class="status-pill status-pill-active" style="font-size:0.75rem; padding:0.2rem 0.65rem; font-weight:700; background:#ffffff; color:#09090b; border:1.5px solid #475569;">
                                 Graph Density: ${(densityScore * 100).toFixed(2)}%
                             </span>
                         </div>
@@ -1229,7 +1464,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         <div style="display:flex; justify-content:space-between; align-items:center; min-width:820px; gap:2rem; position:relative;">
                             
                             <!-- Node 1: Workspace Core -->
-                            <div class="schema-graph-node" style="border-top:4px solid #18181b; min-width:135px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
+                            <div class="schema-graph-node" style="min-width:135px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
                                 <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#18181b;">Root Hub</div>
                                 <div style="font-weight:800; font-size:1.1rem; color:#09090b; margin:0.3rem 0;">Workspace</div>
                                 <span class="status-pill" style="font-size:0.7rem; font-weight:700;">1 Active Hub</span>
@@ -1238,7 +1473,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&rarr;</div>
 
                             <!-- Node 2: Categories -->
-                            <div class="schema-graph-node" style="border-top:4px solid #0284c7; min-width:135px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
+                            <div class="schema-graph-node" style="min-width:135px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
                                 <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#0284c7;">Taxonomy</div>
                                 <div style="font-weight:800; font-size:1.1rem; color:#09090b; margin:0.3rem 0;">Categories</div>
                                 <span class="status-pill" style="font-size:0.7rem; font-weight:700;">${nodeCounts.categories} Groups</span>
@@ -1247,7 +1482,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&rarr;</div>
 
                             <!-- Node 3: Products -->
-                            <div class="schema-graph-node" style="border-top:4px solid #059669; min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
+                            <div class="schema-graph-node" style="min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
                                 <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#059669;">Inventory</div>
                                 <div style="font-weight:800; font-size:1.1rem; color:#09090b; margin:0.3rem 0;">Products</div>
                                 <span class="status-pill status-pill-active" style="font-size:0.7rem; font-weight:700;">${nodeCounts.products} Items</span>
@@ -1256,7 +1491,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&harr;</div>
 
                             <!-- Node 4: Invoices -->
-                            <div class="schema-graph-node" style="border-top:4px solid #d97706; min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
+                            <div class="schema-graph-node" style="min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
                                 <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#d97706;">Transactions</div>
                                 <div style="font-weight:800; font-size:1.1rem; color:#09090b; margin:0.3rem 0;">Invoices</div>
                                 <span class="status-pill status-pill-active" style="font-size:0.7rem; font-weight:700;">${nodeCounts.invoices} Records</span>
@@ -1265,7 +1500,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&rarr;</div>
 
                             <!-- Node 5: Parties -->
-                            <div class="schema-graph-node" style="border-top:4px solid #7c3aed; min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
+                            <div class="schema-graph-node" style="min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
                                 <div style="font-size:0.7rem; text-transform:uppercase; font-weight:800; color:#7c3aed;">Stakeholders</div>
                                 <div style="font-weight:800; font-size:1.1rem; color:#09090b; margin:0.3rem 0;">Parties</div>
                                 <span class="status-pill" style="font-size:0.7rem; font-weight:700;">${nodeCounts.businesses + nodeCounts.clients} Profiles</span>
@@ -1425,64 +1660,328 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
         };
 
         // =====================================================================
-        // TAB 4: PARTIES & CLIENT MATRIX
+        // TAB 4: PARTIES & CLIENT MATRIX (WITH BIO & GEOGRAPHY BARS)
         // =====================================================================
-        const renderBusinessClientsTab = (tabContainer) => {
-            const { businesses, allInvoices } = rawData;
+        const renderBusinessClientsTab = (tabContainer, geoSchema) => {
+            const { businesses, clients, customers, allInvoices } = rawData;
 
-            const businessStats = businesses.map(b => {
-                const bId = String(b.id || b.uniqueId);
-                const invs = allInvoices.filter(i => i.isBusinessInvoice && String(i.businessId) === bId);
+            const buildPartyStats = (list, role, matchFn) => list.map(p => {
+                const invs = allInvoices.filter(inv => matchFn(inv, p));
                 const totalSpend = invs.reduce((sum, i) => sum + (Number(i.totalPrice) || 0), 0);
+                const paidCount = invs.filter(i => String(i.status || '').toUpperCase() === 'PAID').length;
                 return {
-                    ...b,
+                    ...p,
+                    role,
                     invoiceCount: invs.length,
+                    paidCount,
                     totalSpend
                 };
-            }).sort((a, b) => b.totalSpend - a.totalSpend);
+            }).sort((a, b) => b.totalSpend - a.totalSpend || b.invoiceCount - a.invoiceCount);
+
+            const businessStats = buildPartyStats(businesses || [], 'Business', (inv, b) =>
+                inv.isBusinessInvoice && (String(inv.businessId) === String(b.id) || String(inv.businessId) === String(b.uniqueId))
+            );
+            const accountStats = buildPartyStats(
+                [...(clients || []).map(c => ({ ...c, _subRole: 'Client' })), ...(customers || []).map(c => ({ ...c, _subRole: 'Customer' }))],
+                'Client / Customer',
+                (inv, c) => !inv.isBusinessInvoice && (
+                    String(inv.clientId) === String(c.id || c.uniqueId) ||
+                    String(inv.customerId) === String(c.id || c.uniqueId) ||
+                    ((inv.customerName || '').trim().toLowerCase() === (c.name || '').trim().toLowerCase())
+                )
+            );
+            const allPartyStats = [...businessStats, ...accountStats].sort((a, b) => b.totalSpend - a.totalSpend);
+            const maxPartySpend = Math.max(1, ...allPartyStats.map(p => p.totalSpend));
+            const topAccountBio = allPartyStats[0] || null;
 
             tabContainer.innerHTML = `
-                <div class="schema-card-glass" style="padding:1.4rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <!-- PARTY BIO SUMMARY -->
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+                    <div class="schema-card-glass" style="padding:1.15rem 1.25rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Partner Composition</div>
+                        <div style="font-size:1.55rem; font-weight:800; color:#09090b; margin-top:0.25rem;">${allPartyStats.length} Accounts</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.2rem;">${businesses.length} Businesses &bull; ${(clients || []).length} Clients &bull; ${(customers || []).length} Customers</div>
+                    </div>
+                    <div class="schema-card-glass" style="padding:1.15rem 1.25rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Geo Bio Coverage</div>
+                        <div style="font-size:1.55rem; font-weight:800; color:#0284c7; margin-top:0.25rem;">${geoSchema?.attributionRatePct || 0}%</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.2rem;">${geoSchema?.mappedPartiesCount || 0} mapped to Country &gt; Region &gt; Sub</div>
+                    </div>
+                    <div class="schema-card-glass" style="padding:1.15rem 1.25rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Top Account Bio</div>
+                        <div style="font-size:1.15rem; font-weight:800; color:#059669; margin-top:0.35rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${topAccountBio ? (topAccountBio.name || 'Unnamed') : 'No activity'}</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.2rem;">${topAccountBio ? `${formatCurrency(topAccountBio.totalSpend)} &bull; ${topAccountBio.country || 'Unassigned'} &gt; ${topAccountBio.region || 'Unassigned'}` : '—'}</div>
+                    </div>
+                </div>
+
+                <!-- B2B & DIRECT CLIENTS MATRIX WITH GEOGRAPHY & SPEND BARS -->
+                <div class="schema-card-glass" style="padding:1.4rem; margin-bottom:1.25rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
                         <div>
-                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">B2B Registered Businesses</h3>
-                            <p style="color:var(--text-secondary); margin:0.2rem 0 0 0; font-size:0.85rem;">Account order frequency, total spend, and relationship activity.</p>
+                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">All Parties &amp; Client Bio Matrix</h3>
+                            <p style="color:var(--text-secondary); margin:0.2rem 0 0 0; font-size:0.85rem;">Account spend velocity bars, geography origin (Country &gt; Region &gt; Sub-Region), and fulfillment status.</p>
                         </div>
-                        <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">${businesses.length} Total Partners</span>
+                        <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">${allPartyStats.length} Registered Profiles</span>
                     </div>
 
-                    ${businessStats.length > 0 ? `
+                    ${allPartyStats.length > 0 ? `
                         <div style="overflow-x:auto;">
                             <table class="table" style="width:100%; font-size:0.85rem; border-collapse:collapse;">
                                 <thead>
                                     <tr style="border-bottom:1px solid rgba(0,0,0,0.08); text-align:left; color:var(--text-muted); font-size:0.74rem; text-transform:uppercase;">
-                                        <th style="padding:0.65rem 0.75rem;">Business Name</th>
-                                        <th style="padding:0.65rem 0.75rem;">Contact Email</th>
+                                        <th style="padding:0.65rem 0.75rem;">Account &amp; Role</th>
+                                        <th style="padding:0.65rem 0.75rem;">Geography Origin</th>
+                                        <th style="padding:0.65rem 0.75rem; width:210px;">Spend Proportion Bar</th>
                                         <th style="padding:0.65rem 0.75rem; text-align:right;">Invoices</th>
                                         <th style="padding:0.65rem 0.75rem; text-align:right;">Total Spend</th>
-                                        <th style="padding:0.65rem 0.75rem;">Relationship Status</th>
+                                        <th style="padding:0.65rem 0.75rem;">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${businessStats.map(b => `
-                                        <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-                                            <td style="padding:0.65rem 0.75rem; font-weight:700; color:#09090b;">${b.name || 'Unnamed Business'}</td>
-                                            <td style="padding:0.65rem 0.75rem; color:var(--text-secondary);">${b.email || 'N/A'}</td>
-                                            <td style="padding:0.65rem 0.75rem; text-align:right; font-weight:800;">${b.invoiceCount}</td>
-                                            <td style="padding:0.65rem 0.75rem; text-align:right; font-weight:800; color:#059669;">${formatCurrency(b.totalSpend)}</td>
-                                            <td style="padding:0.65rem 0.75rem;">
-                                                <span class="status-pill ${b.invoiceCount > 0 ? 'status-pill-active' : ''}" style="font-size:0.7rem; font-weight:700;">
-                                                    ${b.invoiceCount > 0 ? 'Active Buyer' : 'Dormant Profile'}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    `).join('')}
+                                    ${allPartyStats.map(b => {
+                                        const barPct = Math.round((b.totalSpend / maxPartySpend) * 100);
+                                        const roleLbl = b._subRole || b.role;
+                                        const geoLbl = (b.country && b.region)
+                                            ? `${b.country} &gt; ${b.region}${b.subRegion ? ' &gt; ' + b.subRegion : ''}`
+                                            : '<span style="color:#b45309;">Missing Geography</span>';
+                                        return `
+                                            <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
+                                                <td style="padding:0.65rem 0.75rem;">
+                                                    <div style="font-weight:700; color:#09090b;">${b.name || 'Unnamed'}</div>
+                                                    <div style="font-size:0.72rem; color:var(--text-secondary);">${roleLbl} ${b.email ? '&bull; ' + b.email : ''}</div>
+                                                </td>
+                                                <td style="padding:0.65rem 0.75rem; font-size:0.78rem; color:#334155; font-weight:600;">${geoLbl}</td>
+                                                <td style="padding:0.65rem 0.75rem;">
+                                                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                                                        <div style="flex:1; height:7px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
+                                                            <div style="width:${Math.max(barPct, b.totalSpend > 0 ? 5 : 0)}%; height:100%; background:#0284c7; border-radius:999px;"></div>
+                                                        </div>
+                                                        <span style="font-size:0.72rem; font-weight:700; color:#64748b; width:34px; text-align:right;">${barPct}%</span>
+                                                    </div>
+                                                </td>
+                                                <td style="padding:0.65rem 0.75rem; text-align:right; font-weight:800;">${b.invoiceCount}</td>
+                                                <td style="padding:0.65rem 0.75rem; text-align:right; font-weight:800; color:#059669;">${formatCurrency(b.totalSpend)}</td>
+                                                <td style="padding:0.65rem 0.75rem;">
+                                                    <span class="status-pill ${b.invoiceCount > 0 ? 'status-pill-active' : ''}" style="font-size:0.7rem; font-weight:700; background:#ffffff; color:#09090b; border:1px solid ${b.invoiceCount > 0 ? '#475569' : '#e2e8f0'};">
+                                                        ${b.invoiceCount > 0 ? 'Active Buyer' : 'Dormant'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
                                 </tbody>
                             </table>
                         </div>
-                    ` : `<div style="text-align:center; padding:2rem; color:var(--text-muted); font-size:0.85rem;">No registered businesses found.</div>`}
+                    ` : `<div style="text-align:center; padding:2rem; color:var(--text-muted); font-size:0.85rem;">No registered parties found.</div>`}
                 </div>
             `;
+        };
+
+        // =====================================================================
+        // TAB 4B: GEOGRAPHY & REGION ANALYTICS (COUNTRY > REGION > SUB-REGION)
+        // =====================================================================
+        const renderGeographyAnalyticsTab = (tabContainer, geoSchema) => {
+            const { isMulti, geoCtx, countries, regionsFlat, subRegionsFlat, unmappedParties, attributionRatePct, geoAttributedRevenue, attributedInvoicesCount, topCountry, topRegion, highestBuyerOverall } = geoSchema;
+
+            if (!selectedGeoViewLevel) {
+                selectedGeoViewLevel = isMulti ? 'COUNTRY' : 'REGION';
+            }
+            if (!isMulti && selectedGeoViewLevel === 'COUNTRY') {
+                selectedGeoViewLevel = 'REGION';
+            }
+
+            const activeRows = selectedGeoViewLevel === 'COUNTRY'
+                ? countries.map(c => ({ ...c, title: `${c.flag} ${c.country}`, subTitle: `${c.regionsCount} regions &bull; ${c.subRegionsCount} sub-regions` }))
+                : (selectedGeoViewLevel === 'REGION'
+                    ? regionsFlat.map(r => ({ ...r, title: isMulti ? `${r.flag} ${r.region} (${r.country})` : `${r.flag} ${r.region}`, subTitle: `${r.subRegions?.length || 0} sub-regions` }))
+                    : subRegionsFlat.map(sr => ({ ...sr, title: isMulti ? `${sr.flag} ${sr.subRegion} (${sr.region}, ${sr.country})` : `${sr.subRegion} (${sr.region})`, subTitle: `${sr.country} &gt; ${sr.region}` })));
+
+            const maxRowRev = Math.max(1, ...activeRows.map(r => r.totalRevenue));
+            const totalLevelRev = activeRows.reduce((s, r) => s + r.totalRevenue, 0);
+
+            if (!selectedGeoCountry && countries.length > 0) {
+                selectedGeoCountry = countries[0].country;
+            }
+            const activeCountryObj = countries.find(c => c.country.toLowerCase() === String(selectedGeoCountry || '').toLowerCase()) || countries[0] || null;
+
+            tabContainer.innerHTML = `
+                <!-- GEOGRAPHY KPI & BIO STRIP -->
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+                    <div class="schema-card-glass" style="padding:1.2rem 1.3rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted); display:flex; justify-content:space-between;">
+                            <span>Sale Geography</span>
+                            <span style="font-size:0.68rem; color:#0284c7; background:rgba(2,132,199,0.08); padding:1px 6px; border-radius:4px;">${isMulti ? 'Multi Country' : 'Single Country'}</span>
+                        </div>
+                        <div style="font-size:1.55rem; font-weight:800; color:#09090b; margin-top:0.3rem;">${countries.length} ${countries.length === 1 ? 'Country' : 'Countries'}</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.25rem;">${regionsFlat.length} Regions &bull; ${subRegionsFlat.length} Sub-Regions</div>
+                    </div>
+
+                    <div class="schema-card-glass" style="padding:1.2rem 1.3rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Geo-Attributed Volume</div>
+                        <div style="font-size:1.55rem; font-weight:800; color:#0284c7; margin-top:0.3rem;">${formatCurrency(geoAttributedRevenue)}</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.25rem;">${attributedInvoicesCount} linked invoices &bull; ${attributionRatePct}% bio mapped</div>
+                    </div>
+
+                    <div class="schema-card-glass" style="padding:1.2rem 1.3rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Leading Region</div>
+                        <div style="font-size:1.25rem; font-weight:800; color:#059669; margin-top:0.35rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${topRegion ? `${topRegion.flag} ${topRegion.region}` : '—'}</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.25rem;">${topRegion ? `${formatCurrency(topRegion.totalRevenue)} &bull; ${topRegion.invoiceCount} inv` : 'No data yet'}</div>
+                    </div>
+
+                    <div class="schema-card-glass" style="padding:1.2rem 1.3rem;">
+                        <div style="font-size:0.72rem; text-transform:uppercase; font-weight:800; color:var(--text-muted);">Highest Geo Buyer Bio</div>
+                        <div style="font-size:1.2rem; font-weight:800; color:#09090b; margin-top:0.35rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${highestBuyerOverall ? highestBuyerOverall.name : '—'}</div>
+                        <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.25rem;">${highestBuyerOverall ? `${formatCurrency(highestBuyerOverall.spend)} &bull; ${highestBuyerOverall.region}` : 'No invoices yet'}</div>
+                    </div>
+                </div>
+
+                <!-- VERTICAL BAR CHART & MULTI-METRIC TERRITORY BARS -->
+                <div class="schema-card-glass" style="padding:1.4rem; margin-bottom:1.25rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.15rem;">
+                        <div>
+                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">Geography &amp; Regional Performance Bars</h3>
+                            <p style="margin:0.2rem 0 0 0; font-size:0.84rem; color:var(--text-secondary);">Compare territory revenue, paid fulfillment, party mix, top buyers, and product pull across your geography tree.</p>
+                        </div>
+                        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                            ${isMulti ? `<button type="button" class="sa-geo-lvl-btn" data-lvl="COUNTRY" style="padding:5px 12px; border-radius:8px; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; border:${selectedGeoViewLevel === 'COUNTRY' ? '1.5px solid #475569' : '1px solid #e2e8f0'}; cursor:pointer;">Countries</button>` : ''}
+                            <button type="button" class="sa-geo-lvl-btn" data-lvl="REGION" style="padding:5px 12px; border-radius:8px; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; border:${selectedGeoViewLevel === 'REGION' ? '1.5px solid #475569' : '1px solid #e2e8f0'}; cursor:pointer;">Regions</button>
+                            <button type="button" class="sa-geo-lvl-btn" data-lvl="SUBREGION" style="padding:5px 12px; border-radius:8px; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; border:${selectedGeoViewLevel === 'SUBREGION' ? '1.5px solid #475569' : '1px solid #e2e8f0'}; cursor:pointer;">Sub-Regions</button>
+                        </div>
+                    </div>
+
+                    ${activeRows.length > 0 ? `
+                        <!-- Vertical Comparative Bar Chart -->
+                        <div style="display:flex; align-items:flex-end; gap:0.75rem; height:160px; padding:1rem 0.5rem 1.75rem; border-bottom:1px solid #e2e8f0; margin-bottom:1.25rem; overflow-x:auto;">
+                            ${activeRows.slice(0, 14).map((r, idx) => {
+                                const hPct = Math.round((r.totalRevenue / maxRowRev) * 100);
+                                const shortLbl = (r.subRegion || r.region || r.country || '').slice(0, 12);
+                                return `
+                                    <div style="min-width:58px; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:5px;" title="${r.title}: ${formatCurrency(r.totalRevenue)} (${r.invoiceCount} invoices)">
+                                        <span style="font-size:0.7rem; font-weight:800; color:#09090b; white-space:nowrap;">${formatCurrency(r.totalRevenue)}</span>
+                                        <div class="schema-textured-bar" style="width:100%; max-width:44px; height:${Math.max(hPct, r.totalRevenue > 0 ? 10 : 4)}%; background-color:${idx === 0 ? '#0284c7' : (idx === 1 ? '#10b981' : '#64748b')}; border-radius:6px 6px 2px 2px;"></div>
+                                        <span style="font-size:0.71rem; color:#475569; font-weight:700; white-space:nowrap;">${shortLbl}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- Detailed Territory Bio & Multi-Bar Rows -->
+                        <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                            ${activeRows.map(r => {
+                                const revPct = Math.round((r.totalRevenue / maxRowRev) * 100);
+                                const sharePct = totalLevelRev > 0 ? ((r.totalRevenue / totalLevelRev) * 100).toFixed(1) : '0.0';
+                                return `
+                                    <div style="padding:0.9rem 1rem; border-radius:10px; border:1px solid #e2e8f0; background:#ffffff;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+                                            <div>
+                                                <div style="font-weight:800; font-size:0.95rem; color:#09090b;">${r.title}</div>
+                                                <div style="font-size:0.76rem; color:#64748b;">
+                                                    ${r.subTitle} &bull; ${r.customersCount} Cust &bull; ${r.clientsCount} Client &bull; ${r.businessesCount} Biz
+                                                    ${r.topBuyer ? ` &bull; Top Buyer: <strong style="color:#09090b;">${r.topBuyer.name}</strong>` : ''}
+                                                    ${r.topProduct ? ` &bull; Top Item: <strong style="color:#0284c7;">${r.topProduct.name} (${r.topProduct.qty})</strong>` : ''}
+                                                </div>
+                                            </div>
+                                            <div style="text-align:right;">
+                                                <div style="font-weight:800; font-size:1rem; color:#0284c7;">${formatCurrency(r.totalRevenue)}</div>
+                                                <div style="font-size:0.72rem; color:#64748b; font-weight:600;">${sharePct}% share &bull; ${r.invoiceCount} inv &bull; ${r.paidPct}% paid</div>
+                                            </div>
+                                        </div>
+                                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.65rem;">
+                                            <div>
+                                                <div style="display:flex; justify-content:space-between; font-size:0.69rem; font-weight:700; color:#64748b; margin-bottom:2px;">
+                                                    <span>Revenue Intensity</span><span>${revPct}%</span>
+                                                </div>
+                                                <div style="width:100%; height:6px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
+                                                    <div style="width:${Math.max(revPct, r.totalRevenue > 0 ? 4 : 0)}%; height:100%; background:#0284c7; border-radius:999px;"></div>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div style="display:flex; justify-content:space-between; font-size:0.69rem; font-weight:700; color:#64748b; margin-bottom:2px;">
+                                                    <span>Paid Collection Rate</span><span>${r.paidPct}%</span>
+                                                </div>
+                                                <div style="width:100%; height:6px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
+                                                    <div style="width:${Math.max(r.paidPct, r.paidCount > 0 ? 4 : 0)}%; height:100%; background:#10b981; border-radius:999px;"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : `<div style="text-align:center; padding:2rem; color:var(--text-muted);">No Country / Region data recorded yet.</div>`}
+                </div>
+
+                <!-- INTERACTIVE CHAIN EXPLORER + BIO COMPLETENESS AUDIT -->
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:1.25rem;">
+                    <div class="schema-card-glass" style="padding:1.35rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
+                            <h4 style="margin:0; font-size:1rem; font-weight:800; color:#09090b;">Territory Chain Hierarchy</h4>
+                            <a href="#/country-region" style="font-size:0.74rem; font-weight:700; color:#0284c7; text-decoration:none;">Edit Territories &gt;</a>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;">
+                            ${countries.map(c => `
+                                <button type="button" class="sa-geo-country-chip" data-country="${c.country}" style="padding:5px 10px; border-radius:10px; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; border:${activeCountryObj && c.country === activeCountryObj.country ? '1.5px solid #475569' : '1px solid #e2e8f0'}; cursor:pointer;">
+                                    ${c.flag} ${c.country} (${c.regionsCount})
+                                </button>
+                            `).join('')}
+                        </div>
+                        ${activeCountryObj ? `
+                            <div style="display:flex; flex-direction:column; gap:0.5rem; max-height:260px; overflow-y:auto;">
+                                ${(activeCountryObj.regions || []).length === 0 ? '<div style="font-size:0.82rem; color:#64748b;">No regions inside this country yet.</div>' : activeCountryObj.regions.map(r => `
+                                    <div style="padding:0.65rem 0.8rem; border-radius:8px; border:1px solid #e2e8f0; background:#ffffff;">
+                                        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.84rem; color:#09090b;">
+                                            <span>${r.region}</span>
+                                            <span style="color:#0284c7;">${formatCurrency(r.totalRevenue)}</span>
+                                        </div>
+                                        <div style="font-size:0.74rem; color:#64748b; margin-top:2px;">
+                                            Sub-Regions: ${(r.subRegions || []).map(sr => `${sr.subRegion} (${sr.invoiceCount})`).join(', ') || 'None'}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="schema-card-glass" style="padding:1.35rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+                            <h4 style="margin:0; font-size:1rem; font-weight:800; color:#09090b;">Geography Attribution Audit (${unmappedParties.length})</h4>
+                            <span style="font-size:0.74rem; font-weight:700; color:${unmappedParties.length === 0 ? '#059669' : '#b45309'};">
+                                ${unmappedParties.length === 0 ? '100% Complete' : `${unmappedParties.length} Unmapped`}
+                            </span>
+                        </div>
+                        ${unmappedParties.length > 0 ? `
+                            <div style="display:flex; flex-direction:column; gap:0.5rem; max-height:260px; overflow-y:auto;">
+                                ${unmappedParties.slice(0, 20).map(up => `
+                                    <div style="padding:0.6rem 0.75rem; border-radius:8px; border:1px solid #fed7aa; background:#fffbeb; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                                        <div>
+                                            <div style="font-weight:700; font-size:0.83rem; color:#09090b;">${up.name} <span style="font-size:0.7rem; color:#64748b;">(${up.role})</span></div>
+                                            <div style="font-size:0.72rem; color:#b45309;">Missing: ${up.missingFields.join(', ')}</div>
+                                        </div>
+                                        <a href="#/${up.role === 'Business' ? 'businesses' : 'customers'}" style="font-size:0.72rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; text-decoration:none;">Fix &gt;</a>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div style="text-align:center; padding:2rem; color:#059669; font-size:0.85rem; font-weight:600;">
+                                Every Customer, Client &amp; Business has Country, Region &amp; Sub-Region mapped cleanly.
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            tabContainer.querySelectorAll('.sa-geo-lvl-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedGeoViewLevel = btn.getAttribute('data-lvl');
+                    renderGeographyAnalyticsTab(tabContainer, geoSchema);
+                });
+            });
+            tabContainer.querySelectorAll('.sa-geo-country-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedGeoCountry = btn.getAttribute('data-country');
+                    renderGeographyAnalyticsTab(tabContainer, geoSchema);
+                });
+            });
         };
 
         // =====================================================================
@@ -1515,7 +2014,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     <div class="schema-card-glass" style="padding:1.4rem;">
                         <h4 style="font-size:1rem; font-weight:800; color:#09090b; margin:0 0 0.5rem 0;">Metadata Quality</h4>
                         <div style="display:flex; align-items:center; gap:1.25rem; margin-top:0.75rem;">
-                            <div style="width:70px; height:70px; border-radius:50%; border:6px solid #18181b; display:flex; align-items:center; justify-content:center; font-size:1.35rem; font-weight:800; color:#09090b;">
+                            <div style="width:70px; height:70px; border-radius:50%; border:6px solid #475569; background:#ffffff; display:flex; align-items:center; justify-content:center; font-size:1.35rem; font-weight:800; color:#09090b;">
                                 ${completenessScore}%
                             </div>
                             <div>

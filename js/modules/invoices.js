@@ -3,11 +3,13 @@ import { getProductService } from '../services/productService.js';
 import { getPeopleService } from '../services/peopleService.js';
 import { getSettingsService } from '../services/settingsService.js';
 import { getCategoryService } from '../services/categoryService.js';
+import { getRegionService, getWorkspaceGeoContext, findCountryMeta } from '../services/regionService.js';
 import { authService } from '../../firebase/auth.js';
+import { getRepoCache, setRepoCache } from '../../firebase/firestore.js';
 import { getUserRestrictions } from '../auth-handler.js';
 import { showAlert } from '../alert-handler.js';
 import { calculateInvoiceTotal } from '../utils/invoiceCalculator.js';
-import { generateUniqueId } from '../../DataModel.js';
+import { generateUniqueId, COUNTRIES_LIST } from '../../DataModel.js';
 import { exportInvoicesExcel } from '../utils/exportEngine.js';
 import { formatCurrency, getAppCurrencySymbol } from '../utilities.js';
 import { openInvoiceViewerModal } from './invoiceViewer.js';
@@ -68,6 +70,8 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
     const peopleService = getPeopleService(effectiveWsId);
     const settingsService = getSettingsService(effectiveWsId);
     const categoryService = getCategoryService(effectiveWsId);
+    const regionService = getRegionService(effectiveWsId);
+    let qaAllRegions = [];
     const currentUser = authService.getCurrentUser();
     const userRestrictions = getUserRestrictions();
     const canSetPrimary = Boolean(userRestrictions?.isCreator || userRestrictions?.isCoAdmin || userRestrictions?.isPrivileged);
@@ -75,8 +79,24 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
     const typeLabel = isBusinessInvoice ? 'Business Invoice' : 'Customer Invoice';
 
     const cacheKey = getInvoiceCacheKey(effectiveWsId, isBusinessInvoice);
-    const cachedEntry = getStoredInvoiceCache(cacheKey);
-    const hasCachedData = Boolean(cachedEntry && cachedEntry.hasLoadedOnce);
+    const fsCollectionKey = `${effectiveWsId}:${isBusinessInvoice ? 'BusinessInvoices' : 'Invoices'}`;
+    const repoCachedInvoices = getRepoCache(fsCollectionKey);
+    let cachedEntry = getStoredInvoiceCache(cacheKey);
+
+    if (Array.isArray(repoCachedInvoices) && (!cachedEntry || !cachedEntry.hasLoadedOnce)) {
+        cachedEntry = {
+            invoices: repoCachedInvoices,
+            hasLoadedOnce: true,
+            timestamp: Date.now()
+        };
+        setStoredInvoiceCache(cacheKey, repoCachedInvoices);
+    }
+
+    const hasLoadedOnceGlobal = Boolean(
+        (window.__invoicesLoadedOnce && window.__invoicesLoadedOnce.has(cacheKey)) ||
+        sessionStorage.getItem(`pl_inv_loaded_${cacheKey}`) === 'true'
+    );
+    const hasCachedData = Boolean(cachedEntry && (cachedEntry.hasLoadedOnce || Array.isArray(cachedEntry.invoices))) || Array.isArray(repoCachedInvoices) || hasLoadedOnceGlobal;
 
     let allProducts = [];
     let allCategories = [];
@@ -84,28 +104,53 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
     let allClients = [];
     let allCustomers = [];
     let invoiceItems = [];
-    let rawInvoices = hasCachedData && Array.isArray(cachedEntry.invoices) ? [...cachedEntry.invoices] : [];
+    let rawInvoices = (cachedEntry && Array.isArray(cachedEntry.invoices))
+        ? [...cachedEntry.invoices]
+        : (Array.isArray(repoCachedInvoices) ? [...repoCachedInvoices] : []);
     let isVendingActive = false;
 
     // Fast synchronous check if returning from People / Contact view or opening specific invoice
     let reopenId = null;
     let reopenMeta = null;
     let returnNav = null;
+    let lastViewedInv = null;
     try {
         reopenId = sessionStorage.getItem('pricelister_reopen_invoice_id');
         const metaRaw = sessionStorage.getItem('pricelister_reopen_invoice_meta');
         if (metaRaw) reopenMeta = JSON.parse(metaRaw);
         const returnRaw = sessionStorage.getItem('pricelister_return_invoice');
         if (returnRaw) returnNav = JSON.parse(returnRaw);
+        const lastRaw = sessionStorage.getItem('pricelister_last_viewed_invoice');
+        if (lastRaw) lastViewedInv = JSON.parse(lastRaw);
     } catch (e) {}
 
     let urlInvParam = null;
     try {
-        const params = new URLSearchParams(window.location.search);
-        urlInvParam = params.get('inv') || params.get('invoiceId') || params.get('id');
+        const hash = window.location.hash || '';
+        const hashQIdx = hash.indexOf('?');
+        if (hashQIdx !== -1) {
+            const hParams = new URLSearchParams(hash.substring(hashQIdx + 1));
+            urlInvParam = hParams.get('inv') || hParams.get('invoiceId') || hParams.get('id');
+        }
+        if (!urlInvParam) {
+            const sParams = new URLSearchParams(window.location.search);
+            urlInvParam = sParams.get('inv') || sParams.get('invoiceId') || sParams.get('id');
+        }
     } catch(e) {}
 
-    const pendingInvoiceTarget = String(reopenId || reopenMeta?.invoiceId || reopenMeta?.uniqueId || returnNav?.invoiceId || returnNav?.uniqueId || urlInvParam || reopenMeta?.invoiceNumber || returnNav?.invoiceNumber || '').trim();
+    const pendingInvoiceTarget = String(
+        reopenId || 
+        reopenMeta?.invoiceId || 
+        reopenMeta?.uniqueId || 
+        returnNav?.invoiceId || 
+        returnNav?.uniqueId || 
+        urlInvParam || 
+        reopenMeta?.invoiceNumber || 
+        returnNav?.invoiceNumber || 
+        (returnNav?.invoice ? (returnNav.invoice.id || returnNav.invoice.uniqueId || returnNav.invoice.invoiceNumber) : '') ||
+        (lastViewedInv ? (lastViewedInv.id || lastViewedInv.uniqueId || lastViewedInv.invoiceNumber) : '') ||
+        ''
+    ).trim();
     const shouldOpenDetailImmediately = Boolean(pendingInvoiceTarget);
 
     // Recipient selection mode: 'customer' | 'client' | 'walkin'
@@ -400,17 +445,17 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                                 </div>
                             </div>
 
-                            <!-- Smart Profile Switcher Pills (Enterprise Grey & Black) -->
-                            <div style="display: flex; gap: 0.4rem; margin-bottom: 0.85rem; background: #fafafa; padding: 0.3rem; border-radius: 8px; border: 1.5px solid #d4d4d8; width: fit-content;" id="recipient-type-pills">
-                                <button type="button" class="btn btn-sm" data-mode="customer" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; display:inline-flex; align-items:center; gap:5px; border-radius:6px; ${recipientMode === 'customer' ? 'background:#d4d4d8; color:#ffffff; border:1.5px solid #18181B;' : 'background:#ffffff; color:#18181B; border:1.5px solid #d4d4d8;'}">
+                            <!-- Smart Profile Switcher Pills (White Chromonomic) -->
+                            <div style="display: flex; gap: 0.4rem; margin-bottom: 0.85rem; background: #f8fafc; padding: 0.3rem; border-radius: 10px; border: 1px solid #e2e8f0; width: fit-content;" id="recipient-type-pills">
+                                <button type="button" class="btn btn-sm" data-mode="customer" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; display:inline-flex; align-items:center; gap:5px; border-radius:8px; background:#ffffff; color:#09090b; border:${recipientMode === 'customer' ? '1.5px solid #475569' : '1px solid #e2e8f0'};">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                                     Customer Profile
                                 </button>
-                                <button type="button" class="btn btn-sm" data-mode="client" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; display:inline-flex; align-items:center; gap:5px; border-radius:6px; ${recipientMode === 'client' ? 'background:#18181B; color:#ffffff; border:1.5px solid #18181B;' : 'background:#ffffff; color:#18181B; border:1.5px solid #d4d4d8;'}">
+                                <button type="button" class="btn btn-sm" data-mode="client" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; display:inline-flex; align-items:center; gap:5px; border-radius:8px; background:#ffffff; color:#09090b; border:${recipientMode === 'client' ? '1.5px solid #475569' : '1px solid #e2e8f0'};">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
                                     Client Business
                                 </button>
-                                <button type="button" class="btn btn-sm" data-mode="walkin" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; display:inline-flex; align-items:center; gap:5px; border-radius:6px; ${recipientMode === 'walkin' ? 'background:#18181B; color:#ffffff; border:1.5px solid #18181B;' : 'background:#ffffff; color:#18181B; border:1.5px solid #d4d4d8;'}">
+                                <button type="button" class="btn btn-sm" data-mode="walkin" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700; display:inline-flex; align-items:center; gap:5px; border-radius:8px; background:#ffffff; color:#09090b; border:${recipientMode === 'walkin' ? '1.5px solid #475569' : '1px solid #e2e8f0'};">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                                     Custom / Walk-in
                                 </button>
@@ -657,7 +702,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
 
                         <!-- Action Buttons -->
                         <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-top: 1.25rem; border-top: 1.5px solid #e4e4e7; padding-top: 1.25rem;">
-                            <button type="button" class="btn" id="inv-submit-btn" style="width: 100%; padding: 0.75rem 1rem; font-weight: 700; font-size: 0.95rem; background: #18181B !important; border: 1.5px solid #18181B !important; color: #FFFFFF !important; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                            <button type="button" class="btn" id="inv-submit-btn" style="width: 100%; padding: 0.75rem 1rem; font-weight: 700; font-size: 0.95rem; background: #FFFFFF !important; border: 1.5px solid #475569 !important; color: #09090b !important; border-radius: 10px;">
                                 Save Invoice
                             </button>
                             <button type="button" class="btn btn-secondary" id="inv-cancel-btn" style="width: 100%; padding: 0.6rem 1rem; font-weight: 600; font-size: 0.85rem; background:#ffffff; color:#18181b; border:1.5px solid #d4d4d8; border-radius:8px;">
@@ -739,76 +784,95 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
         </div>
 
         <!-- ================= UNIVERSAL QUICK ADD MODAL (Business / Client / Customer) ================= -->
-        <div id="quick-add-entity-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.55); z-index:1050; align-items:center; justify-content:center; backdrop-filter: blur(4px);">
-            <div class="card" style="background:var(--bg-card); width:94%; max-width:540px; max-height: 90vh; overflow-y: auto; padding:1.75rem; border-radius:14px; box-shadow:var(--shadow-lg); animation:fadeIn 0.2s ease;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; border-bottom:1px solid var(--border-color); padding-bottom:0.75rem;">
-                    <h3 id="quick-add-modal-title" style="margin:0; font-size:1.2rem; color:var(--text-primary); font-weight:800;">Add Entry</h3>
-                    <button type="button" id="btn-close-quick-add" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
+        <div id="quick-add-entity-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.55); z-index:1050; align-items:center; justify-content:center; backdrop-filter: blur(4px); padding:1rem;">
+            <div class="card" style="background:#ffffff; width:94%; max-width:920px; max-height: 92vh; overflow-y: auto; padding:1.5rem 1.75rem; border-radius:14px; border:1px solid #e2e8f0; box-shadow:var(--shadow-lg); animation:fadeIn 0.2s ease;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.15rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem;">
+                    <h3 id="quick-add-modal-title" style="margin:0; font-size:1.2rem; color:#09090b; font-weight:800;">Add Entry</h3>
+                    <button type="button" id="btn-close-quick-add" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; font-size:1.25rem; cursor:pointer; color:#09090b; line-height:1;">&times;</button>
                 </div>
-                <form id="quick-add-form" style="display:flex; flex-direction:column; gap:1rem;">
-                    
-                    <!-- Avatar Upload / URL with Live Round Preview & Drag-Drop -->
-                    <div id="qa-avatar-dropzone" style="display:flex; align-items:center; gap:1rem; background:#fafafa; padding:0.85rem; border-radius:10px; border:1.5px dashed #d4d4d8; cursor:pointer; transition:all 0.2s ease;" title="Click or Drag & Drop photo here">
-                        <div id="qa-avatar-preview" style="width:56px; height:56px; border-radius:50%; background:#18181B; display:flex; align-items:center; justify-content:center; color:#ffffff; font-size:1.4rem; font-weight:700; flex-shrink:0; overflow:hidden; border:2px solid #ffffff; box-shadow:0 2px 8px rgba(0,0,0,0.08); pointer-events:none;">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                        </div>
-                        <div style="flex:1;">
-                            <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Photo / Avatar (Drag & Drop or Browse)</label>
-                            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                                <label class="btn btn-sm btn-secondary" style="cursor:pointer; font-size:0.75rem; padding:0.3rem 0.65rem; display:inline-flex; align-items:center; gap:5px; border:1px solid #d4d4d8; background:#ffffff; color:#18181b; border-radius:6px; font-weight:700;">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                    Upload Photo
-                                    <input type="file" id="qa-photo-file" accept="image/*" style="display:none;">
-                                </label>
-                                <input type="url" id="qa-photo-url" class="form-control" placeholder="Or paste image URL" style="font-size:0.75rem; padding:0.3rem 0.6rem; flex:1; min-width:140px; height:30px; border:1px solid #d4d4d8; border-radius:6px;">
+                <form id="quick-add-form" novalidate style="display:flex; flex-direction:column; gap:1rem;">
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:1.25rem; align-items:start;">
+                        <!-- LEFT COLUMN: Profile Details -->
+                        <div style="display:flex; flex-direction:column; gap:0.85rem;">
+                            <!-- Avatar Upload / URL with Live Round Preview & Drag-Drop -->
+                            <div id="qa-avatar-dropzone" style="display:flex; align-items:center; gap:0.9rem; background:#fafafa; padding:0.8rem; border-radius:10px; border:1.5px dashed #cbd5e1; cursor:pointer; transition:all 0.2s ease;" title="Click or Drag & Drop photo here">
+                                <div id="qa-avatar-preview" style="width:52px; height:52px; border-radius:50%; background:#ffffff; display:flex; align-items:center; justify-content:center; color:#09090b; font-size:1.3rem; font-weight:700; flex-shrink:0; overflow:hidden; border:1.5px solid #cbd5e1; pointer-events:none;">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                                </div>
+                                <div style="flex:1; min-width:0;">
+                                    <label style="font-size:0.78rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#09090b;">Photo / Avatar (Drag &amp; Drop or Browse)</label>
+                                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                                        <label class="btn btn-sm btn-secondary" style="cursor:pointer; font-size:0.74rem; padding:0.3rem 0.65rem; display:inline-flex; align-items:center; gap:5px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; border-radius:6px; font-weight:700;">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                            Upload Photo
+                                            <input type="file" id="qa-photo-file" accept="image/*" style="display:none;">
+                                        </label>
+                                        <input type="url" id="qa-photo-url" class="form-control" placeholder="Or paste image URL" style="font-size:0.74rem; padding:0.3rem 0.6rem; flex:1; min-width:130px; height:30px; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff; color:#09090b;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Full Name / Business Name <span style="color:#dc2626;">*</span></label>
+                                <input type="text" id="qa-name" required class="form-control" style="width:100%; padding:0.55rem 0.7rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.86rem; background:#ffffff; color:#09090b;" placeholder="e.g. Acme Innovations or John Doe">
+                            </div>
+
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.7rem;">
+                                <div>
+                                    <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Phone Number</label>
+                                    <input type="text" id="qa-phone" class="form-control" style="width:100%; padding:0.55rem 0.7rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#ffffff; color:#09090b;" placeholder="e.g. +123456789">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Email Address</label>
+                                    <input type="email" id="qa-email" class="form-control" style="width:100%; padding:0.55rem 0.7rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#ffffff; color:#09090b;" placeholder="e.g. contact@example.com">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Full Address</label>
+                                <input type="text" id="qa-address" class="form-control" style="width:100%; padding:0.55rem 0.7rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#ffffff; color:#09090b;" placeholder="e.g. 123 Main St, Suite 400, New York, NY">
+                            </div>
+
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.7rem;">
+                                <div>
+                                    <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Status</label>
+                                    <select id="qa-status" class="form-control" style="width:100%; padding:0.55rem 0.7rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#ffffff; color:#09090b;">
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Tags</label>
+                                    <input type="text" id="qa-tags" class="form-control" style="width:100%; padding:0.55rem 0.7rem; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#ffffff; color:#09090b;" placeholder="e.g. VIP, Wholesale, Retail">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style="font-size:0.8rem; font-weight:700; margin-bottom:0.3rem; display:block; color:#09090b;">Notes / Payment Terms</label>
+                                <textarea id="qa-notes" class="form-control" style="width:100%; padding:0.55rem 0.7rem; min-height:54px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; background:#ffffff; color:#09090b;" placeholder="Optional details..."></textarea>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- All Fields -->
-                    <div>
-                        <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Full Name / Business Name <span style="color:#ef4444;">*</span></label>
-                        <input type="text" id="qa-name" required class="form-control" style="width:100%; padding:0.55rem; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;" placeholder="e.g. Acme Innovations or John Doe">
-                    </div>
-
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
-                        <div>
-                            <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Phone Number</label>
-                            <input type="text" id="qa-phone" class="form-control" style="width:100%; padding:0.55rem; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;" placeholder="e.g. +123456789">
-                        </div>
-                        <div>
-                            <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Email Address</label>
-                            <input type="email" id="qa-email" class="form-control" style="width:100%; padding:0.55rem; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;" placeholder="e.g. contact@example.com">
+                        <!-- RIGHT COLUMN: Required Country > Region > Sub-Region Selector -->
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:0.9rem; display:flex; flex-direction:column; gap:0.65rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                <span style="font-size:0.78rem; font-weight:800; color:#09090b; text-transform:uppercase; letter-spacing:0.03em;">Country &gt; Region &gt; Sub-Region <span style="color:#dc2626;">*</span></span>
+                                <span id="qa-geo-helper" style="font-size:0.71rem; color:#64748b; font-weight:600;">All 3 required</span>
+                            </div>
+                            <input type="hidden" id="qa-country" value="">
+                            <input type="hidden" id="qa-region-select" value="">
+                            <input type="hidden" id="qa-region" value="">
+                            <input type="hidden" id="qa-subregion" value="">
+                            <div id="qa-geo-steps-mount" style="display:flex; flex-direction:column; gap:0.65rem;"></div>
                         </div>
                     </div>
 
-                    <div>
-                        <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Full Address</label>
-                        <input type="text" id="qa-address" class="form-control" style="width:100%; padding:0.55rem; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;" placeholder="e.g. 123 Main St, Suite 400, New York, NY">
-                    </div>
-
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
-                        <div>
-                            <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Status</label>
-                            <select id="qa-status" class="form-control" style="width:100%; padding:0.55rem; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;">
-                                <option value="Active">Active</option>
-                                <option value="Inactive">Inactive</option>
-                            </select>
+                    <div style="display:flex; gap:0.75rem; justify-content:space-between; align-items:center; margin-top:0.25rem; border-top:1px solid #e2e8f0; padding-top:1rem; flex-wrap:wrap;">
+                        <span id="qa-submit-hint" style="font-size:0.76rem; color:#64748b; font-weight:600;">Fill Name and select Country, Region &amp; Sub-Region to save.</span>
+                        <div style="display:flex; gap:0.65rem; margin-left:auto;">
+                            <button type="button" id="btn-cancel-quick-add" class="btn btn-secondary" style="border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-weight:700; border-radius:8px; padding:0.48rem 1.15rem; cursor:pointer;">Cancel</button>
+                            <button type="submit" id="btn-save-quick-add" class="btn btn-primary" style="background:#ffffff; border:1.5px solid #475569; color:#09090b; font-weight:700; border-radius:8px; padding:0.48rem 1.3rem; cursor:pointer;">Save &amp; Select</button>
                         </div>
-                        <div>
-                            <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Tags</label>
-                            <input type="text" id="qa-tags" class="form-control" style="width:100%; padding:0.55rem; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;" placeholder="e.g. VIP, Wholesale, Retail">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label style="font-size:0.82rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#18181b;">Notes / Payment Terms</label>
-                        <textarea id="qa-notes" class="form-control" style="width:100%; padding:0.55rem; min-height:55px; border:1px solid #d4d4d8; border-radius:8px; font-size:0.86rem;" placeholder="Optional details..."></textarea>
-                    </div>
-
-                    <div style="display:flex; gap:0.75rem; justify-content:flex-end; margin-top:0.5rem; border-top:1px solid #e4e4e7; padding-top:1rem;">
-                        <button type="button" id="btn-cancel-quick-add" class="btn btn-secondary" style="border:1px solid #d4d4d8; background:#ffffff; color:#18181b; font-weight:700; border-radius:8px; padding:0.45rem 1.15rem; cursor:pointer;">Cancel</button>
-                        <button type="submit" id="btn-save-quick-add" class="btn btn-primary" style="background:#18181B; border:1px solid #18181B; color:#ffffff; font-weight:700; border-radius:8px; padding:0.45rem 1.25rem; cursor:pointer;">Save & Select</button>
                     </div>
                 </form>
             </div>
@@ -1394,13 +1458,13 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
         const pills = container.querySelectorAll('#recipient-type-pills button');
         pills.forEach(b => {
             if (b.getAttribute('data-mode') === mode) {
-                b.style.background = '#18181B';
-                b.style.color = '#ffffff';
-                b.style.borderColor = '#18181B';
+                b.style.background = '#ffffff';
+                b.style.color = '#09090b';
+                b.style.border = '1.5px solid #475569';
             } else {
                 b.style.background = '#ffffff';
-                b.style.color = '#18181B';
-                b.style.borderColor = '#d4d4d8';
+                b.style.color = '#64748b';
+                b.style.border = '1px solid #e2e8f0';
             }
         });
 
@@ -2109,9 +2173,12 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
         `).join('');
     };
 
+    let currentlyViewedInvoice = null;
+
     // Dedicated Invoice Detail View helper (Full Panel, Grey/Black combo)
     const showInvoiceDetail = (inv, pushState = true) => {
         if (!inv) return;
+        currentlyViewedInvoice = inv;
         try {
             sessionStorage.setItem('pricelister_last_viewed_invoice', JSON.stringify(inv));
         } catch(e) {}
@@ -2975,8 +3042,8 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
     // Load Data: fast, parallelized, and completely non-blocking
     const loadData = async (forceSkeleton = false) => {
         try {
-            // Only show skeleton on first cold load when there is no cached data and not viewing an invoice
-            if (forceSkeleton || (!hasCachedData && !shouldOpenDetailImmediately)) {
+            // Only show skeleton on first cold load when there is NO cached data and NOT viewing an invoice
+            if (forceSkeleton || (!hasCachedData && !shouldOpenDetailImmediately && !hasLoadedOnceGlobal)) {
                 renderSkeleton();
             }
 
@@ -2985,8 +3052,25 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                 hasReceivedInitial = true;
                 rawInvoices = Array.isArray(invoices) ? invoices : [];
 
+                if (!window.__invoicesLoadedOnce) window.__invoicesLoadedOnce = new Set();
+                window.__invoicesLoadedOnce.add(cacheKey);
+                try { sessionStorage.setItem(`pl_inv_loaded_${cacheKey}`, 'true'); } catch(e) {}
+
                 // Store in module, session, and local storage cache for instantaneous subsequent visits
                 setStoredInvoiceCache(cacheKey, rawInvoices);
+                setRepoCache(fsCollectionKey, rawInvoices);
+
+                const detailPanel = container.querySelector('#invoice-detail-view');
+                const isDetailVisible = detailPanel && detailPanel.style.display !== 'none';
+
+                if (isDetailVisible && currentlyViewedInvoice) {
+                    // Already viewing details, silently refresh data if invoice updated in snapshot
+                    const updated = rawInvoices.find(i => (i.id && (i.id === currentlyViewedInvoice.id || i.id === currentlyViewedInvoice.uniqueId)) || (i.uniqueId && (i.uniqueId === currentlyViewedInvoice.uniqueId || i.uniqueId === currentlyViewedInvoice.id)));
+                    if (updated) {
+                        showInvoiceDetail(updated, false);
+                    }
+                    return;
+                }
 
                 if (!checkAndAutoOpenInvoice(rawInvoices)) {
                     applyFiltersAndRender();
@@ -3006,21 +3090,17 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                 console.warn("listenInvoices fallback to getAllInvoices:", listenErr);
             }
 
-            // Fast network fallback: If onSnapshot takes more than 750ms on cold load, query getAllInvoices
-            if (!hasCachedData) {
-                setTimeout(() => {
+            // Fast network query: If cold load without cache, query getAllInvoices concurrently
+            if (!hasCachedData && !hasLoadedOnceGlobal) {
+                invoiceService.getAllInvoices(isBusinessInvoice).then(invs => {
                     if (!hasReceivedInitial) {
-                        invoiceService.getAllInvoices(isBusinessInvoice).then(invs => {
-                            if (!hasReceivedInitial) {
-                                handleInvoicesSnapshot(invs || []);
-                            }
-                        }).catch(() => {
-                            if (!hasReceivedInitial) {
-                                handleInvoicesSnapshot([]);
-                            }
-                        });
+                        handleInvoicesSnapshot(invs || []);
                     }
-                }, 750);
+                }).catch(() => {
+                    if (!hasReceivedInitial) {
+                        handleInvoicesSnapshot([]);
+                    }
+                });
             }
 
             // Load auxiliary data for Editor / Pickers concurrently in the background
@@ -3143,25 +3223,247 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
         });
     });
 
+    // QUICK ADD MODAL GEO SELECTOR (3-Step Chained Country > Region > Sub-Region)
+    const renderQaGeoCards = (selectedCountry, selectedRegionId = '', fallbackRegion = '', fallbackSubRegion = '') => {
+        if (!quickAddModal) return;
+        const geoCtx = getWorkspaceGeoContext(effectiveWsId);
+        const isMulti = geoCtx.saleGeography === 'MULTI_COUNTRY';
+
+        const countryEl = quickAddModal.querySelector('#qa-country');
+        const regIdEl = quickAddModal.querySelector('#qa-region-select');
+        const regNameEl = quickAddModal.querySelector('#qa-region');
+        const subNameEl = quickAddModal.querySelector('#qa-subregion');
+        const mountEl = quickAddModal.querySelector('#qa-geo-steps-mount');
+        const helperEl = quickAddModal.querySelector('#qa-geo-helper');
+        if (!mountEl || !countryEl || !regIdEl || !regNameEl || !subNameEl) return;
+
+        const targetCountry = isMulti ? (selectedCountry || geoCtx.country) : geoCtx.country;
+        countryEl.value = targetCountry;
+
+        const visibleCountryPresets = isMulti
+            ? (qaAllRegions || [])
+            : (qaAllRegions || []).filter(p => p.isNative || (p.country || '').toLowerCase() === geoCtx.country.toLowerCase());
+
+        const activePreset = (qaAllRegions || []).find(p => (p.country || '').trim().toLowerCase() === targetCountry.trim().toLowerCase()) || null;
+        const regList = activePreset?.regions || [];
+
+        const activeReg = regList.find(r =>
+            (selectedRegionId && r.regionId === selectedRegionId) ||
+            (fallbackRegion && r.name.toLowerCase() === fallbackRegion.trim().toLowerCase()) ||
+            (selectedRegionId && (r.subRegions || []).some(sr => sr.subRegionId === selectedRegionId))
+        ) || null;
+
+        regIdEl.value = activeReg ? activeReg.regionId : '';
+        regNameEl.value = activeReg ? activeReg.name : (fallbackRegion || '');
+
+        const subList = activeReg?.subRegions || [];
+        const activeSub = subList.find(sr => fallbackSubRegion && sr.name.toLowerCase() === fallbackSubRegion.trim().toLowerCase()) || null;
+        subNameEl.value = activeSub ? activeSub.name : '';
+
+        if (helperEl) {
+            helperEl.innerHTML = isMulti
+                ? 'Multi Country Mode (all 3 required)'
+                : `Single Country: <strong>${escapeHtml(geoCtx.flag)} ${escapeHtml(geoCtx.country)}</strong>`;
+        }
+
+        const availCountries = COUNTRIES_LIST.filter(c => !(qaAllRegions || []).some(p => p.country.toLowerCase() === c.name.toLowerCase()));
+
+        mountEl.innerHTML = `
+            <!-- STEP 1: COUNTRY -->
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.65rem 0.75rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.45rem; margin-bottom:0.45rem; flex-wrap:wrap;">
+                    <span style="font-size:0.72rem; font-weight:800; color:#09090b; text-transform:uppercase;">1. Country <span style="color:#dc2626;">*</span></span>
+                    ${isMulti && availCountries.length > 0 ? `
+                        <div style="display:flex; gap:4px; align-items:center;">
+                            <select id="qa-inline-country-select" style="font-size:0.72rem; padding:3px 6px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-weight:600; max-width:140px;">
+                                <option value="">+ Add country...</option>
+                                ${availCountries.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.flag)} ${escapeHtml(c.name)}</option>`).join('')}
+                            </select>
+                            <button type="button" id="btn-qa-inline-add-country" style="font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; cursor:pointer;">Add</button>
+                        </div>
+                    ` : `<span style="font-size:0.69rem; color:#64748b; font-weight:600;">${isMulti ? 'All listed' : 'Native Country'}</span>`}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                    ${visibleCountryPresets.length === 0 ? `
+                        <div style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:10px; border:1.5px solid #475569; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700;">
+                            <span>${escapeHtml(geoCtx.flag)}</span>
+                            <span>${escapeHtml(targetCountry)}</span>
+                        </div>
+                    ` : visibleCountryPresets.map(cp => {
+                        const isSel = cp.country.toLowerCase() === targetCountry.toLowerCase();
+                        const meta = findCountryMeta(cp.country);
+                        return `
+                            <button type="button" class="qa-geo-country-card" data-country="${escapeHtml(cp.country)}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700; cursor:${isMulti ? 'pointer' : 'default'};">
+                                <span>${escapeHtml(meta.flag || '')}</span>
+                                <span>${escapeHtml(cp.country)}</span>
+                                <span style="font-size:0.67rem; color:#64748b; font-weight:600;">(${(cp.regions || []).length})</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- STEP 2: REGION -->
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.65rem 0.75rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.45rem; margin-bottom:0.45rem; flex-wrap:wrap;">
+                    <span style="font-size:0.72rem; font-weight:800; color:#09090b; text-transform:uppercase;">2. Region in ${escapeHtml(targetCountry)} <span style="color:#dc2626;">*</span></span>
+                    <div style="display:flex; gap:4px; align-items:center;">
+                        <input type="text" id="qa-inline-region-input" placeholder="+ Add region..." style="font-size:0.74rem; padding:3px 7px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; width:130px;">
+                        <button type="button" id="btn-qa-inline-add-region" style="font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; cursor:pointer;">+ Add</button>
+                    </div>
+                </div>
+                <div id="qa-inline-region-fb" style="display:none; margin-bottom:0.4rem; font-size:0.71rem; padding:4px 8px; border-radius:6px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;"></div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                    ${regList.length === 0 ? `
+                        <div style="font-size:0.74rem; color:#64748b; padding:3px 0;">No regions in ${escapeHtml(targetCountry)} yet. Type one above and click <strong>+ Add</strong>.</div>
+                    ` : regList.map(r => {
+                        const isSel = activeReg && r.regionId === activeReg.regionId;
+                        return `
+                            <button type="button" class="qa-geo-region-card" data-rid="${escapeHtml(r.regionId)}" data-region="${escapeHtml(r.name)}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700; cursor:pointer;">
+                                <span>${escapeHtml(r.name)}</span>
+                                <span style="font-size:0.67rem; color:#64748b; font-weight:600;">(${(r.subRegions || []).length})</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- STEP 3: SUB-REGION -->
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:0.65rem 0.75rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.45rem; margin-bottom:0.45rem; flex-wrap:wrap;">
+                    <span style="font-size:0.72rem; font-weight:800; color:#09090b; text-transform:uppercase;">3. Sub-Region ${activeReg ? `in ${escapeHtml(activeReg.name)}` : ''} <span style="color:#dc2626;">*</span></span>
+                    ${activeReg ? `
+                        <div style="display:flex; gap:4px; align-items:center;">
+                            <input type="text" id="qa-inline-sub-input" placeholder="+ Add sub-region..." style="font-size:0.74rem; padding:3px 7px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; width:130px;">
+                            <button type="button" id="btn-qa-inline-add-sub" style="font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; cursor:pointer;">+ Add</button>
+                        </div>
+                    ` : ''}
+                </div>
+                <div id="qa-inline-sub-fb" style="display:none; margin-bottom:0.4rem; font-size:0.71rem; padding:4px 8px; border-radius:6px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;"></div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+                    ${!activeReg ? `
+                        <div style="font-size:0.74rem; color:#64748b; padding:3px 0;">Select a Region in Step 2 first.</div>
+                    ` : (subList.length === 0 ? `
+                        <div style="font-size:0.74rem; color:#64748b; padding:3px 0;">No sub-regions in <strong>${escapeHtml(activeReg.name)}</strong> yet. Add one above!</div>
+                    ` : subList.map(sr => {
+                        const isSel = activeSub && sr.subRegionId === activeSub.subRegionId;
+                        return `
+                            <button type="button" class="qa-geo-sub-card" data-sub="${escapeHtml(sr.name)}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.75rem; font-weight:700; cursor:pointer;">
+                                <span>${escapeHtml(sr.name)}</span>
+                            </button>
+                        `;
+                    }).join(''))}
+                </div>
+            </div>
+        `;
+
+        if (isMulti) {
+            mountEl.querySelectorAll('.qa-geo-country-card').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    renderQaGeoCards(btn.getAttribute('data-country'), '', '', '');
+                    updateQuickAddSubmitState();
+                });
+            });
+            mountEl.querySelector('#btn-qa-inline-add-country')?.addEventListener('click', async () => {
+                const cName = mountEl.querySelector('#qa-inline-country-select')?.value;
+                if (!cName) { showAlert.warning('Select a country first.'); return; }
+                try {
+                    await regionService.addCountryPreset(cName, '', [], currentUser?.uid);
+                    qaAllRegions = await regionService.getAllRegions();
+                    showAlert.success(`Country "${cName}" added!`);
+                    renderQaGeoCards(cName, '', '', '');
+                    updateQuickAddSubmitState();
+                } catch (err) { showAlert.error(err.message); }
+            });
+        }
+
+        mountEl.querySelectorAll('.qa-geo-region-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                renderQaGeoCards(targetCountry, btn.getAttribute('data-rid'), btn.getAttribute('data-region'), '');
+                updateQuickAddSubmitState();
+            });
+        });
+
+        mountEl.querySelectorAll('.qa-geo-sub-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                renderQaGeoCards(targetCountry, activeReg?.regionId || '', activeReg?.name || '', btn.getAttribute('data-sub'));
+                updateQuickAddSubmitState();
+            });
+        });
+
+        const inRegEl = mountEl.querySelector('#qa-inline-region-input');
+        const inRegFb = mountEl.querySelector('#qa-inline-region-fb');
+        const doQaAddReg = async () => {
+            const val = inRegEl?.value?.trim();
+            if (!val) {
+                if (inRegEl) inRegEl.style.borderColor = '#dc2626';
+                if (inRegFb) { inRegFb.style.display = 'block'; inRegFb.textContent = 'Enter a unique region name first.'; }
+                return;
+            }
+            try {
+                const updated = await regionService.addRegionToCountry(activePreset?.id || null, targetCountry, val, [], currentUser?.uid);
+                qaAllRegions = await regionService.getAllRegions();
+                const newR = (updated.regions || []).find(r => r.name.toLowerCase() === val.toLowerCase());
+                showAlert.success(`Region "${val}" added!`);
+                renderQaGeoCards(targetCountry, newR?.regionId || '', val, '');
+                updateQuickAddSubmitState();
+            } catch (err) {
+                if (inRegEl) inRegEl.style.borderColor = '#dc2626';
+                if (inRegFb) {
+                    inRegFb.style.display = 'block';
+                    inRegFb.innerHTML = `<strong>${escapeHtml(err.message)}</strong> ${err.suggestion ? `<button type="button" class="btn-qa-sug-reg" style="margin-left:6px; padding:1px 6px; border-radius:4px; border:1px solid #dc2626; background:#fff; color:#991b1b; font-size:0.7rem; font-weight:700; cursor:pointer;">Use "${escapeHtml(err.suggestion)}"</button>` : ''}`;
+                    inRegFb.querySelector('.btn-qa-sug-reg')?.addEventListener('click', () => {
+                        if (inRegEl) { inRegEl.value = err.suggestion; inRegEl.style.borderColor = '#cbd5e1'; inRegFb.style.display = 'none'; }
+                    });
+                }
+                showAlert.warning(err.message);
+            }
+        };
+        mountEl.querySelector('#btn-qa-inline-add-region')?.addEventListener('click', doQaAddReg);
+        inRegEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doQaAddReg(); } });
+
+        const inSubEl = mountEl.querySelector('#qa-inline-sub-input');
+        const inSubFb = mountEl.querySelector('#qa-inline-sub-fb');
+        const doQaAddSub = async () => {
+            const raw = inSubEl?.value?.trim() || '';
+            const subs = raw.split(',').map(s => s.trim()).filter(Boolean);
+            if (!activePreset?.id || !activeReg?.regionId || subs.length === 0) {
+                if (inSubEl) inSubEl.style.borderColor = '#dc2626';
+                if (inSubFb) { inSubFb.style.display = 'block'; inSubFb.textContent = 'Enter a unique sub-region name first.'; }
+                return;
+            }
+            try {
+                await regionService.addSubRegionsToRegion(activePreset.id, activeReg.regionId, subs);
+                qaAllRegions = await regionService.getAllRegions();
+                showAlert.success(`Sub-Region "${subs[0]}" added!`);
+                renderQaGeoCards(targetCountry, activeReg.regionId, activeReg.name, subs[0]);
+                updateQuickAddSubmitState();
+            } catch (err) {
+                if (inSubEl) inSubEl.style.borderColor = '#dc2626';
+                if (inSubFb) {
+                    inSubFb.style.display = 'block';
+                    inSubFb.innerHTML = `<strong>${escapeHtml(err.message)}</strong> ${err.suggestion ? `<button type="button" class="btn-qa-sug-sub" style="margin-left:6px; padding:1px 6px; border-radius:4px; border:1px solid #dc2626; background:#fff; color:#991b1b; font-size:0.7rem; font-weight:700; cursor:pointer;">Use "${escapeHtml(err.suggestion)}"</button>` : ''}`;
+                    inSubFb.querySelector('.btn-qa-sug-sub')?.addEventListener('click', () => {
+                        if (inSubEl) { inSubEl.value = err.suggestion; inSubEl.style.borderColor = '#cbd5e1'; inSubFb.style.display = 'none'; }
+                    });
+                }
+                showAlert.warning(err.message);
+            }
+        };
+        mountEl.querySelector('#btn-qa-inline-add-sub')?.addEventListener('click', doQaAddSub);
+        inSubEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doQaAddSub(); } });
+    };
+
     // QUICK ADD MODAL HANDLERS
-    const openQuickAddModal = (type) => {
+    const openQuickAddModal = async (type) => {
         quickAddTargetType = type;
         quickAddForm.reset();
         quickAddPreviewImgUrl = '';
+        pendingQaPhotoFile = null;
         if (qaAvatarPreview) {
             qaAvatarPreview.innerHTML = type === 'customer'
-                ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`
-                : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>`;
-        }
-
-        const submitBtn = document.getElementById('btn-save-quick-add') || (quickAddModal ? quickAddModal.querySelector('#btn-save-quick-add') : null);
-        const qaNameInput = document.getElementById('qa-name') || (quickAddModal ? quickAddModal.querySelector('#qa-name') : null);
-        if (submitBtn) {
-            const hasName = Boolean(qaNameInput && qaNameInput.value.trim());
-            submitBtn.disabled = !hasName;
-            submitBtn.style.opacity = hasName ? '1' : '0.5';
-            submitBtn.style.cursor = hasName ? 'pointer' : 'not-allowed';
-            submitBtn.textContent = 'Save & Select';
+                ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`
+                : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>`;
         }
 
         if (type === 'business') {
@@ -3183,7 +3485,16 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
             quickAddModal.style.zIndex = '100010';
             quickAddModal.style.display = 'flex';
         }
-        container.querySelector('#qa-name')?.focus();
+
+        try {
+            qaAllRegions = await regionService.getAllRegions();
+        } catch (e) { qaAllRegions = []; }
+        const geoCtx = getWorkspaceGeoContext(effectiveWsId);
+        renderQaGeoCards(geoCtx.country, '', '', '');
+        updateQuickAddSubmitState();
+
+        const qaNameInput = quickAddModal?.querySelector('#qa-name');
+        qaNameInput?.focus();
     };
 
     const closeQuickAddModal = () => {
@@ -3343,19 +3654,26 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
         }
 
         const data = {
-            name: container.querySelector('#qa-name').value.trim(),
-            phone: container.querySelector('#qa-phone').value.trim(),
-            email: container.querySelector('#qa-email').value.trim(),
-            address: container.querySelector('#qa-address').value.trim(),
-            status: container.querySelector('#qa-status').value || 'Active',
-            tags: container.querySelector('#qa-tags')?.value?.split(',').map(s => s.trim()).filter(Boolean) || [],
-            notes: container.querySelector('#qa-notes')?.value?.trim() || '',
+            name: (quickAddModal?.querySelector('#qa-name')?.value || '').trim(),
+            phone: (quickAddModal?.querySelector('#qa-phone')?.value || '').trim(),
+            email: (quickAddModal?.querySelector('#qa-email')?.value || '').trim(),
+            address: (quickAddModal?.querySelector('#qa-address')?.value || '').trim(),
+            country: (quickAddModal?.querySelector('#qa-country')?.value || '').trim(),
+            regionId: (quickAddModal?.querySelector('#qa-region-select')?.value || '').trim(),
+            region: (quickAddModal?.querySelector('#qa-region')?.value || '').trim(),
+            subRegion: (quickAddModal?.querySelector('#qa-subregion')?.value || '').trim(),
+            status: quickAddModal?.querySelector('#qa-status')?.value || 'Active',
+            tags: (quickAddModal?.querySelector('#qa-tags')?.value || '').split(',').map(s => s.trim()).filter(Boolean),
+            notes: (quickAddModal?.querySelector('#qa-notes')?.value || '').trim(),
             imageUrl: finalImageUrl,
             imageUri: finalImageUrl
         };
 
         try {
             if (!data.name) throw new Error("Name is required.");
+            if (!data.country) throw new Error("Country is required.");
+            if (!data.region) throw new Error("Region is required. Select or add one in Step 2.");
+            if (!data.subRegion) throw new Error("Sub-Region is required. Select or add one in Step 3.");
 
             let newId = null;
             if (quickAddTargetType === 'business') {
@@ -3898,19 +4216,19 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
     const updateDrawerClientToggleUI = (mode) => {
         if (!drawerTabClients || !drawerTabCustomers) return;
         if (mode === 'client') {
-            drawerTabClients.style.background = '#18181B';
-            drawerTabClients.style.color = '#ffffff';
-            drawerTabClients.style.borderColor = '#18181B';
-            drawerTabCustomers.style.background = '#ffffff';
-            drawerTabCustomers.style.color = '#18181B';
-            drawerTabCustomers.style.borderColor = '#d4d4d8';
-        } else {
-            drawerTabCustomers.style.background = '#18181B';
-            drawerTabCustomers.style.color = '#ffffff';
-            drawerTabCustomers.style.borderColor = '#18181B';
             drawerTabClients.style.background = '#ffffff';
-            drawerTabClients.style.color = '#18181B';
-            drawerTabClients.style.borderColor = '#d4d4d8';
+            drawerTabClients.style.color = '#09090b';
+            drawerTabClients.style.border = '1.5px solid #475569';
+            drawerTabCustomers.style.background = '#ffffff';
+            drawerTabCustomers.style.color = '#64748b';
+            drawerTabCustomers.style.border = '1px solid #e2e8f0';
+        } else {
+            drawerTabCustomers.style.background = '#ffffff';
+            drawerTabCustomers.style.color = '#09090b';
+            drawerTabCustomers.style.border = '1.5px solid #475569';
+            drawerTabClients.style.background = '#ffffff';
+            drawerTabClients.style.color = '#64748b';
+            drawerTabClients.style.border = '1px solid #e2e8f0';
         }
     };
 
@@ -4084,7 +4402,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                                 <span style="font-weight: 800; font-size: 0.96rem; color: #18181B; line-height: 1.3;">${escapeHtml(item.name || 'Unnamed')}</span>
                                 <span class="badge" style="background: #fafafa; color: #18181B; border: 1px solid #d4d4d8; font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; font-weight: 700;">${typeBadgeText}</span>
                                 ${isPrimaryBiz ? `<span class="badge" style="background: #fafafa; color: #18181B; border: 1.5px solid #d4d4d8; font-size: 0.7rem; padding: 2px 7px; border-radius: 6px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Primary Business</span>` : ''}
-                                ${isSelected ? `<span class="badge" style="background: #18181B; color: #ffffff; font-size: 0.68rem; padding: 2px 6px; border-radius: 6px; font-weight: 700;">Selected</span>` : ''}
+                                ${isSelected ? `<span class="badge" style="background: #ffffff; color: #09090b; border: 1.5px solid #475569; font-size: 0.68rem; padding: 2px 6px; border-radius: 6px; font-weight: 700;">Selected</span>` : ''}
                             </div>
                             
                             <!-- Contact details row -->
@@ -4126,7 +4444,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Set Primary
                             </button>
                         ` : ''}
-                        <button type="button" class="btn btn-sm btn-drawer-select-item" data-item-id="${item.id}" style="font-size: 0.78rem; padding: 0.35rem 0.95rem; font-weight: 700; border-radius: 8px; background: #18181B; color: #ffffff; border: 1.5px solid #18181B; cursor: pointer;">
+                        <button type="button" class="btn btn-sm btn-drawer-select-item" data-item-id="${item.id}" style="font-size: 0.78rem; padding: 0.35rem 0.95rem; font-weight: 700; border-radius: 8px; background: #ffffff; color: #09090b; border: 1.5px solid #cbd5e1; cursor: pointer;">
                             Use Contract
                         </button>
                     </div>
@@ -4359,13 +4677,41 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
     });
 
     const updateQuickAddSubmitState = () => {
-        const qaInput = document.getElementById('qa-name') || (quickAddModal ? quickAddModal.querySelector('#qa-name') : null);
-        const submitBtn = document.getElementById('btn-save-quick-add') || (quickAddModal ? quickAddModal.querySelector('#btn-save-quick-add') : null);
+        if (!quickAddModal) return;
+        const qaInput = quickAddModal.querySelector('#qa-name');
+        const qaCountry = quickAddModal.querySelector('#qa-country');
+        const qaRegion = quickAddModal.querySelector('#qa-region');
+        const qaSubRegion = quickAddModal.querySelector('#qa-subregion');
+        const submitBtn = quickAddModal.querySelector('#btn-save-quick-add');
+        const hintEl = quickAddModal.querySelector('#qa-submit-hint');
         if (submitBtn && qaInput) {
             const hasName = Boolean(qaInput.value && qaInput.value.trim().length > 0);
-            submitBtn.disabled = !hasName;
-            submitBtn.style.opacity = hasName ? '1' : '0.5';
-            submitBtn.style.cursor = hasName ? 'pointer' : 'not-allowed';
+            const hasGeo = Boolean(
+                qaCountry?.value?.trim() &&
+                qaRegion?.value?.trim() &&
+                qaSubRegion?.value?.trim()
+            );
+            const ready = hasName && hasGeo;
+            submitBtn.disabled = !ready;
+            submitBtn.style.opacity = ready ? '1' : '0.45';
+            submitBtn.style.cursor = ready ? 'pointer' : 'not-allowed';
+            submitBtn.style.borderColor = ready ? '#475569' : '#cbd5e1';
+            submitBtn.style.color = ready ? '#09090b' : '#64748b';
+            if (hintEl) {
+                if (ready) {
+                    hintEl.textContent = 'Ready to save and select.';
+                    hintEl.style.color = '#16a34a';
+                } else if (!hasName && !hasGeo) {
+                    hintEl.textContent = 'Fill Name and select Country, Region & Sub-Region to save.';
+                    hintEl.style.color = '#64748b';
+                } else if (!hasName) {
+                    hintEl.textContent = 'Enter Full Name / Business Name to enable Save.';
+                    hintEl.style.color = '#b45309';
+                } else {
+                    hintEl.textContent = 'Select Country, Region & Sub-Region on the right to enable Save.';
+                    hintEl.style.color = '#b45309';
+                }
+            }
         }
     };
 
@@ -4437,6 +4783,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                     invoiceData.businessAddress = bus.address || '';
                     invoiceData.businessPhone = bus.phone || '';
                     invoiceData.businessEmail = bus.email || '';
+                    invoiceData.businessImageUrl = bus.imageUrl || bus.imageUri || bus.logoUrl || '';
                 }
 
                 // Shared Recipient Data (Customer / Client / Walk-in)
@@ -4452,6 +4799,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                         invoiceData.customerNumber = cust.phone || '';
                         invoiceData.clientEmail = cust.email || '';
                         invoiceData.clientAddress = cust.address || '';
+                        invoiceData.customerImageUrl = cust.imageUrl || cust.imageUri || cust.avatar || cust.photoUrl || '';
                     } else {
                         invoiceData.customerName = (container.querySelector('#inv-customer-name')?.value || '').trim();
                         invoiceData.customerNumber = (container.querySelector('#inv-customer-phone')?.value || '').trim();
@@ -4471,6 +4819,8 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                         invoiceData.clientPhone = cli.phone || '';
                         invoiceData.clientEmail = cli.email || '';
                         invoiceData.clientAddress = cli.address || '';
+                        invoiceData.customerImageUrl = cli.imageUrl || cli.imageUri || cli.avatar || cli.photoUrl || '';
+                        invoiceData.clientImageUrl = cli.imageUrl || cli.imageUri || cli.avatar || cli.photoUrl || '';
                     } else {
                         invoiceData.customerName = (container.querySelector('#inv-customer-name')?.value || '').trim();
                         invoiceData.customerNumber = (container.querySelector('#inv-customer-phone')?.value || '').trim();

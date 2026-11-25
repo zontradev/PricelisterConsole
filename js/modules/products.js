@@ -19,14 +19,15 @@ import {
 } from '../utils/emptyStateHelper.js';
 
 export const renderProducts = async (container, workspaceId) => {
-    const productService = getProductService(workspaceId);
-    const categoryService = getCategoryService(workspaceId);
-    const invoiceService = getInvoiceService(workspaceId);
+    const effectiveWsId = workspaceId || window.__activeWorkspace?.workspaceId || window.__activeWorkspace?.id || localStorage.getItem('pricelister_active_ws') || 'default';
+    const productService = getProductService(effectiveWsId);
+    const categoryService = getCategoryService(effectiveWsId);
+    const invoiceService = getInvoiceService(effectiveWsId);
     const currentUser = authService.getCurrentUser();
 
     // Pre-populate with cached items for instant first-paint
-    const cachedProds = (getRepoCache(`${workspaceId || 'default'}:Products`) || []).filter(p => !p.isArchive);
-    const cachedCats = getRepoCache(`${workspaceId || 'default'}:Categories`) || [];
+    const cachedProds = (getRepoCache(`${effectiveWsId}:Products`) || []).filter(p => !p.isArchive);
+    const cachedCats = getRepoCache(`${effectiveWsId}:Categories`) || [];
     let categoriesList = cachedCats;
     let activeProducts = cachedProds;
     let allInvoices = [];
@@ -35,13 +36,6 @@ export const renderProducts = async (container, workspaceId) => {
     let currentPage = 1;
     const pageSize = 15;
     let selectedProductIds = new Set();
-
-    if (activeProducts.length > 0 || categoriesList.length > 0) {
-        // Instant visual mount from cache
-        try {
-            renderProductMainView();
-        } catch(e) {}
-    }
     const layoutDisplayNames = {
         'list': 'List',
         'large_list': 'Large List',
@@ -1189,13 +1183,6 @@ export const renderProducts = async (container, workspaceId) => {
             <!-- Image 3: Modern Products Header -->
             <div class="prd-header-container">
                 <div style="display:flex; align-items:center; gap:1rem;">
-                    <div class="prd-header-icon-box">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                            <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                        </svg>
-                    </div>
                     <div>
                         <h1 style="margin:0 0 0.2rem 0; font-size:1.6rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Products</h1>
                         <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">Manage, organize, and track your workspace product catalog.</p>
@@ -4248,6 +4235,9 @@ export const renderProducts = async (container, workspaceId) => {
         });
     };
 
+    // Synchronous immediate visual mount: render right away (either from cache or with zero-delay structure)
+    renderProductMainView();
+
     async function loadData() {
         try {
             const [cats, prods] = await Promise.all([
@@ -4274,5 +4264,6 @@ export const renderProducts = async (container, workspaceId) => {
         }
     };
 
-    await loadData();
+    // Load background data without blocking initial view render
+    loadData();
 };
