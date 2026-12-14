@@ -104,6 +104,13 @@ const calcPercentageChange = (current, previous) => {
     return { val: diff, text: `${diff >= 0 ? '+' : '-'}${Math.abs(diff).toFixed(1)}%`, isPositive: diff >= 0 };
 };
 
+const renderCountryFlag = (countryNameOrCode, size = 16) => {
+    const meta = findCountryMeta(countryNameOrCode);
+    const code = (meta?.code || '').toLowerCase();
+    if (!code || code.length !== 2) return '';
+    return `<img src="https://flagcdn.com/w40/${escapeHtml(code)}.png" srcset="https://flagcdn.com/w80/${escapeHtml(code)}.png 2x" alt="${escapeHtml(meta.name || code.toUpperCase())}" width="${size}" height="${Math.round(size * 0.72)}" style="display:inline-block; vertical-align:middle; border-radius:2px; object-fit:cover; box-shadow:0 0 0 1px rgba(15,23,42,0.14); flex-shrink:0;" onerror="this.style.display='none'" />`;
+};
+
 const generateSvgSparkline = (points, color = '#0284c7', gradId = 'grad-spark') => {
     const pts = (points && points.length > 1) ? points : [12, 14, 13, 16, 18, 17, 21];
     const w = 220;
@@ -143,6 +150,7 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
     const showDeltaInit = options.showDelta !== false;
     const isCount = Boolean(options.isCount);
     const isPercent = Boolean(options.isPercent);
+    const animate = options.animate !== false;
     const fmt = (v) => isPercent ? `${Number(v || 0).toFixed(1)}%` : (isCount ? Number(v || 0).toLocaleString() : formatCurrency(v));
     const cmpMeta = options.compareMeta || null; // { labelA, labelB, colorA, colorB }
 
@@ -222,14 +230,15 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
         let bodyMarkup = '';
         if (modeName === 'progressive') {
             bodyMarkup = `
-                <path d="${areaD}" fill="url(#${gradId})"/>
-                <path d="${areaD}" fill="url(#${hatchId})" opacity="0.35"/>
-                <path d="${pathD}" fill="none" stroke="${colorA}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="quantum-spark-line"/>
-                ${cmpMeta ? `<path d="${pathDB}" fill="none" stroke="${colorB}" stroke-width="2.3" stroke-dasharray="5,3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                <path d="${areaD}" fill="url(#${gradId})" class="${animate ? 'dash-area-fill-up' : ''}"/>
+                <path d="${areaD}" fill="url(#${hatchId})" opacity="0.35" class="${animate ? 'dash-area-fill-up' : ''}"/>
+                <path d="${pathD}" fill="none" stroke="${colorA}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>
+                ${cmpMeta ? `<path d="${pathDB}" fill="none" stroke="${colorB}" stroke-width="2.3" stroke-dasharray="5,3" stroke-linecap="round" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>` : ''}
                 ${coords.map(pt => `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${baselineY.toFixed(1)}" stroke="${colorA}" stroke-dasharray="3,3" stroke-width="1.1" opacity="0.4"/>`).join('')}
             `;
         } else if (modeName === 'bar') {
             bodyMarkup = coords.map(pt => {
+                const delayStyle = animate ? `animation-delay:${pt.i * 42}ms;` : '';
                 if (cmpMeta) {
                     const rawHA = baselineY - pt.y;
                     const rawHB = baselineY - pt.yB;
@@ -238,8 +247,8 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                     const yA = baselineY - bHA;
                     const yB = baselineY - bHB;
                     return `
-                        <rect class="chart-bar-rect" x="${(pt.x - barW - 2).toFixed(1)}" y="${yA.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHA.toFixed(1)}" rx="3.5" fill="${colorA}" fill-opacity="${pt.value > 0 ? '0.9' : '0.35'}" stroke="${colorA}" stroke-width="0.8"/>
-                        <rect class="chart-bar-rect" x="${(pt.x + 2).toFixed(1)}" y="${yB.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHB.toFixed(1)}" rx="3.5" fill="${colorB}" fill-opacity="${pt.valueB > 0 ? '0.88' : '0.35'}" stroke="${colorB}" stroke-width="0.8"/>
+                        <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW - 2).toFixed(1)}" y="${yA.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHA.toFixed(1)}" rx="3.5" fill="${colorA}" fill-opacity="${pt.value > 0 ? '0.9' : '0.35'}" stroke="${colorA}" stroke-width="0.8"/>
+                        <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x + 2).toFixed(1)}" y="${yB.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHB.toFixed(1)}" rx="3.5" fill="${colorB}" fill-opacity="${pt.valueB > 0 ? '0.88' : '0.35'}" stroke="${colorB}" stroke-width="0.8"/>
                     `;
                 }
                 const c = pt.isUp ? '#10b981' : '#ef4444';
@@ -248,15 +257,15 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                 const yTop = baselineY - bH;
                 return `
                     ${pt.value > 0 ? `<line x1="${pt.x.toFixed(1)}" y1="${Math.max(padding.top, yTop - 8).toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${baselineY.toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity="0.75"/>` : ''}
-                    <rect class="chart-bar-rect" x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="3.5" fill="${c}" fill-opacity="${pt.value > 0 ? '0.88' : '0.35'}" stroke="${c}" stroke-width="0.8"/>
-                    ${pt.value > 0 ? `<rect x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="3.5" fill="url(#${pFill})" pointer-events="none"/>` : ''}
+                    <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="3.5" fill="${c}" fill-opacity="${pt.value > 0 ? '0.88' : '0.35'}" stroke="${c}" stroke-width="0.8"/>
+                    ${pt.value > 0 ? `<rect class="${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="3.5" fill="url(#${pFill})" pointer-events="none"/>` : ''}
                 `;
             }).join('');
         } else if (modeName === 'connector') {
             bodyMarkup = `
-                <path d="${stepD}" fill="none" stroke="${colorA}" stroke-width="2.3" stroke-linejoin="round" marker-mid="url(#${arrowId})"/>
-                ${cmpMeta ? `<path d="${stepDB}" fill="none" stroke="${colorB}" stroke-width="2.1" stroke-dasharray="4,3" stroke-linejoin="round"/>` : ''}
-                ${coords.map(pt => `<rect x="${(pt.x - 4).toFixed(1)}" y="${pt.y.toFixed(1)}" width="8" height="${Math.max(2, baselineY - pt.y).toFixed(1)}" rx="2" fill="url(#${hatchId})" stroke="${colorA}" stroke-width="0.8" opacity="0.6"/>`).join('')}
+                <path d="${stepD}" fill="none" stroke="${colorA}" stroke-width="2.3" stroke-linejoin="round" marker-mid="url(#${arrowId})" class="${animate ? 'quantum-spark-line' : ''}"/>
+                ${cmpMeta ? `<path d="${stepDB}" fill="none" stroke="${colorB}" stroke-width="2.1" stroke-dasharray="4,3" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>` : ''}
+                ${coords.map(pt => `<rect class="${animate ? 'dash-bar-rise' : ''}" style="${animate ? `animation-delay:${pt.i * 38}ms;` : ''}" x="${(pt.x - 4).toFixed(1)}" y="${pt.y.toFixed(1)}" width="8" height="${Math.max(2, baselineY - pt.y).toFixed(1)}" rx="2" fill="url(#${hatchId})" stroke="${colorA}" stroke-width="0.8" opacity="0.6"/>`).join('')}
             `;
         }
 
@@ -302,8 +311,8 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                     return `
                         <g class="dash-chart-node" data-label="${escapeHtml(pt.fullLabel)}" data-value="${escapeHtml(cmpMeta ? `${fmt(pt.value)} vs ${fmt(pt.valueB)}` : fmt(pt.value))}" data-meta="${escapeHtml(metaStr)}" style="cursor:pointer;">
                             <line class="dash-hover-crosshair" x1="${pt.x.toFixed(1)}" y1="${padding.top}" x2="${pt.x.toFixed(1)}" y2="${baselineY}" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1.1" opacity="0"/>
-                            ${showDots ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="${c}" stroke-width="2.5" class="dash-point-circle" style="transition:all 0.16s ease;"/>` : ''}
-                            ${showDots && cmpMeta ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.yB.toFixed(1)}" r="4" fill="#ffffff" stroke="${cmpMeta.colorB || '#10b981'}" stroke-width="2.3"/>` : ''}
+                            ${showDots ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="${c}" stroke-width="2.5" class="dash-point-circle ${animate ? 'dash-node-pop' : ''}" style="${animate ? `animation-delay:${pt.i * 35}ms;` : ''}transition:r 0.16s ease;"/>` : ''}
+                            ${showDots && cmpMeta ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.yB.toFixed(1)}" r="4" fill="#ffffff" stroke="${cmpMeta.colorB || '#10b981'}" stroke-width="2.3" class="${animate ? 'dash-node-pop' : ''}" style="${animate ? `animation-delay:${pt.i * 35}ms;` : ''}"/>` : ''}
                             ${pt.i > 0 && !cmpMeta ? `<text class="dash-delta-lbl" x="${pt.x.toFixed(1)}" y="${Math.max(12, pt.y - 10).toFixed(1)}" font-size="9" font-weight="800" fill="${pt.isUp ? '#059669' : '#dc2626'}" text-anchor="middle" style="display:${showDeltaInit ? 'block' : 'none'};">${deltaTxt}</text>` : ''}
                             <rect x="${(pt.x - colHitW / 2).toFixed(1)}" y="${padding.top}" width="${colHitW.toFixed(1)}" height="${(plotHeight + 16).toFixed(1)}" fill="transparent"/>
                         </g>
@@ -337,7 +346,7 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
         return `
             <div class="chart-geo-stage">
                 <div class="chart-geo-blocks">
-                    ${geoPts.map(p => {
+                    ${geoPts.map((p, idx) => {
                         const share = totalSum > 0 ? ((p.value / totalSum) * 100) : 0;
                         return `
                             <div class="chart-geo-tile dash-chart-node" data-label="${escapeHtml(p.fullLabel)}" data-value="${escapeHtml(fmt(p.value))}" data-meta="${share.toFixed(1)}% share${p.meta ? ' • ' + escapeHtml(p.meta) : ''}" style="flex:${Math.max(18, Math.round(share))} 1 120px;">
@@ -347,7 +356,7 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                                 </div>
                                 <div style="font-size:0.86rem; font-weight:800; color:#09090b; margin-bottom:5px;">${escapeHtml(fmt(p.value))}</div>
                                 <div style="width:100%; height:4px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
-                                    <div style="width:${Math.max(8, Math.round((p.value / maxValue) * 100))}%; height:100%; background:${strokeColor};"></div>
+                                    <div class="${animate ? 'dash-geo-bar-fill' : ''}" style="width:${Math.max(8, Math.round((p.value / maxValue) * 100))}%; height:100%; background:${strokeColor}; ${animate ? `animation-delay:${idx * 40}ms;` : ''}"></div>
                                 </div>
                             </div>
                         `;
@@ -363,7 +372,7 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                         </defs>
                         ${[0.33, 0.66, 1].map(f => `<circle cx="${cx}" cy="${cy}" r="${(rMax * f).toFixed(1)}" fill="none" stroke="#cbd5e1" stroke-dasharray="2,2"/>`).join('')}
                         ${polyPts.map(pt => `<line x1="${cx}" y1="${cy}" x2="${pt.ax.toFixed(1)}" y2="${pt.ay.toFixed(1)}" stroke="#e2e8f0"/>`).join('')}
-                        <polygon points="${polyPts.map(pt => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}" fill="url(#dgh_${uid})" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon class="${animate ? 'dash-radar-poly' : ''}" points="${polyPts.map(pt => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')}" fill="url(#dgh_${uid})" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round"/>
                         ${polyPts.map(pt => `
                             <polygon points="${pt.x.toFixed(1)},${(pt.y - 4).toFixed(1)} ${(pt.x + 4).toFixed(1)},${pt.y.toFixed(1)} ${pt.x.toFixed(1)},${(pt.y + 4).toFixed(1)} ${(pt.x - 4).toFixed(1)},${pt.y.toFixed(1)}" fill="#ffffff" stroke="${strokeColor}" stroke-width="2"/>
                             <text x="${pt.lx.toFixed(1)}" y="${pt.ly.toFixed(1)}" font-size="8.5" font-weight="700" fill="#475569" text-anchor="middle">${escapeHtml(pt.p.label.slice(0, 6))}</text>
@@ -442,7 +451,34 @@ const bindDashMultiChart = (root, onModeChange) => {
                 const mode = btn.getAttribute('data-mode');
                 wrap.querySelectorAll('.dash-chart-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
                 wrap.querySelectorAll('.dash-chart-layer').forEach(l => {
-                    l.style.display = l.getAttribute('data-mode') === mode ? 'block' : 'none';
+                    const isTarget = l.getAttribute('data-mode') === mode;
+                    l.style.display = isTarget ? 'block' : 'none';
+                    if (isTarget) {
+                        const animMap = {
+                            progressive: [
+                                ['.dash-area-fill-up', 'dash-area-fill-up'],
+                                ['.quantum-spark-line', 'quantum-spark-line'],
+                                ['.dash-point-circle', 'dash-node-pop']
+                            ],
+                            bar: [['.chart-bar-rect', 'dash-bar-rise']],
+                            connector: [
+                                ['.quantum-spark-line', 'quantum-spark-line'],
+                                ['rect', 'dash-bar-rise'],
+                                ['.dash-point-circle', 'dash-node-pop']
+                            ],
+                            geometry: [
+                                ['.chart-geo-tile > div:last-child > div', 'dash-geo-bar-fill'],
+                                ['polygon:first-of-type', 'dash-radar-poly']
+                            ]
+                        };
+                        (animMap[mode] || []).forEach(([sel, cls]) => {
+                            l.querySelectorAll(sel).forEach(el => {
+                                el.classList.remove(cls);
+                                void el.offsetWidth;
+                                el.classList.add(cls);
+                            });
+                        });
+                    }
                 });
                 if (typeof onModeChange === 'function') onModeChange(mode);
             });
@@ -625,6 +661,8 @@ export const renderDashboard = async (container, workspaceId) => {
         try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
     };
 
+    let shouldAnimate = true;
+    let shouldAnimateChart = true;
     let isCustomDateOpen = false;
     let isCustomizeOpen = false;
     let isMetricDrawerOpen = false;
@@ -1249,15 +1287,15 @@ export const renderDashboard = async (container, workspaceId) => {
         `;
 
         container.innerHTML = `
-            <div class="quantum-dash-container anim-fade-up" id="quantum-dash-root">
+            <div class="quantum-dash-container ${shouldAnimate ? 'anim-fade-up' : ''}" id="quantum-dash-root">
                 <!-- 1. EXECUTIVE COMMAND HEADER -->
                 <div class="quantum-header-bar" style="padding-bottom:0.85rem; border-bottom:1px solid #e2e8f0;">
                     <div class="quantum-brand-meta">
                         <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
                             <h1 class="quantum-brand-title" style="margin:0;">Executive Overview</h1>
-                            <button type="button" id="dash-geo-mode-btn" style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;" title="Configure Sale Geography in Settings">
-                                <span>${escapeHtml(wsGeoCtx.flag)}</span>
-                                <span>${geoIsMulti ? 'Multi Country' : `Single Country · ${escapeHtml(nativeCountry)}`}</span>
+                            <button type="button" id="dash-geo-mode-btn" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;" title="Configure Sale Geography in Settings">
+                                ${geoIsMulti ? '<span>&#127760;</span>' : renderCountryFlag(nativeCountry, 16)}
+                                <span>${geoIsMulti ?'Global' : `Country · ${escapeHtml(nativeCountry)}`}</span>
                             </button>
                         </div>
                         <p class="quantum-brand-subtitle" style="margin:2px 0 0 0;">
@@ -1433,13 +1471,13 @@ export const renderDashboard = async (container, workspaceId) => {
 
                     <!-- Interactive Geography Option Filter Row -->
                     <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; border-top:1px dashed #e2e8f0; padding-top:0.6rem;">
-                        <span style="font-size:0.7rem; font-weight:800; color:#0284c7; text-transform:uppercase;">Geography:</span>
+                        <span style="font-size:0.7rem; font-weight:800; color:#000000; text-transform:uppercase;">Geography:</span>
                         ${geoIsMulti ? `
                             <select id="dash-geo-country-sel" style="padding:4px 9px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700;">
                                 <option value="ALL">All Countries (${availCountries.length})</option>
                                 ${availCountries.map(c => `<option value="${escapeHtml(c)}" ${prefs.geoCountry.toLowerCase() === c.toLowerCase() ? 'selected' : ''}>${escapeHtml(findCountryMeta(c).flag)} ${escapeHtml(c)}</option>`).join('')}
                             </select>
-                        ` : `<span style="padding:4px 9px; border-radius:8px; border:1.5px solid #475569; background:#ffffff; color:#09090b; font-size:0.75rem; font-weight:700;">${escapeHtml(wsGeoCtx.flag)} ${escapeHtml(nativeCountry)}</span>`}
+                        ` : `<span style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:8px; border:1.5px solid #475569; background:#ffffff; color:#09090b; font-size:0.75rem; font-weight:700;"><span>${escapeHtml(nativeCountry)}</span></span>`}
 
                         <select id="dash-geo-region-sel" style="width:auto; min-width:150px; max-width:210px; padding:4px 9px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700;">
                             <option value="ALL">All Regions (${availRegions.length})</option>
@@ -1585,6 +1623,7 @@ export const renderDashboard = async (container, workspaceId) => {
                                 isCount: chartIsCount,
                                 isPercent: chartIsPercent,
                                 compareMeta: chartCompareMeta,
+                                animate: shouldAnimate || shouldAnimateChart,
                                 height: 240
                             })}
                         </div>
@@ -1594,7 +1633,7 @@ export const renderDashboard = async (container, workspaceId) => {
                 <!-- 5. GEOGRAPHICAL OPTION-BASED ANALYTICS -->
                 ${prefs.visibleSections.geography ? `
                     <div class="quantum-card">
-                        ${secHeader('geography', 'Geographical Analytics & Customer Origin', `${geoIsMulti ? 'Multi Country Mode' : `Single Country (${escapeHtml(nativeCountry)})`} — click any row below to filter dashboard`, `
+                        ${secHeader('geography', 'Geographical Analytics & Customer Origin', `${geoIsMulti ? 'Global Mode' : `Single Country (${escapeHtml(nativeCountry)})`} — click any row below to filter dashboard`, `
                             <a href="#/analytics/GEO_BREAKDOWN" style="font-size:0.75rem; font-weight:700; color:#09090b; text-decoration:none;">Full Geo Report &gt;</a>
                         `)}
                         <div style="display:${prefs.foldedSections.geography ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:1rem;">
@@ -1952,6 +1991,7 @@ export const renderDashboard = async (container, workspaceId) => {
             btn.addEventListener('click', () => {
                 prefs.chartMetric = btn.getAttribute('data-metric');
                 isMetricDrawerOpen = false;
+                shouldAnimateChart = true;
                 savePrefs();
                 computeAndRender();
             });
@@ -1963,6 +2003,7 @@ export const renderDashboard = async (container, workspaceId) => {
                 prefs.compareMetricB = btn.getAttribute('data-b');
                 prefs.chartMetric = 'COMPARE';
                 isMetricDrawerOpen = false;
+                shouldAnimateChart = true;
                 savePrefs();
                 computeAndRender();
             });
@@ -1973,6 +2014,7 @@ export const renderDashboard = async (container, workspaceId) => {
             prefs.compareMetricB = root.querySelector('#dash-cmp-b')?.value || 'REVENUE';
             prefs.chartMetric = 'COMPARE';
             isMetricDrawerOpen = false;
+            shouldAnimateChart = true;
             savePrefs();
             computeAndRender();
         });
@@ -2030,6 +2072,7 @@ export const renderDashboard = async (container, workspaceId) => {
 
         root.querySelector('#q-refresh-btn')?.addEventListener('click', async (e) => {
             const btn = e.currentTarget;
+            shouldAnimate = true;
             btn.style.animation = 'quantumSpin 0.7s linear infinite';
             await fetchLiveData(false);
             btn.style.animation = 'none';
@@ -2091,6 +2134,8 @@ export const renderDashboard = async (container, workspaceId) => {
             }
         };
         document.addEventListener('click', container._dashOutsideHandler);
+        shouldAnimate = false;
+        shouldAnimateChart = false;
     };
 
     const fetchLiveData = async (showShimmer = false) => {

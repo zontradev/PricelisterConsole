@@ -5897,7 +5897,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
             const modeBadge = `
                 <button type="button" id="btn-geo-settings-jump" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; cursor:pointer;" title="Change Sale Geography in Workspace Settings">
                     <span>${escapeHtml(geoCtx.flag)}</span>
-                    <span>${isMulti ? 'Multi Country Mode' : `Single Country (${escapeHtml(geoCtx.country)})`}</span>
+                    <span>${isMulti ? 'Multi Country Mode' : `Country (${escapeHtml(geoCtx.country)})`}</span>
                     <span style="color:#09090b;">&bull; Settings &gt;</span>
                 </button>
             `;

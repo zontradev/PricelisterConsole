@@ -344,33 +344,28 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             <div class="advanced-settings-wrapper" style="width: 100%; margin: 0; padding: 0.25rem 0 3.5rem;">
                 
                 <!-- TOP HEADER HERO -->
-                <div style="background: #ffffff; border: 1.5px solid var(--border-color); border-radius: 16px; padding: 1rem 1.35rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 20px -3px rgba(0,0,0,0.03);">
+                <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 1rem 1.35rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 2px 10px rgba(15,23,42,0.03);">
                     <div style="display: flex; align-items: center; gap: 0.9rem;">
-                        <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(180deg, #27272a 0%, #18181b 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); flex-shrink: 0;">
+                        <div style="width: 44px; height: 44px; border-radius: 12px; background: #ffffff; color: #09090b; border: 1.5px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); flex-shrink: 0;">
                             ${escapeHtml((wsDisplayName.charAt(0) || 'W').toUpperCase())}
                         </div>
                         <div>
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em;">Workspace Settings &amp; Brand</h2>
-                                <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 6px; background: #FAFAFA; color: #18181B; border: 1px solid #E4E4E7;">
+                                <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #09090b; letter-spacing: -0.02em;">Workspace Settings &amp; Brand</h2>
+                                <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 6px; background: #f8fafc; color: #09090b; border: 1px solid #cbd5e1;">
                                     ${isAdmin ? 'Creator Admin' : 'Co-Admin'}
                                 </span>
                             </div>
-                            <p style="margin: 0.15rem 0 0 0; color: var(--text-muted); font-size: 0.82rem;">
+                            <p style="margin: 0.15rem 0 0 0; color: #64748b; font-size: 0.82rem;">
                                 Configure workspace logo (1:1), high-res cover banner (16:9 / 1920×1080), brand credentials, regional currency, automated stock vending, and receipts.
                             </p>
                         </div>
                     </div>
 
                     <div style="display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap;">
-                        <button type="button" class="btn btn-secondary" onclick="window.location.hash='#/workspace'" style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 600; padding: 0.5rem 0.85rem; border-radius: 8px;">
+                        <button type="button" class="btn btn-secondary" onclick="window.location.hash='#/workspace'" style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; padding: 0.5rem 0.9rem; border-radius: 8px; background: #ffffff; color: #09090b; border: 1px solid #cbd5e1;">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                             <span>Workspace Hub</span>
-                        </button>
-                        <button type="button" id="btn-header-save-settings" class="btn btn-save-clean" style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; font-weight: 700; padding: 0.5rem 1.15rem; border-radius: 8px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer; transition: all 0.2s ease;">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                            <span class="btn-save-label">Save Settings</span>
-                            <span id="header-unsaved-dot" style="display: none; width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; border: 1px solid #d97706;"></span>
                         </button>
                     </div>
                 </div>
@@ -461,52 +456,52 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 </div>
 
                 <!-- ======================================================== -->
-                <!-- SETTINGS SECTIONS: TOP STICKY NAVIGATION BAR              -->
+                <!-- SETTINGS SECTIONS: LOCKED STICKY NAVIGATION BAR           -->
                 <!-- ======================================================== -->
-                <div class="settings-top-sections-bar" style="position: sticky; top: 0.5rem; z-index: 35; background: #ffffff; border: 1.5px solid var(--border-color); border-radius: 14px; padding: 0.65rem 1rem; margin-bottom: 0.75rem; box-shadow: 0 4px 20px -3px rgba(0,0,0,0.04); backdrop-filter: blur(12px);">
+                <div class="settings-top-sections-bar" style="position: sticky; top: 0; z-index: 45; background: rgba(255, 255, 255, 0.97); border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 0.7rem 1rem; margin-bottom: 0.9rem; box-shadow: 0 6px 20px -4px rgba(15,23,42,0.06); backdrop-filter: blur(12px);">
                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 0.55rem;">
                         <div style="display: flex; align-items: center; gap: 0.55rem;">
-                            <div style="width: 28px; height: 28px; border-radius: 7px; background: #18181b; color: #ffffff; display: flex; align-items: center; justify-content: center;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                            <div style="width: 28px; height: 28px; border-radius: 7px; background: #f8fafc; color: #09090b; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
                             </div>
-                            <span style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-primary);">Settings Sections</span>
-                            <span id="rail-unsaved-pill" style="display: none; font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.55rem; border-radius: 999px; background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); margin-left: 0.35rem;">Unsaved Changes</span>
+                            <span style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #09090b;">Settings Sections</span>
+                            <span id="rail-unsaved-pill" style="display: none; font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.55rem; border-radius: 999px; background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35); margin-left: 0.35rem;">Unsaved Changes</span>
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 0.55rem; margin-left: auto;">
-                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; color: var(--text-muted); background: #f4f4f5; padding: 0.22rem 0.55rem; border-radius: 6px; border: 1px solid #e4e4e7;">
-                                <span style="width: 6px; height: 6px; border-radius: 50%; background: ${isMock ? '#10B981' : '#18181b'};"></span>
+                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; font-weight: 600; color: #475569; background: #f8fafc; padding: 0.25rem 0.6rem; border-radius: 6px; border: 1px solid #e2e8f0;">
+                                <span style="width: 6px; height: 6px; border-radius: 50%; background: ${isMock ? '#10B981' : '#0284c7'};"></span>
                                 <span>${isMock ? 'Demo Sandbox · Local' : 'Cloud Firestore · Live'}</span>
                             </span>
-                            <button type="button" id="btn-top-save-settings" class="btn btn-save-clean" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; padding: 0.45rem 1rem; border-radius: 8px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer; transition: all 0.2s ease;">
+                            <button type="button" id="btn-top-save-settings" class="btn btn-save-clean" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; padding: 0.45rem 1.05rem; border-radius: 8px; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; cursor: not-allowed; transition: all 0.18s ease;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                                 <span class="btn-save-label">Save Settings</span>
                             </button>
                         </div>
                     </div>
 
-                    <nav id="settings-top-nav" style="display: flex; gap: 0.45rem; overflow-x: auto; padding-top: 0.65rem; border-top: 1px solid var(--border-color); scrollbar-width: thin;">
-                        <button type="button" class="settings-tab-btn settings-top-btn active" data-tab="tab-general">
+                    <nav id="settings-top-nav" style="display: flex; gap: 0.45rem; overflow-x: auto; padding-top: 0.65rem; border-top: 1px solid #e2e8f0; scrollbar-width: thin;">
+                        <button type="button" class="settings-tab-btn settings-top-btn active" data-tab="tab-general" style="background:#ffffff; color:#09090b; border:1.5px solid #475569; box-shadow:0 1px 3px rgba(15,23,42,0.07);">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
                             <span>General, Brand &amp; Media</span>
                         </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-currency">
+                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-currency" style="background:transparent; color:#475569; border:1.5px solid transparent;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="6" x2="12" y2="18"></line><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
                             <span>Country &amp; Currency</span>
                         </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-receipts">
+                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-receipts" style="background:transparent; color:#475569; border:1.5px solid transparent;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                             <span>Receipts &amp; Invoicing</span>
                         </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-vending">
+                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-vending" style="background:transparent; color:#475569; border:1.5px solid transparent;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
                             <span>Automation &amp; Stock</span>
                         </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-data">
+                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-data" style="background:transparent; color:#475569; border:1.5px solid transparent;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                             <span>Data &amp; Excel Tools</span>
                         </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-security">
+                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-security" style="background:transparent; color:#475569; border:1.5px solid transparent;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                             <span>Security &amp; Danger Zone</span>
                         </button>
@@ -618,7 +613,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
                                         <!-- Controls: Internet Presets Picker vs Upload -->
                                         <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.65rem;">
-                                            <button type="button" id="btn-pick-internet-banner" class="btn btn-sm btn-primary" style="font-size: 0.8rem; font-weight: 700; padding: 0.45rem 0.95rem; display: flex; align-items: center; gap: 0.4rem; background: linear-gradient(180deg, #27272a 0%, #18181b 100%);">
+                                            <button type="button" id="btn-pick-internet-banner" class="btn btn-sm" style="font-size: 0.8rem; font-weight: 700; padding: 0.45rem 0.95rem; display: flex; align-items: center; gap: 0.4rem; background: #ffffff; color: #09090b; border: 1.5px solid #cbd5e1; border-radius: 8px; cursor: pointer;">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                                                 <span>Choose from Internet Presets</span>
                                             </button>
@@ -1149,9 +1144,10 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                     const isActive = b.getAttribute('data-tab') === targetTab;
                     b.classList.toggle('active', isActive);
                     if (b.classList.contains('settings-top-btn')) {
-                        b.style.background = isActive ? '#18181b' : 'transparent';
-                        b.style.color = isActive ? '#ffffff' : 'var(--text-secondary)';
-                        b.style.borderColor = isActive ? '#18181b' : 'transparent';
+                        b.style.background = isActive ? '#ffffff' : 'transparent';
+                        b.style.color = isActive ? '#09090b' : '#475569';
+                        b.style.borderColor = isActive ? '#475569' : 'transparent';
+                        b.style.boxShadow = isActive ? '0 1px 3px rgba(15,23,42,0.07)' : 'none';
                     } else {
                         b.style.border = isActive ? '1px solid var(--border-color)' : '1px solid transparent';
                         b.style.background = isActive ? '#ffffff' : 'transparent';
@@ -1288,12 +1284,10 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const supportPhoneInput = container.querySelector('#set-support-phone');
         const addressInput = container.querySelector('#set-address');
 
-        const btnHeaderSave = container.querySelector('#btn-header-save-settings');
         const btnTopSave = container.querySelector('#btn-top-save-settings');
-        const headerUnsavedDot = container.querySelector('#header-unsaved-dot');
         const railUnsavedPill = container.querySelector('#rail-unsaved-pill');
 
-        const getAllSaveButtons = () => [btnHeaderSave, btnTopSave].filter(Boolean);
+        const getAllSaveButtons = () => [btnTopSave].filter(Boolean);
         const getAllDiscardButtons = () => [];
 
         // 2. Snapshot & Dirty Checking for All Save Buttons
@@ -1365,22 +1359,22 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                     btn.disabled = false;
                     btn.classList.add('btn-save-dirty');
                     btn.classList.remove('btn-save-clean', 'btn-disabled');
-                    btn.style.setProperty('background', '#18181b', 'important');
-                    btn.style.setProperty('color', '#ffffff', 'important');
-                    btn.style.setProperty('border', '1.5px solid #18181b', 'important');
+                    btn.style.setProperty('background', '#ffffff', 'important');
+                    btn.style.setProperty('color', '#09090b', 'important');
+                    btn.style.setProperty('border', '1.5px solid #475569', 'important');
                     btn.style.setProperty('opacity', '1', 'important');
                     btn.style.setProperty('cursor', 'pointer', 'important');
                     btn.style.setProperty('pointer-events', 'auto', 'important');
-                    btn.style.setProperty('box-shadow', '0 4px 14px rgba(0, 0, 0, 0.25)', 'important');
+                    btn.style.setProperty('box-shadow', '0 2px 8px rgba(15, 23, 42, 0.08)', 'important');
                 } else {
                     btn.setAttribute('disabled', 'true');
                     btn.disabled = true;
                     btn.classList.remove('btn-save-dirty');
                     btn.classList.add('btn-save-clean');
-                    btn.style.setProperty('background', '#f4f4f5', 'important');
-                    btn.style.setProperty('color', '#a1a1aa', 'important');
-                    btn.style.setProperty('border', '1px solid #e4e4e7', 'important');
-                    btn.style.setProperty('opacity', '0.5', 'important');
+                    btn.style.setProperty('background', '#f8fafc', 'important');
+                    btn.style.setProperty('color', '#94a3b8', 'important');
+                    btn.style.setProperty('border', '1px solid #e2e8f0', 'important');
+                    btn.style.setProperty('opacity', '0.7', 'important');
                     btn.style.setProperty('cursor', 'not-allowed', 'important');
                     btn.style.setProperty('pointer-events', 'none', 'important');
                     btn.style.setProperty('box-shadow', 'none', 'important');
@@ -1394,9 +1388,6 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 btn.disabled = !isDirty;
             });
 
-            if (headerUnsavedDot) {
-                headerUnsavedDot.style.display = isDirty ? 'inline-block' : 'none';
-            }
             if (railUnsavedPill) {
                 railUnsavedPill.style.display = isDirty ? 'inline-block' : 'none';
             }

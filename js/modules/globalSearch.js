@@ -4,7 +4,7 @@
  * action execution, text-based query inspection, and deep entity searching.
  *
  * Capabilities:
- * - High-Level Mode Switcher: Global Search vs. Query Search ⚡ ("Text-based finding")
+ * - High-Level Mode Switcher: Global Search vs. Query Search  ("Text-based finding")
  * - Query Search Scopes: Global ENV (Default) | Button | Headline | Options | Product | Contacts | Invoice
  * - Person-wise Pinning: LocalStorage saved per user/workspace; hover/long-press pin action; Pinned Quick Access at top
  * - Complete Action Catalog: Daily/Weekly/Monthly/Yearly reports, Top Business/Client/Products/Invoices/Profits,
@@ -1310,7 +1310,7 @@ const performQuerySearch = (query, scope = 'ENV') => {
                         if (typeof btn.focus === 'function') btn.focus();
                         if (btn.tagName.toLowerCase() === 'button' || btn.getAttribute('role') === 'button') {
                             setTimeout(() => {
-                                try { btn.click(); } catch(e){}
+                                try { btn.click(); } catch (e) { }
                             }, 350);
                         }
                     }
@@ -1843,7 +1843,7 @@ const createGlobalSearchModalDOM = () => {
         <div class="palette-card" role="dialog" aria-modal="true" aria-label="Global Search and Quick Commands">
             <!-- Palette Header -->
             <div class="palette-header">
-                <!-- Mode Switcher: Global Search vs Query Search ⚡ -->
+                <!-- Mode Switcher: Global Search vs Query Search -->
                 <div class="palette-mode-switch-row">
                     <div class="palette-mode-switch">
                         <button type="button" class="palette-mode-btn active" data-mode="GLOBAL" title="Global search across tools, reports, pages, and datasets">
@@ -1852,7 +1852,7 @@ const createGlobalSearchModalDOM = () => {
                         </button>
                         <button type="button" class="palette-mode-btn" data-mode="QUERY" title="Query search text matches across buttons, headlines, options, and live DOM">
                             ${ICONS.zap}
-                            <span>Query Search ⚡</span>
+                            <span>Query Search</span>
                         </button>
                     </div>
                     <div class="palette-header-right-meta">

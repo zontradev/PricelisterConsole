@@ -149,7 +149,7 @@ export const getAutomationService = (workspaceId) => {
     const saveLowStockAlertState = (state) => {
         try {
             localStorage.setItem(lowStockAlertStateKey, JSON.stringify(state));
-        } catch (e) {}
+        } catch (e) { }
     };
 
     return {
@@ -173,7 +173,7 @@ export const getAutomationService = (workspaceId) => {
                 const filtered = (all || []).filter(n => includeArchived ? true : !n.archived);
                 callback(filtered.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)));
             }).catch(() => callback([]));
-            return () => {};
+            return () => { };
         },
 
         getUnreadCount: async () => {
@@ -327,7 +327,7 @@ export const getAutomationService = (workspaceId) => {
 
                 // Fire notification
                 const severity = currentQty === 0 ? 'critical' : 'warning';
-                const title = currentQty === 0 
+                const title = currentQty === 0
                     ? `Out of Stock: ${product.name}`
                     : `Low Stock Alert: ${product.name} (${currentQty} remaining)`;
                 const message = `Stock level for "${product.name}" (SKU: ${product.upcCode || product.uniqueId || 'N/A'}) has reached ${currentQty} units, which is at or below the safety threshold of ${threshold} units.`;
@@ -774,7 +774,7 @@ export const getAutomationService = (workspaceId) => {
                 if (stored) {
                     return { ...DEFAULT_PREFERENCES, ...JSON.parse(stored) };
                 }
-            } catch (e) {}
+            } catch (e) { }
             return { ...DEFAULT_PREFERENCES };
         },
 
@@ -786,7 +786,7 @@ export const getAutomationService = (workspaceId) => {
             const merged = { ...DEFAULT_PREFERENCES, ...newPreferences };
             try {
                 localStorage.setItem(prefKey, JSON.stringify(merged));
-            } catch (e) {}
+            } catch (e) { }
             return merged;
         },
 

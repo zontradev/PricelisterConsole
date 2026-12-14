@@ -601,7 +601,7 @@ const renderCustomerCatalogUI = () => {
 
     const brandLogoSrc = (storeSettings.brandingMode === 'CUSTOM' && storeSettings.storeLogo)
         ? storeSettings.storeLogo
-        : ((storeSettings.brandingMode === 'WORKSPACE' && storeSettings.workspaceLogo) ? storeSettings.workspaceLogo : 'pricelister_org.png');
+        : ((storeSettings.brandingMode === 'WORKSPACE' && storeSettings.workspaceLogo) ? storeSettings.workspaceLogo : '/Pricelister.png');
 
     // Determine Deployed Countries for Target Range Banner
     let storeCountries = [];
@@ -640,7 +640,7 @@ const renderCustomerCatalogUI = () => {
             <div class="cp-header-inner">
                 <a href="javascript:void(0)" class="cp-brand" id="cp-brand-link">
                     <div style="width:40px; height:40px; border-radius:10px; overflow:hidden; background:var(--surface-100); display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid var(--border-color); box-shadow:0 2px 6px rgba(0,0,0,0.06);">
-                        <img src="${escapeHtml(brandLogoSrc)}" alt="Logo" class="cp-logo" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='pricelister_org.png';">
+                        <img src="${escapeHtml(brandLogoSrc)}" alt="Logo" class="cp-logo" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='/Pricelister.png';">
                     </div>
                     <div>
                         <div class="cp-store-name">${escapeHtml(storeSettings.storeName)}</div>
@@ -739,7 +739,7 @@ const renderCustomerCatalogUI = () => {
                 <div style="position:relative; border-radius: 18px; overflow: hidden; height: 220px; background: linear-gradient(180deg, rgba(15,23,42,0.3) 0%, rgba(15,23,42,0.85) 100%), url('${escapeHtml(storeSettings.storeBanner)}') center/cover no-repeat; display: flex; align-items: flex-end; padding: 1.75rem; color: #ffffff; box-shadow: 0 10px 30px -5px rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.12);">
                     <div style="display: flex; align-items: center; gap: 1.25rem; z-index: 2;">
                         <div style="width: 64px; height: 64px; border-radius: 14px; background: #ffffff; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); flex-shrink: 0; overflow:hidden; border: 2px solid rgba(255,255,255,0.8);">
-                            <img src="${escapeHtml(brandLogoSrc)}" alt="${escapeHtml(storeSettings.storeName)}" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='pricelister_org.png';">
+                            <img src="${escapeHtml(brandLogoSrc)}" alt="${escapeHtml(storeSettings.storeName)}" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='/Pricelister.png';">
                         </div>
                         <div>
                             <h2 style="font-size: 1.5rem; font-weight: 800; margin: 0; color: #ffffff; letter-spacing: -0.02em; text-shadow: 0 2px 10px rgba(0,0,0,0.4);">${escapeHtml(storeSettings.storeName)}</h2>
@@ -909,7 +909,7 @@ const renderProductCardsGrid = () => {
                 
                 <div class="cp-card-image-wrap" onclick="window.cpOpenQuickView('${p.id}')">
                     ${p.imageUrl ? `
-                        <img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" class="cp-card-img" loading="lazy" onerror="this.src='pricelister_org.png';">
+                        <img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" class="cp-card-img" loading="lazy" onerror="this.src='/Pricelister.png';">
                     ` : `
                         <div class="cp-card-img-placeholder">
                             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline></svg>
@@ -1078,7 +1078,7 @@ const renderCartDrawerList = () => {
 
         return `
             <div class="cp-cart-item">
-                <img src="${p.imageUrl ? escapeHtml(p.imageUrl) : 'pricelister_org.png'}" alt="${escapeHtml(p.name)}" class="cp-cart-item-img" onerror="this.src='pricelister_org.png';">
+                <img src="${p.imageUrl ? escapeHtml(p.imageUrl) : '/Pricelister.png'}" alt="${escapeHtml(p.name)}" class="cp-cart-item-img" onerror="this.src='/Pricelister.png';">
                 
                 <div class="cp-cart-item-info">
                     <div class="cp-cart-item-title">${escapeHtml(p.name)}</div>
@@ -1707,7 +1707,7 @@ const showCustomerContactModal = () => {
 
     const brandLogoSrc = (storeSettings.brandingMode === 'CUSTOM' && storeSettings.storeLogo)
         ? storeSettings.storeLogo
-        : ((storeSettings.brandingMode === 'WORKSPACE' && storeSettings.workspaceLogo) ? storeSettings.workspaceLogo : 'pricelister_org.png');
+        : ((storeSettings.brandingMode === 'WORKSPACE' && storeSettings.workspaceLogo) ? storeSettings.workspaceLogo : '/Pricelister.png');
 
     // Resolve Facebook URL
     let fbLink = '';
@@ -1740,7 +1740,7 @@ const showCustomerContactModal = () => {
                     <button type="button" class="cp-cart-close-btn" id="btn-close-contact-modal" style="position:absolute; right:1rem; top:1rem; color:#94a3b8; font-size:1.4rem;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                     
                     <div style="width:58px; height:58px; border-radius:14px; background:#ffffff; display:flex; align-items:center; justify-content:center; margin:0 auto 0.75rem; padding:4px; box-shadow:0 6px 16px rgba(0,0,0,0.25);">
-                        <img src="${escapeHtml(brandLogoSrc)}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px;" onerror="this.src='pricelister_org.png';">
+                        <img src="${escapeHtml(brandLogoSrc)}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px;" onerror="this.src='/Pricelister.png';">
                     </div>
 
                     <h3 style="margin:0 0 0.25rem 0; font-size:1.3rem; font-weight:800; letter-spacing:-0.01em;">${escapeHtml(storeSettings.storeName)}</h3>
@@ -2132,7 +2132,7 @@ window.cpOpenQuickView = (productId) => {
                 <div class="cp-modal-body">
                     <div class="cp-qv-grid">
                         <div>
-                            <img src="${p.imageUrl ? escapeHtml(p.imageUrl) : 'pricelister_org.png'}" alt="${escapeHtml(p.name)}" class="cp-qv-img" onerror="this.src='pricelister_org.png';">
+                            <img src="${p.imageUrl ? escapeHtml(p.imageUrl) : '/Pricelister.png'}" alt="${escapeHtml(p.name)}" class="cp-qv-img" onerror="this.src='/Pricelister.png';">
                         </div>
                         <div style="display:flex; flex-direction:column; gap:0.6rem;">
                             <div style="display:flex; gap:0.4rem; align-items:center;">

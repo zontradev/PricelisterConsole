@@ -73,7 +73,7 @@ export function initFindWorkspace() {
                 adminName: d.adminName || d.creatorName || 'Administrator',
                 adminEmail: d.adminEmail || d.email || '—',
                 workersCount: d.workersCount || d.memberCount || 1,
-                logoUrl: d.logoUrl || d.logo || 'pricelister_org.png',
+                logoUrl: d.logoUrl || d.logo || '/Pricelister.png',
                 workspaceStatus: d.workspaceStatus || 'Active'
             }
         };
@@ -239,7 +239,7 @@ export function initFindWorkspace() {
                 exists: true,
                 name: wsData.adminName || 'Admin / Creator',
                 email: wsData.adminEmail || '—',
-                photoURL: wsData.logoUrl || 'pricelister_org.png',
+                photoURL: wsData.logoUrl || '/Pricelister.png',
                 role: 'ADMIN',
                 status: 'Creator & Administrator',
                 joinedAt: null
@@ -408,7 +408,7 @@ export function initFindWorkspace() {
                 resWsMembersCount.textContent = `${count} Member${count === 1 ? '' : 's'}`;
             }
             if (resWsLogo) {
-                resWsLogo.src = wsData.logoUrl || wsData.logo || 'pricelister_org.png';
+                resWsLogo.src = wsData.logoUrl || wsData.logo || '/Pricelister.png';
             }
 
             // Show Result

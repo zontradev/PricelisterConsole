@@ -14,6 +14,8 @@ import { renderWorkers } from './modules/workers.js';
 import { renderMembers } from './modules/members.js';
 import { renderProfile } from './modules/profile.js';
 import { renderMailbox } from './modules/mailbox.js';
+import { renderSubscriptionPanel } from './modules/subscriptionPanel.js';
+import { renderPlatformAdmin } from './modules/platformAdmin.js';
 import { renderAnalyticsHub } from './modules/analyticsHub.js';
 import { renderSchemaAnalyzer } from './modules/schemaAnalyzer.js';
 import { renderCustomerPanelSetup } from './modules/customerPanelSetup.js';
@@ -242,7 +244,9 @@ const routes = {
     '/customer-panel': { render: (c, w) => renderCustomerPanelSetup(c, w), title: 'Workspace / Customer Panel Setup' },
     '/orders': { render: (c, w) => renderOrders(c, w), title: 'Workspace / Customer Orders' },
     '/profile': { render: (c, w) => renderProfile(c, w), title: 'Account / My Profile' },
-    '/mailbox': { render: (c, w) => renderMailbox(c, w), title: 'Account / Mailbox' }
+    '/mailbox': { render: (c, w) => renderMailbox(c, w), title: 'Account / Mailbox' },
+    '/subscription': { render: (c, w) => renderSubscriptionPanel(c, w), title: 'Account / Subscription & Quotas' },
+    '/platform-admin': { render: (c, w) => renderPlatformAdmin(c, w), title: 'Platform Admin / Subscription Control' }
 };
 
 

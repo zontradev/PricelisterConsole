@@ -171,20 +171,20 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
         // Dynamic Branding Values
         let displayStoreTitle = settings.storeName || '';
         let displayStoreSubtitle = settings.storeSubtitle || '';
-        let displayLogoSrc = 'pricelister_org.png';
+        let displayLogoSrc = '/Pricelister.png';
 
         if (brandingMode === 'PRICELISTER') {
             displayStoreTitle = 'Price Lister Store';
             displayStoreSubtitle = 'Published by PriceLister.';
-            displayLogoSrc = 'pricelister_org.png';
+            displayLogoSrc = '/Pricelister.png';
         } else if (brandingMode === 'WORKSPACE') {
             displayStoreTitle = wsName;
             displayStoreSubtitle = wsAddress;
-            displayLogoSrc = wsLogo || 'pricelister_org.png';
+            displayLogoSrc = wsLogo || '/Pricelister.png';
         } else { // CUSTOM
             displayStoreTitle = settings.storeName || wsName;
             displayStoreSubtitle = settings.storeSubtitle || wsAddress || 'Online Product Store';
-            displayLogoSrc = storeLogo || wsLogo || 'pricelister_org.png';
+            displayLogoSrc = storeLogo || wsLogo || '/Pricelister.png';
         }
 
         // Sync sidebar status pill
@@ -395,7 +395,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                         <div style="display:flex; gap:1.25rem; align-items:center; flex-wrap:wrap; margin-bottom:1.25rem;">
                             <!-- Square-Rounded Elevated Logo Box -->
                             <div id="cp-logo-elevated-box" style="width:76px; height:76px; border-radius:16px; background:#ffffff; border:1.5px solid var(--border-color); box-shadow:0 6px 16px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; cursor:pointer; position:relative;" title="Click or drop logo image here">
-                                <img id="cp-logo-img-preview" src="${escapeHtml(displayLogoSrc)}" alt="Store Logo" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='pricelister_org.png';">
+                                <img id="cp-logo-img-preview" src="${escapeHtml(displayLogoSrc)}" alt="Store Logo" style="width:100%; height:100%; object-fit:contain;" onerror="this.src='/Pricelister.png';">
                             </div>
 
                             <div style="flex:1; min-width:240px;" id="cp-logo-controls-wrap">
@@ -1399,7 +1399,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                 if (logoLockedNotice) logoLockedNotice.style.display = 'block';
                 if (logoEditableControls) logoEditableControls.style.display = 'none';
                 if (logoWorkspaceNotice) logoWorkspaceNotice.style.display = 'none';
-                if (logoImgPreview) logoImgPreview.src = 'pricelister_org.png';
+                if (logoImgPreview) logoImgPreview.src = '/Pricelister.png';
             } else if (mode === 'CUSTOM') {
                 if (brandingStatusTag) brandingStatusTag.textContent = 'Custom Branding (Fully Editable)';
                 if (storeTitleInput) {
@@ -1429,7 +1429,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
 
                 const customLogoVal = (document.getElementById('cp-store-logo-input')?.value || '').trim();
                 if (logoImgPreview) {
-                    logoImgPreview.src = customLogoVal || wsLogo || 'pricelister_org.png';
+                    logoImgPreview.src = customLogoVal || wsLogo || '/Pricelister.png';
                 }
             } else if (mode === 'WORKSPACE') {
                 if (brandingStatusTag) brandingStatusTag.textContent = 'Workspace Branding (Auto)';
@@ -1453,7 +1453,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                 if (logoLockedNotice) logoLockedNotice.style.display = 'none';
                 if (logoEditableControls) logoEditableControls.style.display = 'none';
                 if (logoWorkspaceNotice) logoWorkspaceNotice.style.display = 'block';
-                if (logoImgPreview) logoImgPreview.src = wsLogo || 'pricelister_org.png';
+                if (logoImgPreview) logoImgPreview.src = wsLogo || '/Pricelister.png';
             }
             checkDirtyState();
         };
@@ -1627,7 +1627,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
             btnUseWsLogo.addEventListener('click', () => {
                 selectedCustomLogoFile = null;
                 if (storeLogoInput) storeLogoInput.value = wsLogo || '';
-                if (logoImgPreview) logoImgPreview.src = wsLogo || 'pricelister_org.png';
+                if (logoImgPreview) logoImgPreview.src = wsLogo || '/Pricelister.png';
                 showAlert.info("Workspace logo loaded into custom branding.");
                 checkDirtyState();
             });
@@ -1638,7 +1638,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                 selectedCustomLogoFile = null;
                 if (storeLogoInput) storeLogoInput.value = '';
                 if (storeLogoFileInput) storeLogoFileInput.value = '';
-                if (logoImgPreview) logoImgPreview.src = 'pricelister_org.png';
+                if (logoImgPreview) logoImgPreview.src = '/Pricelister.png';
                 checkDirtyState();
             });
         }
@@ -1648,7 +1648,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                 const val = storeLogoInput.value.trim();
                 selectedCustomLogoFile = null;
                 if (logoImgPreview) {
-                    logoImgPreview.src = val || wsLogo || 'pricelister_org.png';
+                    logoImgPreview.src = val || wsLogo || '/Pricelister.png';
                 }
                 checkDirtyState();
             });
