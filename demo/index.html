@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PriceLister Demo Sandbox</title>
+    <link rel="icon" type="image/png" href="/Pricelister.png">
+    <link rel="apple-touch-icon" href="/Pricelister.png">
     <script>
-        (function() {
+        (function () {
             try {
                 localStorage.setItem('pricelister_active_ws', 'ws_dev_mock');
                 localStorage.setItem('mock_dev_session', JSON.stringify({
@@ -16,12 +19,15 @@
                     role: 'CREATOR_ADMIN'
                 }));
                 sessionStorage.setItem('pricelister_last_route', '/overview');
-            } catch(e) {}
+            } catch (e) { }
             window.location.replace('/app.html');
         })();
     </script>
 </head>
-<body style="background:#09090b; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; font-family:sans-serif;">
+
+<body
+    style="background:#09090b; color:#fff; display:flex; align-items:center; justify-content:center; height:100vh; font-family:sans-serif;">
     <p>Launching PriceLister Demo Sandbox...</p>
 </body>
+
 </html>

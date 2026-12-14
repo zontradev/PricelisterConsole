@@ -1,21 +1,47 @@
 import { CONFIG } from '../config.js';
 
-/**
- * Supabase Config Placeholder
- */
+let currentFirebaseJwt = null;
+let authedClient = null;
 
-export const supabaseApp = window.supabase ? window.supabase.createClient(
-    "https://chewglmfaggzmlguglpg.supabase.co",
-    "sb_publishable_TRH_eIv-Pv4IUVUJ0-mRLg_uxOc7z5R"
-) : null;
+function buildClient(jwt) {
+    if (!window.supabase) return null;
+    const options = jwt
+        ? {
+            global: {
+                headers: {
+                    Authorization: `Bearer ${jwt}`
+                }
+            },
+            accessToken: async () => currentFirebaseJwt
+        }
+        : {
+            accessToken: async () => currentFirebaseJwt
+        };
 
-export const getSupabaseConfig = () => {
-    return {
-        isInitialized: !!supabaseApp,
-        url: "https://chewglmfaggzmlguglpg.supabase.co"
-    };
+    return window.supabase.createClient(
+        CONFIG.SUPABASE.url,
+        CONFIG.SUPABASE.anonKey,
+        options
+    );
+}
+
+export const supabaseApp = buildClient(null);
+
+export const setSupabaseAuthToken = (jwt) => {
+    currentFirebaseJwt = jwt || null;
+    if (jwt) {
+        authedClient = buildClient(jwt);
+    } else {
+        authedClient = null;
+    }
 };
 
-if (CONFIG.FEATURE_FLAGS.enableSupabaseStorage) {
-    console.log(`[PriceLister] Supabase initialized for Storage in ${CONFIG.ENVIRONMENT} mode`);
-}
+export const getSupabaseClient = () => {
+    return authedClient || supabaseApp;
+};
+
+export const getSupabaseConfig = () => ({
+    isInitialized: !!(authedClient || supabaseApp),
+    url: CONFIG.SUPABASE.url,
+    hasJwt: !!currentFirebaseJwt
+});

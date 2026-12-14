@@ -807,7 +807,6 @@
 }
 
 .pro-grid-card:hover {
-    transform: translateY(-2px);
     box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
     border-color: #94a3b8;
 }
@@ -2635,20 +2634,64 @@ body.dark-mode .schema-drawer-subtab-btn.active {
 
 /* Kinetic Sparkline & Curve Animations */
 .quantum-spark-line {
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 1000;
-    animation: quantumDrawLine 2.4s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    stroke-dasharray: 6000;
+    stroke-dashoffset: 6000;
+    animation: quantumDrawLine 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .quantum-spark-area {
     opacity: 0;
-    animation: quantumDrawArea 2.4s ease forwards;
+    animation: quantumDrawArea 1.05s ease forwards;
+}
+
+.dash-area-fill-up {
+    clip-path: inset(0 100% 0 0);
+    animation: dashAreaWipe 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dashAreaWipe {
+    0%   { clip-path: inset(0 100% 0 0); opacity: 0.25; }
+    100% { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+
+.dash-node-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: dashNodePop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dashNodePop {
+    0%   { transform: scale(0.2); opacity: 0; }
+    70%  { transform: scale(1.18); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.dash-geo-bar-fill {
+    transform-origin: left center;
+    animation: dashGeoBarFill 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dashGeoBarFill {
+    0%   { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+}
+
+.dash-radar-poly {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dashRadarExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dashRadarExpand {
+    0%   { transform: scale(0.15); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
 }
 
 @keyframes quantumDrawLine {
-    0%   { stroke-dashoffset: 1000; opacity: 0.15; }
-    20%  { stroke-dashoffset: 850; opacity: 0.5; }
-    90%  { stroke-dashoffset: 30; opacity: 0.95; }
+    0%   { stroke-dashoffset: 6000; opacity: 0.15; }
+    20%  { stroke-dashoffset: 4800; opacity: 0.5; }
+    90%  { stroke-dashoffset: 180; opacity: 0.95; }
     100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
@@ -6242,7 +6285,6 @@ body.dark-mode .schema-drawer-subtab-btn.active {
 .chart-geo-tile:hover {
     border-color: #94a3b8;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    transform: translateY(-1px);
 }
 .chart-geo-radar {
     flex: 0 0 auto;

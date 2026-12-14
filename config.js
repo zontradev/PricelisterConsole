@@ -17,9 +17,8 @@ export const CONFIG = {
     },
     
     SUPABASE: {
-        // Placeholders for Supabase configuration
-        url: "https://oeqyyrchdpsdmsbmmphb.supabase.co",
-        anonKey: "sb_publishable_31u9s2JkP-L-5XG_K4Xg-A_9b5K-Q"
+        url: "https://chewglmfaggzmlguglpg.supabase.co",
+        anonKey: "sb_publishable_TRH_eIv-Pv4IUVUJ0-mRLg_uxOc7z5R"
     },
     
     FEATURE_FLAGS: {

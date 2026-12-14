@@ -10,16 +10,12 @@ import {
     sendPasswordResetEmail,
     sendEmailVerification,
     updateProfile,
+    onIdTokenChanged,
     onAuthStateChanged as firebaseOnAuthStateChanged, 
     signOut as firebaseSignOut 
 } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
-import {
-    getFirestore,
-    doc,
-    getDoc,
-    setDoc,
-    updateDoc
-} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { setSupabaseAuthToken } from '../supabase/supabase-config.js';
+import { supabaseSyncService } from '../js/services/supabaseSyncService.js';
 
 export async function hashPassword(str) {
     if (!str) return '';
@@ -40,8 +36,22 @@ export async function hashPassword(str) {
 }
 
 const auth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
+
+// Automatically propagate Firebase JWT token refreshes into Supabase client
+onIdTokenChanged(auth, async (firebaseUser) => {
+    if (firebaseUser) {
+        try {
+            const token = await firebaseUser.getIdToken(false);
+            setSupabaseAuthToken(token);
+            await supabaseSyncService.ensureUserProfile(firebaseUser);
+        } catch (e) {
+            console.warn('[Auth->Supabase] Token propagation warning:', e?.message);
+        }
+    } else {
+        setSupabaseAuthToken(null);
+    }
+});
 
 export const authService = {
     /**
@@ -104,7 +114,16 @@ export const authService = {
                 // Save to local device account registry
                 authService.saveAccountToRegistry(appUser);
 
-                // Auto-create / synchronize Firestore /userCollection document
+                // Ensure Firebase JWT is active on Supabase + permanent user profile (14-char base64 worker_id, free tier)
+                try {
+                    const token = await firebaseUser.getIdToken(false);
+                    setSupabaseAuthToken(token);
+                    await supabaseSyncService.ensureUserProfile(firebaseUser);
+                } catch (err) {
+                    console.warn("Supabase user profile sync warning:", err?.message);
+                }
+
+                // Auto-create / synchronize local safety metadata
                 try {
                     await userDataSafetyService.initOrUpdateUser(appUser, appUser.authType, null);
                 } catch (err) {

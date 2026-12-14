@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <script>
-        if ('serviceWorker' in navigator) { 
-            navigator.serviceWorker.getRegistrations().then(list => list.forEach(r => r.update())).catch(()=>{}); 
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(list => list.forEach(r => r.update())).catch(() => { });
         }
-        (function() {
+        (function () {
             try {
                 var savedFont = localStorage.getItem('pricelister_custom_font');
                 if (savedFont) {
@@ -28,22 +29,26 @@
                         }
                         fontCss += 'html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, .auth-hero-title, .auth-tab-btn, .auth-submit-btn, .otp-block-input, .login-digit-box { font-family: "' + fontName + '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; }\n';
                         fontCss += ':root { --font-sans: "' + fontName + '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; --custom-user-font: "' + fontName + '", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; }';
-                        
+
                         var styleEl = document.createElement('style');
                         styleEl.id = 'pricelister-custom-font-style';
                         styleEl.textContent = fontCss;
                         document.head.appendChild(styleEl);
                     }
                 }
-            } catch(e) {}
+            } catch (e) { }
         })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <base href="/">
-    <title>Sign In &bull; PriceLister — Smart Business Workspace</title>
+    <title>Sign In &bull; PriceLister Console</title>
+    <link rel="icon" type="image/png" href="/Pricelister.png">
+    <link rel="apple-touch-icon" href="/Pricelister.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="./css/modern-ui.css">
     <style>
         * {
@@ -53,6 +58,7 @@
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
+
         body {
             background: #f4f4f5;
             min-height: 100vh;
@@ -66,6 +72,7 @@
             padding: 0;
             margin: 0;
         }
+
         /* Dynamic 3D Curved Red & Silver Banner in Background */
         .bg-mesh {
             position: fixed;
@@ -75,6 +82,7 @@
             overflow: hidden;
             background: linear-gradient(135deg, #ffffff 0%, #f6f7f9 50%, #edf0f5 100%);
         }
+
         /* Dynamic 3D Ribbon Banner cutting diagonally behind center/tablet */
         .ribbon-red-3d {
             position: absolute;
@@ -88,6 +96,7 @@
             border-radius: 40px;
             box-shadow: -22px 22px 65px rgba(225, 29, 72, 0.35);
         }
+
         .ribbon-silver-3d {
             position: absolute;
             top: -25%;
@@ -99,6 +108,7 @@
             border-radius: 30px;
             box-shadow: -10px 15px 40px rgba(0, 0, 0, 0.04);
         }
+
         .ribbon-soft-glow {
             position: absolute;
             top: 15%;
@@ -118,7 +128,8 @@
             min-height: 100vh;
             max-width: 1720px;
             display: grid;
-            grid-template-columns: 1fr 1.15fr 1fr; /* 3-GRID DYNAMIC BANNER */
+            grid-template-columns: 1fr 1.15fr 1fr;
+            /* 3-GRID DYNAMIC BANNER */
             gap: 2.5rem;
             align-items: center;
             justify-content: space-between;
@@ -133,6 +144,7 @@
             gap: 1.6rem;
             max-width: 480px;
         }
+
         .auth-hero-brand {
             display: inline-flex;
             align-items: center;
@@ -140,11 +152,14 @@
             text-decoration: none;
             color: #09090b;
         }
+
         .brand-p-symbol {
-            border-radius: 4px; /* 4dp rounded logo edge */
+            border-radius: 4px;
+            /* 4dp rounded logo edge */
             flex-shrink: 0;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
+
         .auth-hero-title {
             font-size: 3.2rem;
             font-weight: 800;
@@ -153,37 +168,45 @@
             color: #0f172a;
             margin-bottom: 0.75rem;
         }
+
         .auth-hero-title span.accent-red {
             color: #e11d48;
         }
+
         .auth-hero-title span.accent-sub {
             color: #64748b;
         }
+
         .auth-hero-desc {
             font-size: 1.05rem;
             line-height: 1.55;
             color: #52525b;
         }
+
         .auth-features-strip {
             display: flex;
             align-items: center;
             gap: 1.25rem;
             margin-top: 0.35rem;
         }
+
         .auth-feat-item {
             display: flex;
             flex-direction: column;
             gap: 0.45rem;
         }
+
         .auth-feat-item svg {
             color: #0f172a;
         }
+
         .auth-feat-item strong {
             font-size: 0.86rem;
             font-weight: 700;
             color: #18181b;
             line-height: 1.25;
         }
+
         .auth-feat-divider {
             width: 1px;
             height: 36px;
@@ -198,6 +221,7 @@
             perspective: 1600px;
             width: 100%;
         }
+
         .auth-3d-tablet-frame {
             background: #ffffff;
             border-radius: 26px;
@@ -211,10 +235,12 @@
             max-width: 520px;
             width: 100%;
         }
+
         .auth-3d-tablet-frame:hover {
             transform: perspective(1600px) rotateY(-8deg) rotateX(2deg) translateZ(24px);
             box-shadow: -24px 40px 95px -12px rgba(0, 0, 0, 0.2), -6px 14px 28px -5px rgba(0, 0, 0, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.08);
         }
+
         .tablet-dock {
             background: #f8fafc;
             border-right: 1px solid #e4e4e7;
@@ -224,6 +250,7 @@
             align-items: center;
             gap: 1.1rem;
         }
+
         .dock-btn {
             width: 38px;
             height: 38px;
@@ -235,11 +262,13 @@
             border: none;
             background: transparent;
         }
+
         .dock-btn.active {
             background: #18181b;
             color: #ffffff;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
         }
+
         .tablet-content {
             padding: 1.35rem 1.5rem;
             display: flex;
@@ -259,16 +288,19 @@
             position: relative;
             transition: all 0.25s ease;
         }
+
         .auth-card-logo-wrap {
             text-align: center;
             margin-bottom: 1rem;
             display: flex;
             justify-content: center;
         }
+
         .auth-card-header {
             text-align: center;
             margin-bottom: 1.25rem;
         }
+
         .auth-card-header h2 {
             font-size: 1.55rem;
             font-weight: 800;
@@ -276,6 +308,7 @@
             letter-spacing: -0.025em;
             margin-bottom: 0.25rem;
         }
+
         .auth-card-header p {
             font-size: 0.85rem;
             color: #64748b;
@@ -290,6 +323,7 @@
             border-radius: 12px;
             margin-bottom: 1.25rem;
         }
+
         .auth-tab-btn {
             flex: 1;
             padding: 0.55rem 0.5rem;
@@ -302,6 +336,7 @@
             cursor: pointer;
             transition: all 0.16s ease;
         }
+
         .auth-tab-btn.active {
             background: #ffffff;
             color: #09090b;
@@ -315,16 +350,19 @@
             gap: 0.3rem;
             margin-bottom: 0.85rem;
         }
+
         .auth-input-group label {
             font-size: 0.78rem;
             font-weight: 700;
             color: #27272a;
         }
+
         .auth-field-box {
             position: relative;
             display: flex;
             align-items: center;
         }
+
         .auth-field-box input {
             width: 100%;
             height: 44px;
@@ -337,10 +375,12 @@
             transition: all 0.15s ease;
             outline: none;
         }
+
         .auth-field-box input:focus {
             border-color: #18181b;
             box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
         }
+
         .auth-field-icon {
             position: absolute;
             left: 0.9rem;
@@ -350,6 +390,7 @@
             align-items: center;
             justify-content: center;
         }
+
         .auth-pwd-toggle {
             position: absolute;
             right: 0.75rem;
@@ -362,6 +403,7 @@
             justify-content: center;
             padding: 4px;
         }
+
         .auth-pwd-toggle:hover {
             color: #27272a;
         }
@@ -374,6 +416,7 @@
             margin-bottom: 1.15rem;
             font-size: 0.8rem;
         }
+
         .auth-remember-box {
             display: flex;
             align-items: center;
@@ -382,12 +425,14 @@
             font-weight: 600;
             cursor: pointer;
         }
+
         .auth-forgot-link {
             color: #e11d48;
             font-weight: 700;
             text-decoration: none;
             cursor: pointer;
         }
+
         .auth-forgot-link:hover {
             text-decoration: underline;
         }
@@ -410,6 +455,7 @@
             transition: all 0.15s ease;
             box-shadow: 0 4px 14px rgba(24, 24, 27, 0.18);
         }
+
         .btn-auth-primary:hover {
             background: #27272a;
             transform: translateY(-1px);
@@ -432,6 +478,7 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
+
         .btn-auth-google:hover {
             background: #f8fafc;
             border-color: #cbd5e1;
@@ -447,7 +494,9 @@
             font-weight: 700;
             text-transform: uppercase;
         }
-        .auth-divider::before, .auth-divider::after {
+
+        .auth-divider::before,
+        .auth-divider::after {
             content: '';
             flex: 1;
             height: 1px;
@@ -460,6 +509,7 @@
             font-size: 0.82rem;
             color: #71717a;
         }
+
         .auth-switch-footer a {
             color: #e11d48;
             font-weight: 700;
@@ -486,21 +536,25 @@
                 transform: scale(0.35) translateY(6px);
                 opacity: 0;
             }
+
             60% {
                 transform: scale(1.2) translateY(-2px);
                 opacity: 1;
             }
+
             100% {
                 transform: scale(1) translateY(0);
                 opacity: 1;
             }
         }
+
         .otp-blocks-row {
             display: flex;
             justify-content: center;
             gap: 0.65rem;
             margin: 0.75rem 0 1.25rem;
         }
+
         .otp-block-input {
             width: 50px;
             height: 56px;
@@ -517,16 +571,19 @@
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
             transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
         }
+
         .otp-block-input:focus {
             border-color: #09090b;
             background: #ffffff;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), 0 0 0 3px rgba(24, 24, 27, 0.08);
             transform: translateY(-2px);
         }
+
         .otp-block-input.filled {
             border-color: #09090b;
             background: #ffffff;
         }
+
         .otp-block-input.pop-animate {
             animation: otpNumberPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
@@ -537,28 +594,35 @@
                 gap: 2rem;
                 grid-template-columns: 0.95fr 1.15fr 0.95fr;
             }
+
             .auth-hero-title {
                 font-size: 2.8rem;
             }
         }
+
         @media (max-width: 1240px) {
             .auth-master-stage {
                 grid-template-columns: 1fr 1fr;
                 padding: 2rem 1.75rem;
             }
+
             .auth-3d-stage {
                 display: none;
             }
         }
+
         @media (max-width: 900px) {
             .auth-master-stage {
                 grid-template-columns: 1fr;
                 gap: 1.75rem;
                 padding: 1.75rem 1.25rem;
             }
-            .auth-hero-showcase, .auth-3d-stage {
+
+            .auth-hero-showcase,
+            .auth-3d-stage {
                 display: none;
             }
+
             .auth-card-panel {
                 margin: 0 auto;
                 max-width: 420px;
@@ -567,6 +631,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <div class="bg-mesh">
@@ -582,7 +647,8 @@
         <!-- COLUMN 1: LEFT HERO BRANDING -->
         <div class="auth-hero-showcase">
             <a href="/index.html" class="auth-hero-brand">
-                <img src="Workspace/pricelister_org.png" alt="PriceLister" width="46" height="46" style="border-radius: 4px; object-fit: contain; flex-shrink: 0; box-shadow: 0 3px 10px rgba(0,0,0,0.06);">
+                <img src="/Pricelister.png" alt="PriceLister" width="46" height="46"
+                    style="border-radius: 4px; object-fit: contain; flex-shrink: 0; box-shadow: 0 3px 10px rgba(0,0,0,0.06);">
                 <span style="font-weight: 800; font-size: 1.45rem; letter-spacing: -0.02em;">PriceLister</span>
             </a>
 
@@ -600,23 +666,34 @@
             <!-- 3 Features Strip with vertical dividers -->
             <div class="auth-features-strip">
                 <div class="auth-feat-item">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path
+                            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                        </path>
+                    </svg>
                     <strong>Manage<br>Products</strong>
                 </div>
                 <div class="auth-feat-divider"></div>
                 <div class="auth-feat-item">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
                     <strong>Track<br>Performance</strong>
                 </div>
                 <div class="auth-feat-divider"></div>
                 <div class="auth-feat-item">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
                     <strong>Grow<br>Business</strong>
                 </div>
             </div>
 
             <!-- Reference Bottom Line Tag -->
-            <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.86rem; font-weight:700; color:#64748b; margin-top:0.75rem;">
+            <div
+                style="display:flex; align-items:center; gap:0.6rem; font-size:0.86rem; font-weight:700; color:#64748b; margin-top:0.75rem;">
                 <div style="width:26px; height:3px; background:#e11d48; border-radius:2px;"></div>
                 <span>Built for eCommerce Success</span>
             </div>
@@ -627,47 +704,96 @@
             <div class="auth-3d-tablet-frame">
                 <!-- Left Tablet Vertical Dock -->
                 <div class="tablet-dock">
-                    <img src="Workspace/pricelister_org.png" alt="PriceLister" width="32" height="32" style="border-radius: 4px; object-fit: contain; margin-bottom: 0.4rem;">
+                    <img src="/Pricelister.png" alt="PriceLister" width="32" height="32"
+                        style="border-radius: 4px; object-fit: contain; margin-bottom: 0.4rem;">
                     <button type="button" class="dock-btn active" title="Home">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                        </svg>
                     </button>
                     <button type="button" class="dock-btn" title="Products">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path
+                                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                            </path>
+                        </svg>
                     </button>
                     <button type="button" class="dock-btn" title="Invoices">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
                     </button>
                     <button type="button" class="dock-btn" title="Analytics">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="18" y1="20" x2="18" y2="10"></line>
+                            <line x1="12" y1="20" x2="12" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
                     </button>
                     <button type="button" class="dock-btn" title="Security">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
                     </button>
                     <button type="button" class="dock-btn" title="Settings">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                            </path>
+                        </svg>
                     </button>
                 </div>
 
                 <!-- Main Tablet Content Area -->
                 <div class="tablet-content">
                     <!-- Search bar -->
-                    <div style="display:flex; align-items:center; gap:0.6rem; background:#f4f4f5; border-radius:10px; padding:0.45rem 0.85rem; font-size:0.8rem; color:#a1a1aa;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <div
+                        style="display:flex; align-items:center; gap:0.6rem; background:#f4f4f5; border-radius:10px; padding:0.45rem 0.85rem; font-size:0.8rem; color:#a1a1aa;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
                         <span>Search products...</span>
                     </div>
 
                     <!-- Total Products Card -->
-                    <div style="background:#fafafa; border:1px solid #e4e4e7; border-radius:16px; padding:1.15rem 1.25rem;">
+                    <div
+                        style="background:#fafafa; border:1px solid #e4e4e7; border-radius:16px; padding:1.15rem 1.25rem;">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                             <div>
-                                <span style="font-size:0.75rem; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.04em;">Total Products</span>
+                                <span
+                                    style="font-size:0.75rem; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:0.04em;">Total
+                                    Products</span>
                                 <div style="display:flex; align-items:baseline; gap:0.6rem; margin-top:0.25rem;">
-                                    <span style="font-size:1.95rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">1,248</span>
-                                    <span class="badge" style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:9999px;">&uarr; 12%</span>
+                                    <span
+                                        style="font-size:1.95rem; font-weight:900; color:#0f172a; letter-spacing:-0.03em;">1,248</span>
+                                    <span class="badge"
+                                        style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:9999px;">&uarr;
+                                        12%</span>
                                 </div>
                             </div>
-                            <div style="width:38px; height:38px; border-radius:10px; background:#ffffff; display:flex; align-items:center; justify-content:center; color:#71717a; border:1px solid #e4e4e7;">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                            <div
+                                style="width:38px; height:38px; border-radius:10px; background:#ffffff; display:flex; align-items:center; justify-content:center; color:#71717a; border:1px solid #e4e4e7;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8">
+                                    <path
+                                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                                    </path>
+                                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                                </svg>
                             </div>
                         </div>
 
@@ -676,12 +802,13 @@
                             <svg viewBox="0 0 320 85" style="width:100%; height:75px; overflow:visible;">
                                 <defs>
                                     <linearGradient id="chart3dGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#18181b" stop-opacity="0.14"/>
-                                        <stop offset="100%" stop-color="#18181b" stop-opacity="0.0"/>
+                                        <stop offset="0%" stop-color="#18181b" stop-opacity="0.14" />
+                                        <stop offset="100%" stop-color="#18181b" stop-opacity="0.0" />
                                     </linearGradient>
                                 </defs>
                                 <path d="M 0 60 Q 80 68 140 48 T 270 20 L 270 85 L 0 85 Z" fill="url(#chart3dGrad)" />
-                                <path d="M 0 60 Q 80 68 140 48 T 270 20" fill="none" stroke="#18181b" stroke-width="2.5" stroke-linecap="round" />
+                                <path d="M 0 60 Q 80 68 140 48 T 270 20" fill="none" stroke="#18181b" stroke-width="2.5"
+                                    stroke-linecap="round" />
                                 <circle cx="270" cy="20" r="4.5" fill="#18181b" stroke="#ffffff" stroke-width="2" />
                             </svg>
                         </div>
@@ -689,26 +816,48 @@
 
                     <!-- Catalog List Items -->
                     <div style="display:flex; flex-direction:column; gap:0.6rem;">
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.65rem 0.85rem; background:#fafafa; border:1px solid #f4f4f5; border-radius:12px;">
+                        <div
+                            style="display:flex; align-items:center; justify-content:space-between; padding:0.65rem 0.85rem; background:#fafafa; border:1px solid #f4f4f5; border-radius:12px;">
                             <div style="display:flex; align-items:center; gap:0.75rem;">
-                                <div style="width:34px; height:34px; border-radius:8px; background:#ffffff; border:1px solid #e4e4e7; display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #0f172a;"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg></div>
+                                <div
+                                    style="width:34px; height:34px; border-radius:8px; background:#ffffff; border:1px solid #e4e4e7; display:flex; align-items:center; justify-content:center;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" style="color: #0f172a;">
+                                        <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+                                        <path
+                                            d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z">
+                                        </path>
+                                    </svg></div>
                                 <div>
-                                    <div style="font-size:0.85rem; font-weight:700; color:#18181b;">Wireless Headphone</div>
+                                    <div style="font-size:0.85rem; font-weight:700; color:#18181b;">Wireless Headphone
+                                    </div>
                                     <div style="font-size:0.72rem; color:#71717a;">Electronics &bull; Audio</div>
                                 </div>
                             </div>
-                            <span style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:9999px;">Active</span>
+                            <span
+                                style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:9999px;">Active</span>
                         </div>
 
-                        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.65rem 0.85rem; background:#fafafa; border:1px solid #f4f4f5; border-radius:12px;">
+                        <div
+                            style="display:flex; align-items:center; justify-content:space-between; padding:0.65rem 0.85rem; background:#fafafa; border:1px solid #f4f4f5; border-radius:12px;">
                             <div style="display:flex; align-items:center; gap:0.75rem;">
-                                <div style="width:34px; height:34px; border-radius:8px; background:#ffffff; border:1px solid #e4e4e7; display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #0f172a;"><circle cx="12" cy="12" r="7"></circle><polyline points="12 9 12 12 13.5 13.5"></polyline><path d="M16.51 17.35l-.85 3.83a2 2 0 0 1-2 1.82H10.34a2 2 0 0 1-2-1.82l-.85-3.83M8.34 2.82l.85 3.83M14.81 6.65l.85-3.83a2 2 0 0 1 2-1.82h3.32"></path></svg></div>
+                                <div
+                                    style="width:34px; height:34px; border-radius:8px; background:#ffffff; border:1px solid #e4e4e7; display:flex; align-items:center; justify-content:center;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" style="color: #0f172a;">
+                                        <circle cx="12" cy="12" r="7"></circle>
+                                        <polyline points="12 9 12 12 13.5 13.5"></polyline>
+                                        <path
+                                            d="M16.51 17.35l-.85 3.83a2 2 0 0 1-2 1.82H10.34a2 2 0 0 1-2-1.82l-.85-3.83M8.34 2.82l.85 3.83M14.81 6.65l.85-3.83a2 2 0 0 1 2-1.82h3.32">
+                                        </path>
+                                    </svg></div>
                                 <div>
                                     <div style="font-size:0.85rem; font-weight:700; color:#18181b;">Smart Watch</div>
                                     <div style="font-size:0.72rem; color:#71717a;">Wearables &bull; Fitness</div>
                                 </div>
                             </div>
-                            <span style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:9999px;">Active</span>
+                            <span
+                                style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:9999px;">Active</span>
                         </div>
                     </div>
                 </div>
@@ -718,7 +867,8 @@
         <!-- COLUMN 3: RIGHT DEDICATED AUTH PANEL -->
         <div class="auth-card-panel">
             <div class="auth-card-logo-wrap">
-                <img src="Workspace/pricelister_org.png" alt="PriceLister" width="54" height="54" style="border-radius: 4px; object-fit: contain; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                <img src="/Pricelister.png" alt="PriceLister" width="54" height="54"
+                    style="border-radius: 4px; object-fit: contain; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
             </div>
 
             <div class="auth-card-header">
@@ -738,9 +888,15 @@
                     <label>Email Address</label>
                     <div class="auth-field-box">
                         <span class="auth-field-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                </path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
                         </span>
-                        <input type="email" id="signin-email" placeholder="name@company.com" required autocomplete="email">
+                        <input type="email" id="signin-email" placeholder="name@company.com" required
+                            autocomplete="email">
                     </div>
                 </div>
 
@@ -748,12 +904,28 @@
                     <label>Password</label>
                     <div class="auth-field-box">
                         <span class="auth-field-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
                         </span>
-                        <input type="password" id="signin-password" placeholder="••••••••" required autocomplete="current-password">
-                        <button type="button" class="auth-pwd-toggle" data-target="signin-password" title="Hide/Unhide Password">
-                            <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        <input type="password" id="signin-password" placeholder="••••••••" required
+                            autocomplete="current-password">
+                        <button type="button" class="auth-pwd-toggle" data-target="signin-password"
+                            title="Hide/Unhide Password">
+                            <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                </path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
                         </button>
                     </div>
                 </div>
@@ -777,7 +949,11 @@
                     <label>Full Name</label>
                     <div class="auth-field-box">
                         <span class="auth-field-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
                         </span>
                         <input type="text" id="signup-fullname" placeholder="Alex Morgan" required autocomplete="name">
                     </div>
@@ -787,9 +963,15 @@
                     <label>Email Address</label>
                     <div class="auth-field-box">
                         <span class="auth-field-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                </path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
                         </span>
-                        <input type="email" id="signup-email" placeholder="name@company.com" required autocomplete="email">
+                        <input type="email" id="signup-email" placeholder="name@company.com" required
+                            autocomplete="email">
                     </div>
                 </div>
 
@@ -797,12 +979,28 @@
                     <label>Set Password</label>
                     <div class="auth-field-box">
                         <span class="auth-field-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
                         </span>
-                        <input type="password" id="signup-password" placeholder="At least 6 characters" required autocomplete="new-password">
-                        <button type="button" class="auth-pwd-toggle" data-target="signup-password" title="Hide/Unhide Password">
-                            <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        <input type="password" id="signup-password" placeholder="At least 6 characters" required
+                            autocomplete="new-password">
+                        <button type="button" class="auth-pwd-toggle" data-target="signup-password"
+                            title="Hide/Unhide Password">
+                            <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                </path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
                         </button>
                     </div>
                 </div>
@@ -811,12 +1009,28 @@
                     <label>Confirm Password</label>
                     <div class="auth-field-box">
                         <span class="auth-field-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
                         </span>
-                        <input type="password" id="signup-confirm-password" placeholder="Repeat your password" required autocomplete="new-password">
-                        <button type="button" class="auth-pwd-toggle" data-target="signup-confirm-password" title="Hide/Unhide Password">
-                            <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        <input type="password" id="signup-confirm-password" placeholder="Repeat your password" required
+                            autocomplete="new-password">
+                        <button type="button" class="auth-pwd-toggle" data-target="signup-confirm-password"
+                            title="Hide/Unhide Password">
+                            <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                </path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
                         </button>
                     </div>
                 </div>
@@ -837,7 +1051,13 @@
                         <label>Account Email</label>
                         <div class="auth-field-box">
                             <span class="auth-field-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                    </path>
+                                    <polyline points="22,6 12,13 2,6"></polyline>
+                                </svg>
                             </span>
                             <input type="email" id="forgot-email" placeholder="name@company.com" required>
                         </div>
@@ -847,41 +1067,70 @@
 
                 <!-- Step 2: Confirm OTP to Unlock Reset Password -->
                 <div id="step-verify-otp-first" style="display:none; margin-top: 1rem;">
-                    <div style="background: rgba(225, 29, 72, 0.08); padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1.15rem; font-size: 0.82rem; color: #be123c;">
-                        Verification code dispatched! <span id="otp-demo-hint" style="font-weight: 700; display: block; margin-top: 4px;"></span>
+                    <div
+                        style="background: rgba(225, 29, 72, 0.08); padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1.15rem; font-size: 0.82rem; color: #be123c;">
+                        Verification code dispatched! <span id="otp-demo-hint"
+                            style="font-weight: 700; display: block; margin-top: 4px;"></span>
                     </div>
 
                     <div class="auth-input-group" style="text-align: center;">
-                        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #27272a; margin-bottom: 0.4rem;">Enter 6-Digit OTP Code</label>
+                        <label
+                            style="display: block; font-size: 0.8rem; font-weight: 700; color: #27272a; margin-bottom: 0.4rem;">Enter
+                            6-Digit OTP Code</label>
                         <div class="otp-blocks-row" id="login-otp-blocks">
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-block-input login-digit-box" data-idx="0" autocomplete="off">
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-block-input login-digit-box" data-idx="1" autocomplete="off">
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-block-input login-digit-box" data-idx="2" autocomplete="off">
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-block-input login-digit-box" data-idx="3" autocomplete="off">
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-block-input login-digit-box" data-idx="4" autocomplete="off">
-                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-block-input login-digit-box" data-idx="5" autocomplete="off">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                class="otp-block-input login-digit-box" data-idx="0" autocomplete="off">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                class="otp-block-input login-digit-box" data-idx="1" autocomplete="off">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                class="otp-block-input login-digit-box" data-idx="2" autocomplete="off">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                class="otp-block-input login-digit-box" data-idx="3" autocomplete="off">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                class="otp-block-input login-digit-box" data-idx="4" autocomplete="off">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                class="otp-block-input login-digit-box" data-idx="5" autocomplete="off">
                         </div>
                     </div>
 
-                    <button type="button" class="btn-auth-primary" id="btn-unlock-with-otp" style="margin-top: 0.85rem;">Verify OTP to Unlock &rarr;</button>
+                    <button type="button" class="btn-auth-primary" id="btn-unlock-with-otp"
+                        style="margin-top: 0.85rem;">Verify OTP to Unlock &rarr;</button>
                 </div>
 
                 <!-- Step 3: Set New Password (Unlocked ONLY after valid OTP verification) -->
                 <form id="form-reset-pwd-unlocked" style="display:none; margin-top: 1.25rem;">
-                    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.85rem 1rem; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.82rem; color: #059669; font-weight: 700;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block; vertical-align:-2px; margin-right:4px;"><polyline points="20 6 9 17 4 12"></polyline></svg> OTP Verified! Reset Password Unlocked.
+                    <div
+                        style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.85rem 1rem; border-radius: 10px; margin-bottom: 1.25rem; font-size: 0.82rem; color: #059669; font-weight: 700;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" style="display:inline-block; vertical-align:-2px; margin-right:4px;">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg> OTP Verified! Reset Password Unlocked.
                     </div>
 
                     <div class="auth-input-group">
                         <label>New Password</label>
                         <div class="auth-field-box">
                             <span class="auth-field-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
                             </span>
                             <input type="password" id="reset-new-password" placeholder="New password" required>
                             <button type="button" class="auth-pwd-toggle" data-target="reset-new-password">
-                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                                <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                    </path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
                             </button>
                         </div>
                     </div>
@@ -890,21 +1139,39 @@
                         <label>Confirm New Password</label>
                         <div class="auth-field-box">
                             <span class="auth-field-icon">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
                             </span>
-                            <input type="password" id="reset-confirm-password" placeholder="Confirm new password" required>
+                            <input type="password" id="reset-confirm-password" placeholder="Confirm new password"
+                                required>
                             <button type="button" class="auth-pwd-toggle" data-target="reset-confirm-password">
-                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                                <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg class="eye-closed" style="display:none;" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2">
+                                    <path
+                                        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                                    </path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
                             </button>
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-auth-primary" id="btn-verify-reset" style="margin-top: 1rem;">Confirm & Reset Password</button>
+                    <button type="submit" class="btn-auth-primary" id="btn-verify-reset"
+                        style="margin-top: 1rem;">Confirm & Reset Password</button>
                 </form>
 
                 <div style="text-align: center; margin-top: 1rem;">
-                    <a id="btn-back-to-signin" style="font-size: 0.82rem; font-weight: 700; color: #52525b; cursor: pointer;">&larr; Back to Sign In</a>
+                    <a id="btn-back-to-signin"
+                        style="font-size: 0.82rem; font-weight: 700; color: #52525b; cursor: pointer;">&larr; Back to
+                        Sign In</a>
                 </div>
             </div>
 
@@ -914,10 +1181,14 @@
             <!-- GOOGLE SSO -->
             <button type="button" class="btn-auth-google" id="btn-google-login">
                 <svg width="20" height="20" viewBox="0 0 48 48">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    <path fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                    <path fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                    <path fill="#FBBC05"
+                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                    <path fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
                 </svg>
                 <span>Continue with Google</span>
             </button>
@@ -928,7 +1199,8 @@
                     <strong style="color: #18181b; display: block;">Temporary UI Demo</strong>
                     <span style="color: #71717a; font-size: 0.72rem;">Enter offline sandbox without account</span>
                 </div>
-                <button type="button" id="btn-demo-sandbox" class="btn btn-sm btn-secondary" style="font-weight: 700; border-radius: 8px;">
+                <button type="button" id="btn-demo-sandbox" class="btn btn-sm btn-secondary"
+                    style="font-weight: 700; border-radius: 8px;">
                     Test Enter &rarr;
                 </button>
             </div>
@@ -1045,7 +1317,7 @@
             } else {
                 setAuthMode('signin');
             }
-        } catch(e) {
+        } catch (e) {
             setAuthMode('signin');
         }
 
@@ -1171,7 +1443,7 @@
                     document.documentElement.style.setProperty('--custom-user-font', `'${parsed.name}', 'Outfit', 'Plus Jakarta Sans', sans-serif`);
                 }
             }
-        } catch(e) {}
+        } catch (e) { }
 
         loginOtpBoxes.forEach((box, idx) => {
             box.addEventListener('input', (e) => {
@@ -1296,4 +1568,5 @@
         });
     </script>
 </body>
+
 </html>
