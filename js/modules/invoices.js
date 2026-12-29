@@ -1,5 +1,6 @@
 import { getInvoiceService } from '../services/invoiceService.js';
 import { getProductService } from '../services/productService.js';
+import { serverAnalyticsService, MAX_WINDOW_SIZE } from '../services/serverAnalyticsService.js';
 import { getPeopleService } from '../services/peopleService.js';
 import { getSettingsService } from '../services/settingsService.js';
 import { getCategoryService } from '../services/categoryService.js';
@@ -308,6 +309,9 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                     </table>
                 </div>
             </div>
+
+            <!-- 250-ROW WINDOWED LOADER BAR (Fast initial load, unlimited browsing) -->
+            <div id="inv-window-loader-bar" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px; padding:10px 14px; border:1px solid var(--border-color, #e2e8f0); border-radius:10px; background:var(--bg-card, #ffffff); font-size:12px; color:var(--text-secondary, #64748b);"></div>
 
             <!-- FLOATING INVOICE BATCH ACTION BAR (Multi-selection) -->
             <div id="inv-batch-action-bar" class="prd-batch-action-bar" style="display:none;">
@@ -2234,11 +2238,37 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                     } catch(e) {}
                 }
             },
-            onEdit: (invoiceToEdit) => {
+            onEdit: async (invoiceToEdit) => {
                 detailPanel.style.display = 'none';
-                showEditorView(true, invoiceToEdit);
+                let targetInv = invoiceToEdit;
+                if (targetInv && targetInv._windowSummary) {
+                    try {
+                        const fullInv = await invoiceService.getInvoiceById(targetInv.id || targetInv.uniqueId, isBusinessInvoice);
+                        if (fullInv) {
+                            targetInv = fullInv;
+                            const idx = rawInvoices.findIndex(r => r && (r.id === fullInv.id || r.uniqueId === fullInv.uniqueId));
+                            if (idx >= 0) rawInvoices[idx] = fullInv;
+                        }
+                    } catch (_) {}
+                }
+                showEditorView(true, targetInv);
             }
         });
+
+        // YouTube-style on-demand hydration: lightweight windowed invoice thumbnails exclude `items`
+        // until the user actually opens the invoice detail view.
+        if (inv._windowSummary) {
+            const targetId = inv.id || inv.uniqueId;
+            invoiceService.getInvoiceById(targetId, isBusinessInvoice).then(fullInv => {
+                if (!fullInv) return;
+                const idx = rawInvoices.findIndex(r => r && (r.id === fullInv.id || r.uniqueId === fullInv.uniqueId));
+                if (idx >= 0) rawInvoices[idx] = fullInv;
+                if (currentlyViewedInvoice && (currentlyViewedInvoice.id === targetId || currentlyViewedInvoice.uniqueId === targetId)) {
+                    currentlyViewedInvoice = fullInv;
+                    showInvoiceDetail(fullInv, false);
+                }
+            }).catch(() => {});
+        }
     };
 
     // Check if returning from People / Directory or Browser Back to auto-open specific invoice
@@ -2761,7 +2791,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                 const min = filterItemMin !== '' ? Number(filterItemMin) : -Infinity;
                 const max = filterItemMax !== '' ? Number(filterItemMax) : Infinity;
                 queryMatched = queryMatched.filter(i => {
-                    const count = Array.isArray(i.items) ? i.items.length : 0;
+                    const count = Array.isArray(i.items) && i.items.length > 0 ? i.items.length : Number(i.itemCount || 0);
                     return count >= min && count <= max;
                 });
             } else if (activeQueryFilter === 'TARGET_CUSTOMER') {
@@ -3077,6 +3107,90 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                 }
             };
 
+            let invWindowState = { active: false, offset: 0, totalCount: 0, hasMore: false, loading: false };
+            const renderInvoiceWindowBar = () => {
+                const bar = container.querySelector('#inv-window-loader-bar');
+                if (!bar) return;
+                if (!invWindowState.active || invWindowState.totalCount === 0) {
+                    bar.style.display = 'none';
+                    return;
+                }
+                bar.style.display = 'flex';
+                const loaded = rawInvoices.length;
+                const total = Math.max(loaded, invWindowState.totalCount);
+                const remaining = Math.max(0, total - loaded);
+                bar.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="font-weight:700; color:var(--text-primary, #09090b);">Showing ${loaded.toLocaleString()} of ${total.toLocaleString()} invoices</span>
+                        <span style="font-size:10px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid var(--border-color, #cbd5e1); color:var(--text-secondary, #64748b);">Window Cap: ${MAX_WINDOW_SIZE}/fetch</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        ${invWindowState.hasMore
+                            ? `<button type="button" id="btn-inv-load-next-window" ${invWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${invWindowState.loading ? 'Loading...' : `Load Next ${Math.min(MAX_WINDOW_SIZE, remaining)}`}</button>`
+                            : `<span style="font-size:11px; font-weight:600; color:#16a34a;">All invoices loaded</span>`}
+                    </div>
+                `;
+                bar.querySelector('#btn-inv-load-next-window')?.addEventListener('click', async () => {
+                    if (invWindowState.loading || !invWindowState.hasMore) return;
+                    const wsUuid = window.__activeWorkspace?.workspaceUuid || null;
+                    if (!wsUuid) return;
+                    invWindowState.loading = true;
+                    renderInvoiceWindowBar();
+                    try {
+                        const res = await serverAnalyticsService.loadInvoicesWindow({
+                            workspaceUuid: wsUuid,
+                            channel: isBusinessInvoice ? 'b2b' : 'retail',
+                            limit: MAX_WINDOW_SIZE,
+                            offset: invWindowState.offset
+                        });
+                        if (res && res.authorized && Array.isArray(res.items)) {
+                            const existingIds = new Set(rawInvoices.map(i => i.id));
+                            res.items.forEach(item => {
+                                if (!existingIds.has(item.id)) rawInvoices.push(item);
+                            });
+                            invWindowState = {
+                                active: true,
+                                offset: res.nextOffset,
+                                totalCount: res.totalCount,
+                                hasMore: res.hasMore,
+                                loading: false
+                            };
+                            applyFiltersAndRender();
+                        } else {
+                            invWindowState.loading = false;
+                        }
+                    } catch (_) {
+                        invWindowState.loading = false;
+                        showAlert.error('Failed to load next invoice window.');
+                    }
+                    renderInvoiceWindowBar();
+                });
+            };
+
+            const activeWsUuid = window.__activeWorkspace?.workspaceUuid || null;
+            if (activeWsUuid) {
+                serverAnalyticsService.loadInvoicesWindow({
+                    workspaceUuid: activeWsUuid,
+                    channel: isBusinessInvoice ? 'b2b' : 'retail',
+                    limit: MAX_WINDOW_SIZE,
+                    offset: 0
+                }).then(win => {
+                    if (win && win.authorized && Array.isArray(win.items)) {
+                        invWindowState = {
+                            active: true,
+                            offset: win.nextOffset,
+                            totalCount: win.totalCount,
+                            hasMore: win.hasMore,
+                            loading: false
+                        };
+                        handleInvoicesSnapshot(win.items);
+                        renderInvoiceWindowBar();
+                    }
+                }).catch(() => {
+                    // Fallback handled by listenInvoices/getAllInvoices below
+                });
+            }
+
             // Realtime Invoice Listener attached IMMEDIATELY
             if (container._invoiceUnsubscribe) {
                 try {
@@ -3085,7 +3199,11 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
             }
 
             try {
-                container._invoiceUnsubscribe = invoiceService.listenInvoices(isBusinessInvoice, handleInvoicesSnapshot);
+                container._invoiceUnsubscribe = invoiceService.listenInvoices(isBusinessInvoice, (invs) => {
+                    if (!invWindowState.active) {
+                        handleInvoicesSnapshot(invs);
+                    }
+                });
             } catch (listenErr) {
                 console.warn("listenInvoices fallback to getAllInvoices:", listenErr);
             }
@@ -3093,11 +3211,11 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
             // Fast network query: If cold load without cache, query getAllInvoices concurrently
             if (!hasCachedData && !hasLoadedOnceGlobal) {
                 invoiceService.getAllInvoices(isBusinessInvoice).then(invs => {
-                    if (!hasReceivedInitial) {
+                    if (!hasReceivedInitial && !invWindowState.active) {
                         handleInvoicesSnapshot(invs || []);
                     }
                 }).catch(() => {
-                    if (!hasReceivedInitial) {
+                    if (!hasReceivedInitial && !invWindowState.active) {
                         handleInvoicesSnapshot([]);
                     }
                 });

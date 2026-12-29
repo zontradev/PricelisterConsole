@@ -1,6 +1,7 @@
 import { getProductService } from '../services/productService.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { getInvoiceService } from '../services/invoiceService.js';
+import { serverAnalyticsService, MAX_WINDOW_SIZE } from '../services/serverAnalyticsService.js';
 import { authService } from '../../firebase/auth.js';
 import { getRepoCache } from '../../firebase/firestore.js';
 import { getUserRestrictions } from '../auth-handler.js';
@@ -30,6 +31,7 @@ export const renderProducts = async (container, workspaceId) => {
     const cachedCats = getRepoCache(`${effectiveWsId}:Categories`) || [];
     let categoriesList = cachedCats;
     let activeProducts = cachedProds;
+    let prdWindowState = { active: false, offset: 0, totalCount: cachedProds.length, hasMore: false, loading: false };
     let allInvoices = [];
     let activeProductDetail = null; // When set, renders dedicated analytical Product Detail View
     let currentLayout = localStorage.getItem('pricelister_product_layout') || 'list';
@@ -1678,6 +1680,9 @@ export const renderProducts = async (container, workspaceId) => {
                 <div id="prd-grid-card-container" style="${currentLayout !== 'list' ? (currentLayout === 'large_list' ? 'display:flex; flex-direction:column;' : 'display:grid;') : 'display:none;'} overflow-x:auto; max-width:100%; padding-bottom:1rem;">
                     <!-- Injected dynamically -->
                 </div>
+
+                <!-- 250-ROW WINDOWED LOADER BAR (Fast initial load, unlimited browsing) -->
+                <div id="prd-window-loader-bar" style="display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px; padding:10px 14px; border:1px solid var(--border-color, #e2e8f0); border-radius:10px; background:var(--bg-card, #ffffff); font-size:12px; color:var(--text-secondary, #64748b);"></div>
             </div>
 
             <!-- FLOATING BATCH ACTION BAR (Multi-selection for category change, delete, or transfer to Market Updator) -->
@@ -2320,6 +2325,16 @@ export const renderProducts = async (container, workspaceId) => {
             if (prd) {
                 saveScrollPosition('subview:products:list');
                 renderProductDetailView(prd);
+                if (prd._windowSummary) {
+                    productService.getProductById(id).then(fullPrd => {
+                        if (!fullPrd) return;
+                        const idx = activeProducts.findIndex(p => p.id === id);
+                        if (idx >= 0) activeProducts[idx] = fullPrd;
+                        if (activeProductDetail && activeProductDetail.id === id) {
+                            renderProductDetailView(fullPrd);
+                        }
+                    }).catch(() => {});
+                }
             }
         };
 
@@ -4238,11 +4253,96 @@ export const renderProducts = async (container, workspaceId) => {
     // Synchronous immediate visual mount: render right away (either from cache or with zero-delay structure)
     renderProductMainView();
 
+    function renderProductWindowBar() {
+        const bar = container.querySelector('#prd-window-loader-bar');
+        if (!bar) return;
+        if (!prdWindowState.active || prdWindowState.totalCount === 0) {
+            bar.style.display = 'none';
+            return;
+        }
+        bar.style.display = 'flex';
+        const loaded = activeProducts.length;
+        const total = Math.max(loaded, prdWindowState.totalCount);
+        const remaining = Math.max(0, total - loaded);
+        bar.innerHTML = `
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-weight:700; color:var(--text-primary, #09090b);">Showing ${loaded.toLocaleString()} of ${total.toLocaleString()} products</span>
+                <span style="font-size:10px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid var(--border-color, #cbd5e1); color:var(--text-secondary, #64748b);">Window Cap: ${MAX_WINDOW_SIZE}/fetch</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+                ${prdWindowState.hasMore
+                    ? `<button type="button" id="btn-prd-load-next-window" ${prdWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${prdWindowState.loading ? 'Loading...' : `Load Next ${Math.min(MAX_WINDOW_SIZE, remaining)}`}</button>`
+                    : `<span style="font-size:11px; font-weight:600; color:#16a34a;">All products loaded</span>`}
+            </div>
+        `;
+        bar.querySelector('#btn-prd-load-next-window')?.addEventListener('click', async () => {
+            if (prdWindowState.loading || !prdWindowState.hasMore) return;
+            const wsUuid = window.__activeWorkspace?.workspaceUuid || null;
+            if (!wsUuid) return;
+            prdWindowState.loading = true;
+            renderProductWindowBar();
+            try {
+                const res = await serverAnalyticsService.loadProductsWindow({
+                    workspaceUuid: wsUuid,
+                    limit: MAX_WINDOW_SIZE,
+                    offset: prdWindowState.offset
+                });
+                if (res && res.authorized && Array.isArray(res.items)) {
+                    const existingIds = new Set(activeProducts.map(p => p.id));
+                    res.items.forEach(item => {
+                        if (!existingIds.has(item.id)) activeProducts.push(item);
+                    });
+                    prdWindowState = {
+                        active: true,
+                        offset: res.nextOffset,
+                        totalCount: res.totalCount,
+                        hasMore: res.hasMore,
+                        loading: false
+                    };
+                    renderProductList();
+                } else {
+                    prdWindowState.loading = false;
+                }
+            } catch (_) {
+                prdWindowState.loading = false;
+                showAlert.error('Failed to load next product window.');
+            }
+            renderProductWindowBar();
+        });
+    }
+
     async function loadData() {
         try {
+            const wsUuid = window.__activeWorkspace?.workspaceUuid || null;
+            const fetchProducts = async () => {
+                if (wsUuid) {
+                    try {
+                        const win = await serverAnalyticsService.loadProductsWindow({
+                            workspaceUuid: wsUuid,
+                            limit: MAX_WINDOW_SIZE,
+                            offset: 0
+                        });
+                        if (win && win.authorized && Array.isArray(win.items)) {
+                            prdWindowState = {
+                                active: true,
+                                offset: win.nextOffset,
+                                totalCount: win.totalCount,
+                                hasMore: win.hasMore,
+                                loading: false
+                            };
+                            return win.items;
+                        }
+                    } catch (_) {
+                        // Fall back cleanly if RPC is unavailable or offline
+                    }
+                }
+                prdWindowState = { active: false, offset: 0, totalCount: 0, hasMore: false, loading: false };
+                return productService.getAllActiveProducts().catch(() => []);
+            };
+
             const [cats, prods] = await Promise.all([
                 categoryService.getAllCategories().catch(() => []),
-                productService.getAllActiveProducts().catch(() => []),
+                fetchProducts(),
                 fetchAllInvoices()
             ]);
             categoriesList = cats;
@@ -4259,6 +4359,7 @@ export const renderProducts = async (container, workspaceId) => {
             } else {
                 renderProductMainView();
             }
+            renderProductWindowBar();
         } catch (error) {
             showAlert.error('Failed to load products');
         }

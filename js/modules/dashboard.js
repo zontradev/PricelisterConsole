@@ -14,6 +14,8 @@ import { getRepoCache } from '../../firebase/firestore.js';
 import { openInvoiceDetailsModal } from './invoiceDetailsModal.js';
 import { openExportModal } from './exportEngine.js';
 import { CalculativeInsightsWorkspace } from './businessInsightsEngine.js';
+import { mountExecutiveOverviewAnalyzer } from './executiveOverviewBar.js';
+import { serverAnalyticsService, MAX_WINDOW_SIZE } from '../services/serverAnalyticsService.js';
 import { showAlert } from '../alert-handler.js';
 import { getUserRestrictions } from '../auth-handler.js';
 
@@ -1336,6 +1338,9 @@ export const renderDashboard = async (container, workspaceId) => {
                     </div>
                 </div>
 
+                <!-- 1B. SERVER-CALCULATED EXECUTIVE OVERVIEW ANALYZER (YouTube Studio-style cached DB snapshot) -->
+                <div id="pl-server-exec-analyzer"></div>
+
                 <!-- 2. UNIFIED USER CONTROL BAR (TIME · CHANNEL · GEOGRAPHY HIERARCHY) -->
                 <div class="quantum-card" style="padding:0.9rem 1.15rem; gap:0.7rem;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem;">
@@ -2086,6 +2091,18 @@ export const renderDashboard = async (container, workspaceId) => {
             });
         });
 
+        const analyzerMount = root.querySelector('#pl-server-exec-analyzer');
+        if (analyzerMount) {
+            if (typeof container._execAnalyzerCleanup === 'function') {
+                try { container._execAnalyzerCleanup(); } catch (_) {}
+            }
+            container._execAnalyzerCleanup = mountExecutiveOverviewAnalyzer(analyzerMount, {
+                workspaceUuid: window.__activeWorkspace?.workspaceUuid || null,
+                fallbackProducts: cachedProducts,
+                fallbackInvoices: allInvoices
+            });
+        }
+
         const ciContainer = root.querySelector('#calculative-insights-root');
         if (ciContainer && prefs.visibleSections.insights && !prefs.foldedSections.insights) {
             try {
@@ -2141,11 +2158,30 @@ export const renderDashboard = async (container, workspaceId) => {
     const fetchLiveData = async (showShimmer = false) => {
         if (showShimmer && !cachedProducts.length && !cachedCustInvoices.length) renderSkeleton();
         try {
+            const wsUuid = window.__activeWorkspace?.workspaceUuid || null;
+            const loadProducts = wsUuid
+                ? serverAnalyticsService.loadProductsWindow({ workspaceUuid: wsUuid, limit: MAX_WINDOW_SIZE, offset: 0 })
+                    .then(res => (res?.authorized ? res.items : getProductService(workspaceId).getAllActiveProducts()))
+                    .catch(() => getProductService(workspaceId).getAllActiveProducts())
+                : getProductService(workspaceId).getAllActiveProducts();
+
+            const loadCustInvs = wsUuid
+                ? serverAnalyticsService.loadInvoicesWindow({ workspaceUuid: wsUuid, channel: 'retail', limit: MAX_WINDOW_SIZE, offset: 0 })
+                    .then(res => (res?.authorized ? res.items : getInvoiceService(workspaceId).getAllInvoices(false)))
+                    .catch(() => getInvoiceService(workspaceId).getAllInvoices(false))
+                : getInvoiceService(workspaceId).getAllInvoices(false);
+
+            const loadBusInvs = wsUuid
+                ? serverAnalyticsService.loadInvoicesWindow({ workspaceUuid: wsUuid, channel: 'b2b', limit: MAX_WINDOW_SIZE, offset: 0 })
+                    .then(res => (res?.authorized ? res.items : getInvoiceService(workspaceId).getAllInvoices(true)))
+                    .catch(() => getInvoiceService(workspaceId).getAllInvoices(true))
+                : getInvoiceService(workspaceId).getAllInvoices(true);
+
             const [prods, cats, custInvs, busInvs, customers, clients, businesses, regions] = await Promise.all([
-                getProductService(workspaceId).getAllActiveProducts().catch(() => []),
+                loadProducts.catch(() => []),
                 getCategoryService(workspaceId).getAllCategories().catch(() => []),
-                getInvoiceService(workspaceId).getAllInvoices(false).catch(() => []),
-                getInvoiceService(workspaceId).getAllInvoices(true).catch(() => []),
+                loadCustInvs.catch(() => []),
+                loadBusInvs.catch(() => []),
                 getPeopleService(workspaceId).getAllCustomers().catch(() => []),
                 getPeopleService(workspaceId).getAllClients().catch(() => []),
                 getPeopleService(workspaceId).getAllBusinesses().catch(() => []),

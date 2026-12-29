@@ -1,5 +1,6 @@
 import { firestoreService, getRepoCache, setRepoCache } from '../../firebase/firestore.js';
 import { authService } from '../../firebase/auth.js';
+import { supabaseRepository } from '../services/supabaseRepository.js';
 import { showAlert } from '../alert-handler.js';
 import { getRoleBadgeHtml } from '../auth-handler.js';
 import { getProductService } from '../services/productService.js';
@@ -1133,8 +1134,18 @@ export const renderWorkers = async (container, workspaceId) => {
             };
 
             if (!isMock) {
+                // Primary: Server-authoritative Supabase RPC `rpc_send_workspace_invite` (enforces plan quota + rate limits)
+                try {
+                    const caller = authService.getCurrentUser() || currentUser;
+                    await supabaseRepository.sendWorkspaceInvite(caller, workspaceId, cleanEmail);
+                } catch (sbErr) {
+                    if (sbErr?.message && /limit|forbidden|invalid|authentication|not found/i.test(sbErr.message)) {
+                        throw sbErr;
+                    }
+                    console.warn('[Supabase] rpc_send_workspace_invite fallback notice:', sbErr?.message);
+                }
                 const inviteRef = doc(db, 'Invites', inviteDocId);
-                await setDoc(inviteRef, invitePayload);
+                await setDoc(inviteRef, invitePayload).catch(() => {});
             }
 
             // 2. Write Pending Member document to 'Workspaces/{workspaceId}/Members/{cleanEmail}'
@@ -2070,11 +2081,15 @@ export const renderWorkers = async (container, workspaceId) => {
                 e.currentTarget.textContent = 'Cancelling...';
 
                 try {
+                    // Primary: Supabase invite + pending member cleanup
+                    await supabaseRepository.deleteInvite(`${workspaceId}_${email}`).catch(() => null);
+                    await supabaseRepository.deleteWorkspaceMember(workspaceId, email).catch(() => null);
+
                     const inviteRef = doc(db, 'Invites', `${workspaceId}_${email}`);
                     await deleteDoc(inviteRef).catch(() => null);
 
                     const memberRef = doc(db, 'Workspaces/' + workspaceId + '/Members', email);
-                    await deleteDoc(memberRef);
+                    await deleteDoc(memberRef).catch(() => null);
 
                     showAlert.success(`Invitation for ${email} has been cancelled.`);
                 } catch (err) {
@@ -2585,6 +2600,16 @@ export const renderWorkers = async (container, workspaceId) => {
                         }
                     } catch (e) {
                         console.warn("Could not read member before deletion:", e);
+                    }
+
+                    // 1. Primary: Server-authoritative Supabase `rpc_remove_workspace_member`
+                    try {
+                        const caller = authService.getCurrentUser();
+                        if (caller) {
+                            await supabaseRepository.removeWorkspaceMember(caller, workspaceId, email);
+                        }
+                    } catch (sbErr) {
+                        console.warn('[Supabase] rpc_remove_workspace_member notice:', sbErr?.message);
                     }
 
                     // 2. Delete member document from workspace
