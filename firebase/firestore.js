@@ -9,6 +9,55 @@ import { CONFIG } from '../config.js';
 import { storageService } from '../supabase/storage.js';
 import { getInitialDemoData } from './demoData.js';
 import { WORKSPACE_ROLES, getRoleLevel, getRoleMeta } from '../DataModel.js';
+import {
+    supabaseRepository,
+    resolveEntityMapping,
+    mapRowToClient,
+    mapWorkspaceRowToClient,
+    mapMemberRowToClient
+} from '../js/services/supabaseRepository.js';
+import { supabaseSyncService } from '../js/services/supabaseSyncService.js';
+import { indexedDbStore } from '../js/services/indexedDbStore.js';
+
+// Helper to resolve canonical Supabase workspace UUID for the active workspace
+async function resolveWorkspaceUuid(workspaceId) {
+    if (typeof window !== 'undefined') {
+        const aw = window.__activeWorkspace;
+        if (aw?.workspaceUuid && (aw.id === workspaceId || aw.adminUid === workspaceId || !workspaceId)) {
+            return aw.workspaceUuid;
+        }
+    }
+    if (!workspaceId || workspaceId === 'ws_dev_mock') return null;
+    try {
+        const wsRow = await supabaseRepository.fetchWorkspace(workspaceId);
+        if (wsRow?.id) {
+            if (typeof window !== 'undefined' && window.__activeWorkspace && window.__activeWorkspace.id === workspaceId) {
+                window.__activeWorkspace.workspaceUuid = wsRow.id;
+            }
+            return wsRow.id;
+        }
+        const conn = await supabaseRepository.fetchConnection(workspaceId);
+        if (conn?.workspace_uuid) return conn.workspace_uuid;
+    } catch (_) {}
+    return null;
+}
+
+function attachSupabaseWorkspaceSync(wsClient) {
+    if (!wsClient?.workspaceUuid) return;
+    supabaseSyncService.setActiveWorkspace(wsClient.workspaceUuid);
+    supabaseSyncService.subscribeRealtimeInvalidation(
+        wsClient.workspaceUuid,
+        (cfgVersion) => {
+            supabaseSyncService.getSubscriptionOverview({
+                force: true,
+                workspaceId: wsClient.workspaceUuid,
+                expectedConfigVersion: cfgVersion
+            }).catch(() => {});
+        },
+        null
+    );
+    supabaseSyncService.runSyncCycle(wsClient.workspaceUuid).catch(() => {});
+}
 
 const db = getFirestore(firebaseApp);
 const auth = getAuth(firebaseApp);
@@ -112,6 +161,36 @@ export const firestoreService = {
         }
 
         const activeWsKey = localStorage.getItem('pricelister_active_ws');
+
+        // ── PRIMARY: SUPABASE (RLS + Firebase JWT Third-Party Auth, exact Android parity) ──
+        if (uid && uid !== 'dev-mock-uid') {
+            try {
+                // Check owner workspace first
+                const ownRow = await supabaseRepository.fetchWorkspace(uid);
+                if (ownRow) {
+                    const wsClient = mapWorkspaceRowToClient(ownRow, 'CREATOR_ADMIN', null);
+                    attachSupabaseWorkspaceSync(wsClient);
+                    return wsClient;
+                }
+                // Check worker connection
+                const connRow = await supabaseRepository.fetchConnection(uid);
+                if (connRow?.admin_uid) {
+                    const wsRow = await supabaseRepository.fetchWorkspace(connRow.admin_uid);
+                    if (wsRow) {
+                        const cleanEmail = (email || auth.currentUser?.email || '').toLowerCase();
+                        const memRow = cleanEmail
+                            ? await supabaseRepository.fetchWorkspaceMember(connRow.admin_uid, cleanEmail)
+                            : null;
+                        const role = memRow?.role || connRow.role || 'WORKER';
+                        const wsClient = mapWorkspaceRowToClient(wsRow, role, memRow);
+                        attachSupabaseWorkspaceSync(wsClient);
+                        return wsClient;
+                    }
+                }
+            } catch (sbErr) {
+                console.warn('[Supabase] checkWorkspaceExists fallback:', sbErr?.message);
+            }
+        }
 
         try {
             // Helper to build workspace payload with rock-solid permission protections
@@ -274,6 +353,26 @@ export const firestoreService = {
         }
 
         try {
+            // ── PRIMARY: SUPABASE `rpc_create_workspace` (server generates IDs & enforces limits) ──
+            const currentUser = auth.currentUser || { uid, email, displayName: workspaceData.adminName || '' };
+            if (currentUser?.uid) {
+                try {
+                    const rpcRes = await supabaseRepository.createWorkspace(currentUser, workspaceData);
+                    if (rpcRes?.workspaceId) {
+                        if (rpcRes.workspaceUuid) {
+                            supabaseSyncService.setActiveWorkspace(rpcRes.workspaceUuid);
+                        }
+                        return rpcRes.workspaceId;
+                    }
+                } catch (sbErr) {
+                    console.warn('[Supabase] rpc_create_workspace fallback notice:', sbErr?.message);
+                    // Only throw if Supabase rejected due to business/security rule
+                    if (sbErr?.message && /must be|limit|forbidden|restricted|authentication/i.test(sbErr.message)) {
+                        throw sbErr;
+                    }
+                }
+            }
+
             // According to Android rules: isWorkspaceAdmin(workspaceId) means document ID == uid
             const documentId = uid; 
             
@@ -511,8 +610,28 @@ export const firestoreService = {
     // ---------------------------------------------
     getPendingInvites: async (email) => {
         if (!email || email === 'developer@local.test') return [];
+        const cleanEmail = email.trim().toLowerCase();
         try {
-            const q = query(collection(db, 'Invites'), where('workerEmail', '==', email.toLowerCase()));
+            const sbInvites = await supabaseRepository.fetchInvitesForEmail(cleanEmail);
+            if (Array.isArray(sbInvites) && sbInvites.length > 0) {
+                return sbInvites.map((inv) => ({
+                    id: inv.id,
+                    adminUid: inv.admin_uid,
+                    adminEmail: inv.admin_email || '',
+                    workerEmail: inv.worker_email || cleanEmail,
+                    workspaceName: inv.workspace_name || 'Workspace',
+                    workspaceId: inv.workspace_id || '',
+                    workspaceUuid: inv.workspace_uuid || null,
+                    type: inv.type || 'Invite',
+                    timestamp: Number(inv.timestamp || Date.now()),
+                    source: 'supabase'
+                }));
+            }
+        } catch (sbErr) {
+            console.warn('[Supabase] fetchInvitesForEmail warning:', sbErr?.message);
+        }
+        try {
+            const q = query(collection(db, 'Invites'), where('workerEmail', '==', cleanEmail));
             const snap = await getDocs(q);
             return snap.docs.map(d => ({ id: d.id, ...d.data() }));
         } catch (error) {
@@ -523,6 +642,17 @@ export const firestoreService = {
     
     acceptWorkspaceInvite: async (invite, user) => {
         try {
+            // ── PRIMARY: SUPABASE `rpc_accept_workspace_invite` (atomic server validation) ──
+            if (invite?.source === 'supabase' || invite?.workspaceUuid) {
+                const res = await supabaseRepository.acceptWorkspaceInvite(user, invite.id, invite.adminUid);
+                try {
+                    localStorage.setItem('pricelister_active_ws', res.adminUid || invite.adminUid);
+                    localStorage.removeItem('pricelister_last_workspace_id');
+                    sessionStorage.removeItem('pricelister_stay_on_home');
+                } catch (_) {}
+                return res;
+            }
+
             // Hardcoded Security Guard: A Head Administrator cannot join another workspace
             const ownWsSnap = await getDoc(doc(db, 'Workspaces', user.uid)).catch(() => null);
             if (ownWsSnap && ownWsSnap.exists()) {
@@ -601,7 +731,8 @@ export const firestoreService = {
 
     rejectWorkspaceInvite: async (inviteId) => {
         try {
-            await deleteDoc(doc(db, 'Invites', inviteId));
+            await supabaseRepository.deleteInvite(inviteId).catch(() => {});
+            await deleteDoc(doc(db, 'Invites', inviteId)).catch(() => {});
         } catch (error) {
             console.error("Error rejecting invite:", error);
             throw error;
@@ -838,6 +969,14 @@ export const firestoreService = {
 
         const email = (user.email || '').trim().toLowerCase();
 
+        // ── PRIMARY: SUPABASE `rpc_leave_workspace` ──
+        try {
+            await supabaseRepository.leaveWorkspace(user);
+            supabaseSyncService.unsubscribeRealtime();
+        } catch (sbErr) {
+            console.warn('[Supabase] rpc_leave_workspace notice:', sbErr?.message);
+        }
+
         // 1. Delete user connection
         await deleteDoc(doc(db, 'Connections', user.uid)).catch(e => console.warn("Conn delete error:", e));
 
@@ -863,6 +1002,17 @@ export const firestoreService = {
 
         if (adminUid !== user.uid) {
             throw new Error("Only the primary workspace admin/creator can delete this workspace.");
+        }
+
+        // ── PRIMARY: SUPABASE `rpc_delete_workspace` ──
+        try {
+            await supabaseRepository.deleteWorkspace(user, false);
+            supabaseSyncService.unsubscribeRealtime();
+        } catch (sbErr) {
+            console.warn('[Supabase] rpc_delete_workspace notice:', sbErr?.message);
+            if (sbErr?.message && /active member|connected|cannot delete|forbidden/i.test(sbErr.message)) {
+                throw sbErr;
+            }
         }
 
         // 1. Check member count - MUST be 0 members (except the admin themselves)
@@ -1134,6 +1284,15 @@ export const firestoreService = {
 
             return defaultMockMembers;
         }
+        // ── PRIMARY: SUPABASE `workspace_members` (RLS protected) ──
+        try {
+            const sbRows = await supabaseRepository.fetchWorkspaceMembers(adminUid);
+            if (Array.isArray(sbRows) && sbRows.length > 0) {
+                return sbRows.map(mapMemberRowToClient).filter(Boolean);
+            }
+        } catch (sbErr) {
+            console.warn('[Supabase] fetchWorkspaceMembers fallback:', sbErr?.message);
+        }
         try {
             const membersRef = collection(db, `Workspaces/${adminUid}/Members`);
             const snap = await getDocs(membersRef);
@@ -1162,6 +1321,34 @@ export const firestoreService = {
                 }
             } catch (e) {}
             return true;
+        }
+
+        // ── PRIMARY: SUPABASE `rpc_update_member_permissions` / table update ──
+        try {
+            const caller = auth.currentUser;
+            if (caller && (updates.role !== undefined || updates.isRestricted !== undefined || updates.disableAdd !== undefined || updates.disableUpdate !== undefined || updates.disableDelete !== undefined || updates.accessRevoked !== undefined)) {
+                await supabaseRepository.updateMemberPermissions(caller, workspaceDocUid, cleanEmail, {
+                    role: updates.role || 'WORKER',
+                    isRestricted: updates.isRestricted,
+                    disableDelete: updates.disableDelete,
+                    disableUpdate: updates.disableUpdate,
+                    disableAdd: updates.disableAdd,
+                    accessRevoked: updates.accessRevoked,
+                    revokeReason: updates.revokeReason
+                });
+            }
+            const snakePatch = {};
+            if (updates.roleTag !== undefined) snakePatch.role_tag = updates.roleTag;
+            if (updates.name !== undefined) snakePatch.name = updates.name;
+            if (updates.cannotSeeCost !== undefined) snakePatch.cannot_see_cost = Boolean(updates.cannotSeeCost);
+            if (updates.cannotSeeProfit !== undefined) snakePatch.cannot_see_profit = Boolean(updates.cannotSeeProfit);
+            if (updates.canViewProfit !== undefined) snakePatch.can_view_profit = Boolean(updates.canViewProfit);
+            if (Object.keys(snakePatch).length > 0) {
+                await supabaseRepository.updateWorkspaceMemberFields(workspaceDocUid, cleanEmail, snakePatch);
+            }
+            return true;
+        } catch (sbErr) {
+            console.warn('[Supabase] updateWorkspaceMember fallback:', sbErr?.message);
         }
 
         // 2. Real Firestore
@@ -1392,7 +1579,162 @@ export const createRepository = (collectionName, workspaceId) => {
         };
     }
 
-    // Real Firestore implementation
+    // ── SUPABASE-FIRST OFFLINE-SYNC REPOSITORY FOR CORE ANDROID-PARITY TABLES ──
+    const sbMap = resolveEntityMapping(collectionName);
+    if (sbMap) {
+        const { table, entityType, keyCol } = sbMap;
+        const filterInvoiceChannel = (items) => {
+            if (collectionName === 'CustomerInvoices') return items.filter((i) => !i.isBusinessInvoice);
+            if (collectionName === 'BusinessInvoices') return items.filter((i) => !!i.isBusinessInvoice);
+            return items;
+        };
+
+        const loadMergedFromSupabase = async () => {
+            const wsUuid = await resolveWorkspaceUuid(workspaceId);
+            const activeIds = wsUuid
+                ? await indexedDbStore.getActiveEntityIds(wsUuid, entityType).catch(() => new Set())
+                : new Set();
+            const localItems = wsUuid
+                ? await indexedDbStore.getEntitiesByWorkspace(wsUuid, entityType).catch(() => [])
+                : [];
+            const remoteRows = await supabaseRepository.fetchTableRows(table, workspaceId);
+            if (remoteRows === null) {
+                return filterInvoiceChannel(localItems.length ? localItems : (getRepoCache(cacheKey) || []));
+            }
+            const mappedRemote = remoteRows.map((r) => mapRowToClient(entityType, r)).filter(Boolean);
+
+            // Shield any item with an active PENDING/SYNCING mutation (no update bounce-back / delete resurrection!)
+            const mergedMap = new Map();
+            for (const item of mappedRemote) {
+                const k = String(item.uniqueId || item.id || '');
+                if (k && !activeIds.has(k)) mergedMap.set(k, item);
+            }
+            for (const local of localItems) {
+                const k = String(local.uniqueId || local.id || '');
+                if (k && activeIds.has(k)) mergedMap.set(k, local);
+            }
+            const merged = Array.from(mergedMap.values());
+            if (wsUuid) {
+                await indexedDbStore.putEntitiesSnapshot(wsUuid, entityType, merged).catch(() => {});
+            }
+            setRepoCache(cacheKey, merged);
+            return filterInvoiceChannel(merged);
+        };
+
+        return {
+            getAll: async () => {
+                const cached = getRepoCache(cacheKey);
+                try {
+                    const fetchPromise = loadMergedFromSupabase();
+                    if (cached !== null && cached.length > 0) {
+                        return await Promise.race([
+                            fetchPromise,
+                            new Promise((resolve) => setTimeout(() => resolve(filterInvoiceChannel(cached)), 900))
+                        ]);
+                    }
+                    return await fetchPromise;
+                } catch (err) {
+                    console.warn(`[SupabaseRepo] getAll(${collectionName}) fallback:`, err?.message);
+                    return filterInvoiceChannel(cached || []);
+                }
+            },
+
+            listenAll: (callback, _additionalConditions = [], onError = null) => {
+                const deliver = (list) => {
+                    try { callback(filterInvoiceChannel(list)); } catch (e) { console.warn('listenAll callback error:', e); }
+                };
+                const cached = getRepoCache(cacheKey);
+                if (cached !== null) deliver(cached);
+
+                // Initial Supabase pull
+                loadMergedFromSupabase()
+                    .then((fresh) => deliver(fresh))
+                    .catch((err) => { if (typeof onError === 'function') onError(err); });
+
+                // Realtime invalidation listener driven by Supabase `sync_changes`
+                const unsub = supabaseSyncService.subscribeRemoteChanges(async (detail) => {
+                    if (!detail?.touchedTypes || detail.touchedTypes.includes(entityType)) {
+                        const wsUuid = await resolveWorkspaceUuid(workspaceId);
+                        if (wsUuid) {
+                            const updated = await indexedDbStore.getEntitiesByWorkspace(wsUuid, entityType).catch(() => null);
+                            if (updated) {
+                                setRepoCache(cacheKey, updated);
+                                deliver(updated);
+                                return;
+                            }
+                        }
+                        loadMergedFromSupabase().then(deliver).catch(() => {});
+                    }
+                });
+
+                return () => {
+                    if (typeof unsub === 'function') unsub();
+                };
+            },
+
+            getById: async (id) => {
+                const key = String(id || '');
+                if (!key) return null;
+                const cached = getRepoCache(cacheKey) || [];
+                const foundLocal = cached.find((i) => i.id === key || i.uniqueId === key);
+                const row = await supabaseRepository.fetchTableRowByKey(table, workspaceId, keyCol, key);
+                if (row) return mapRowToClient(entityType, row);
+                return foundLocal || null;
+            },
+
+            add: async (data) => {
+                const id = String(data.uniqueId || data.id || `pl_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+                const payload = { ...data, id, uniqueId: data.uniqueId || id, timestamp: data.timestamp || Date.now(), updatedTimestamp: Date.now() };
+                const cached = getRepoCache(cacheKey) || [];
+                const next = [payload, ...cached.filter((i) => (i.uniqueId || i.id) !== id)];
+                setRepoCache(cacheKey, next);
+
+                const wsUuid = await resolveWorkspaceUuid(workspaceId);
+                if (wsUuid) {
+                    await supabaseSyncService.enqueueAndSync(wsUuid, entityType, id, 'CREATE', payload, null);
+                }
+                return id;
+            },
+
+            update: async (id, data) => {
+                const key = String(id || '');
+                if (!key) return;
+                const cached = getRepoCache(cacheKey) || [];
+                const existing = cached.find((i) => i.id === key || i.uniqueId === key) || {};
+                const merged = { ...existing, ...data, id: key, uniqueId: existing.uniqueId || data.uniqueId || key, updatedTimestamp: Date.now() };
+                const next = existing.id || existing.uniqueId
+                    ? cached.map((i) => ((i.id === key || i.uniqueId === key) ? merged : i))
+                    : [merged, ...cached];
+                setRepoCache(cacheKey, next);
+
+                const wsUuid = await resolveWorkspaceUuid(workspaceId);
+                if (wsUuid) {
+                    await supabaseSyncService.enqueueAndSync(
+                        wsUuid,
+                        entityType,
+                        key,
+                        'UPDATE',
+                        merged,
+                        existing.recordVersion ?? null
+                    );
+                }
+            },
+
+            delete: async (id) => {
+                const key = String(id || '');
+                if (!key) return;
+                const cached = getRepoCache(cacheKey) || [];
+                setRepoCache(cacheKey, cached.filter((i) => i.id !== key && i.uniqueId !== key));
+
+                const wsUuid = await resolveWorkspaceUuid(workspaceId);
+                if (wsUuid) {
+                    await supabaseSyncService.enqueueAndSync(wsUuid, entityType, key, 'DELETE', { uniqueId: key, id: key }, null);
+                }
+            }
+        };
+    }
+
+    // Real Firestore implementation (legacy web-only auxiliary collections)
     const baseCollectionPath = `Workspaces/${workspaceId}/${collectionName}`;
     const collRef = collection(db, baseCollectionPath);
 

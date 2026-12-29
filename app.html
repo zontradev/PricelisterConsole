@@ -746,6 +746,7 @@
         import { initCustomFontAndLayout, openCriticalBoardModal } from './js/modules/customFontManager.js';
         import { initThemeSystem } from './js/utils/themeManager.js';
         import { initGlobalCustomDatePickers } from './js/utils/customDatePicker.js';
+        import { initSyncStatusWidget } from './js/modules/syncStatusWidget.js';
         
         window.openCriticalBoardModal = openCriticalBoardModal;
         
@@ -754,6 +755,7 @@
                 initThemeSystem();
                 initCustomFontAndLayout();
                 initGlobalCustomDatePickers(document);
+                initSyncStatusWidget();
                 await initAuthHandler('app');
                 initWorkspace();
             } catch (err) {

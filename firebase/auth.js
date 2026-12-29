@@ -14,7 +14,7 @@ import {
     onAuthStateChanged as firebaseOnAuthStateChanged, 
     signOut as firebaseSignOut 
 } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
-import { setSupabaseAuthToken } from '../supabase/supabase-config.js';
+import { setSupabaseAuthToken, setFirebaseTokenProvider } from '../supabase/supabase-config.js';
 import { supabaseSyncService } from '../js/services/supabaseSyncService.js';
 
 export async function hashPassword(str) {
@@ -38,7 +38,19 @@ export async function hashPassword(str) {
 const auth = getAuth(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
 
-// Automatically propagate Firebase JWT token refreshes into Supabase client
+// Register live Firebase ID token provider so Supabase always attaches a fresh JWT
+setFirebaseTokenProvider(async (forceRefresh = false) => {
+    const user = auth.currentUser;
+    if (!user) return null;
+    try {
+        return await user.getIdToken(!!forceRefresh);
+    } catch (e) {
+        console.warn('[Auth->Supabase] getIdToken error:', e?.message);
+        return null;
+    }
+});
+
+// Automatically propagate Firebase JWT token refreshes into Supabase client + Realtime
 onIdTokenChanged(auth, async (firebaseUser) => {
     if (firebaseUser) {
         try {
@@ -49,6 +61,7 @@ onIdTokenChanged(auth, async (firebaseUser) => {
             console.warn('[Auth->Supabase] Token propagation warning:', e?.message);
         }
     } else {
+        supabaseSyncService.unsubscribeRealtime();
         setSupabaseAuthToken(null);
     }
 });
@@ -492,6 +505,8 @@ export const authService = {
             localStorage.removeItem('pricelister_demo_mode');
             localStorage.removeItem('pricelister_active_ws');
             try {
+                supabaseSyncService.unsubscribeRealtime();
+                setSupabaseAuthToken(null);
                 await firebaseSignOut(auth);
             } catch (e) {}
             
