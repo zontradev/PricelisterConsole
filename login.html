@@ -1209,7 +1209,7 @@
 
             <!-- Footer Switcher Link -->
             <div class="auth-switch-footer" id="auth-switch-footer-wrap">
-                <span id="auth-switch-prompt">Don't have an account?</span>
+                <span id="auth-switch-prompt">Do not have an account?</span>
                 <a id="auth-switch-link">Sign Up</a>
             </div>
         </div>
@@ -1268,7 +1268,7 @@
                 socialDivider.style.display = 'flex';
                 googleBtn.style.display = 'flex';
                 switchWrap.style.display = 'block';
-                switchPrompt.textContent = "Don't have an account? ";
+                switchPrompt.textContent = "Do not have an account? ";
                 switchLink.textContent = "Sign Up";
                 titleEl.textContent = "Welcome Back";
                 subtitleEl.textContent = "Sign in to your PriceLister account";
@@ -1420,7 +1420,7 @@
                 btn.textContent = 'Dispatching verification...';
                 const res = await authService.sendPasswordResetOTP(email);
                 pendingResetEmail = res.email;
-                showAlert.success('Firebase verification dispatched to your email!');
+                showAlert.success('Verification email dispatched to your email!');
                 formSendOtp.style.display = 'none';
                 stepVerifyOtpFirst.style.display = 'block';
                 formResetPwdUnlocked.style.display = 'none';

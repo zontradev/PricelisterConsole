@@ -115,7 +115,7 @@ export const isAuthTokenError = (error) => {
 export const withSupabaseAuthRetry = async (operationFn) => {
     const client = getSupabaseClient();
     if (!client) {
-        return { data: null, error: new Error('Supabase client not initialized') };
+        return { data: null, error: new Error('Service is unavailable right now.') };
     }
     let result = await operationFn(client);
     if (result?.error && isAuthTokenError(result.error)) {

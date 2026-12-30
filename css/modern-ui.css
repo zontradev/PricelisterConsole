@@ -5886,31 +5886,24 @@ section:hover::-webkit-scrollbar-thumb {
 }
 
 .settings-top-btn:hover {
-    background: #F4F4F5;
-    color: #18181B;
+    background: #F1F5F9;
+    color: #09090B;
 }
 
 .settings-top-btn.active {
-    background: #18181B !important;
-    color: #FFFFFF !important;
+    background: #F1F5F9 !important;
+    color: #09090B !important;
     font-weight: 700;
-    border-color: #18181B !important;
-    box-shadow: 0 4px 12px rgba(24, 24, 27, 0.2);
+    border-color: #CBD5E1 !important;
+    box-shadow: none !important;
 }
 
 .settings-top-btn.active svg {
-    color: #FFFFFF !important;
+    color: #09090B !important;
 }
 
 .settings-rail-btn.active::before {
-    content: '';
-    position: absolute;
-    left: -2px;
-    top: 15%;
-    bottom: 15%;
-    width: 3.5px;
-    border-radius: 4px;
-    background: linear-gradient(180deg, #27272a 0%, #18181b 100%);
+    display: none;
 }
 
 .settings-rail-btn svg {

@@ -337,7 +337,7 @@ export const authService = {
             'otp_request',
             'Success',
             null,
-            `Firebase verification OTP generated for ${cleanEmail}`
+            `Verification code generated for ${cleanEmail}`
         ).catch(() => {});
 
         return { email: cleanEmail, code: code };
@@ -395,7 +395,7 @@ export const authService = {
             'otp_verification',
             'Success',
             newHash,
-            'Password successfully verified and reset via Firebase OTP'
+            'Password successfully verified and reset'
         );
         return true;
     },

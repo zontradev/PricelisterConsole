@@ -236,7 +236,7 @@ const newHelpers = `        // Parametric Query Filter States (Invoice, Item, Pr
                             </div>
                             <div>
                                 <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:var(--text-primary);">Calculative Query Options</h4>
-                                <span style="font-size:0.75rem; color:var(--text-muted);">Parametric ranges: Invoices, Items, Profit, Revenue &amp; Date Range</span>
+                                <span style="font-size:0.75rem; color:var(--text-muted);">Parametric ranges: Invoices, Items, Profit, Revenue and Date Range</span>
                             </div>
                         </div>
                         <button id="btn-close-\${prefix}-query" class="btn btn-sm btn-secondary" style="border-radius:9999px; padding:3px 10px; font-size:0.75rem; font-weight:700; cursor:pointer;">&times; Close</button>

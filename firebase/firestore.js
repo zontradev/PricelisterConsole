@@ -362,6 +362,11 @@ export const firestoreService = {
                         if (rpcRes.workspaceUuid) {
                             supabaseSyncService.setActiveWorkspace(rpcRes.workspaceUuid);
                         }
+                        if (rpcRes.status === 'created' && typeof window !== 'undefined') {
+                            try {
+                                window.dispatchEvent(new CustomEvent('pl:workspace-created', { detail: rpcRes }));
+                            } catch (_) {}
+                        }
                         return rpcRes.workspaceId;
                     }
                 } catch (sbErr) {
@@ -1152,7 +1157,7 @@ export const firestoreService = {
                 </p>
                 <div style="background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;">
                     <div style="font-size: 0.78rem; font-weight: 700; color: #71717a; text-transform: uppercase; letter-spacing: 0.05em;">Status</div>
-                    <div style="font-size: 0.88rem; font-weight: 800; color: #dc2626; margin-top: 2px;">Session Terminated &amp; Privileges Revoked</div>
+                    <div style="font-size: 0.88rem; font-weight: 800; color: #dc2626; margin-top: 2px;">Session Terminated and Privileges Revoked</div>
                 </div>
                 <p style="color: #71717a; font-size: 0.82rem; line-height: 1.5; margin-bottom: 0;">
                     Your workspace membership and active session have been cleared. If you believe this action was made in error, please contact the workspace administrator directly.
