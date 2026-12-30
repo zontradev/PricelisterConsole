@@ -440,13 +440,13 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                                 <h3 id="cb-modal-title" style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.01em;">Critical Board</h3>
                                 <span class="cb-badge">Browser Customizer</span>
                             </div>
-                            <p style="margin:2px 0 0 0; font-size:0.8rem; color:var(--text-secondary);">Advanced Browser PriceLister Settings: Custom Font Manager, UI Divider Block Positions &amp; Workspace Layout.</p>
+                            <p style="margin:2px 0 0 0; font-size:0.8rem; color:var(--text-secondary);">Advanced Browser PriceLister Settings: Custom Font Manager, UI Divider Block Positions and Workspace Layout.</p>
                         </div>
                     </div>
                     <div style="display:flex; align-items:center; gap:0.75rem;">
                         <button type="button" id="cb-header-save-apply" class="btn btn-primary" style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.84rem; font-weight:700; padding:0.48rem 1.15rem; border-radius:6px; cursor:pointer;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Save &amp; Apply
+                            Save and Apply
                         </button>
                         <button type="button" id="cb-close-btn" class="cb-close-btn" title="Close (Esc)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                     </div>
@@ -460,11 +460,11 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                     </button>
                     <button type="button" class="cb-tab-btn" data-tab="layout">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line><line x1="12" y1="3" x2="12" y2="21"></line></svg>
-                        UI Dividers &amp; Layout
+                        UI Dividers and Layout
                     </button>
                     <button type="button" class="cb-tab-btn" data-tab="more">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                        More Settings &amp; Diagnostics
+                        More Settings and Diagnostics
                     </button>
                 </div>
 
@@ -482,7 +482,7 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                                 </div>
                                 <div style="font-weight:700; font-size:0.95rem; color:var(--text-primary); margin-bottom:0.25rem;">Upload Custom Font File</div>
-                                <p style="font-size:0.8rem; color:var(--text-secondary); margin:0 0 0.75rem 0;">Drag &amp; drop or click to upload <strong>.ttf, .otf, .woff, or .woff2</strong> font file.</p>
+                                <p style="font-size:0.8rem; color:var(--text-secondary); margin:0 0 0.75rem 0;">Drag and drop or click to upload <strong>.ttf, .otf, .woff, or .woff2</strong> font file.</p>
                                 <button type="button" class="btn btn-sm btn-primary" id="cb-btn-browse-font" style="padding:0.4rem 1rem; font-size:0.82rem; font-weight:700;">
                                     Choose Font File
                                 </button>
@@ -554,7 +554,7 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                                     </button>
                                     <button type="button" id="cb-btn-apply-refresh" class="btn btn-primary" style="font-size:0.85rem; font-weight:700; padding:0.5rem 1.25rem; display:inline-flex; align-items:center; gap:5px;">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                                        Save &amp; Refresh Index
+                                        Save and Refresh Index
                                     </button>
                                 </div>
                             </div>
@@ -568,7 +568,7 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                             
                             <!-- 0. Theme Mode (Light / Dark / System) -->
                             <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:1.15rem;">
-                                <label style="font-weight:700; font-size:0.9rem; color:var(--text-primary); display:block; margin-bottom:0.25rem;">Appearance &amp; Theme Mode</label>
+                                <label style="font-weight:700; font-size:0.9rem; color:var(--text-primary); display:block; margin-bottom:0.25rem;">Appearance and Theme Mode</label>
                                 <p style="font-size:0.8rem; color:var(--text-secondary); margin:0 0 0.75rem 0;">Choose your visual mode: Clean Light (Default), Premium Graphite Dark, or OS System auto-sync.</p>
                                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:0.5rem;" id="cb-theme-mode-group">
                                     <button type="button" class="btn btn-sm cb-theme-btn" data-theme-mode="light" style="font-size:0.82rem; font-weight:700; padding:0.45rem 0.65rem; justify-content:center; display:flex; align-items:center; gap:6px;">
@@ -673,7 +673,7 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
 
                             <!-- 3. Workspace Density -->
                             <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:1.15rem;">
-                                <label style="font-weight:700; font-size:0.9rem; color:var(--text-primary); display:block; margin-bottom:0.25rem;">Workspace Density &amp; Spacing</label>
+                                <label style="font-weight:700; font-size:0.9rem; color:var(--text-primary); display:block; margin-bottom:0.25rem;">Workspace Density and Spacing</label>
                                 <p style="font-size:0.8rem; color:var(--text-secondary); margin:0 0 0.75rem 0;">Adjust padding and vertical compact density for data lists and forms.</p>
                                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                                     <button type="button" class="btn btn-sm btn-primary cb-density-btn" data-density="comfortable" style="font-size:0.82rem; font-weight:700; padding:0.4rem 1rem;">
@@ -707,7 +707,7 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                                     Reset Layout Defaults
                                 </button>
                                 <button type="button" id="cb-btn-save-layout" class="btn btn-primary" style="font-size:0.85rem; font-weight:700; padding:0.5rem 1.25rem;">
-                                    Save &amp; Apply Layout
+                                    Save and Apply Layout
                                 </button>
                             </div>
 
@@ -719,12 +719,12 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                         <div style="display:flex; flex-direction:column; gap:1.25rem;">
                             
                             <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:1.25rem;">
-                                <h4 style="margin:0 0 0.35rem 0; font-size:0.95rem; font-weight:800; color:var(--text-primary);">Browser Cache &amp; Workspace Index</h4>
+                                <h4 style="margin:0 0 0.35rem 0; font-size:0.95rem; font-weight:800; color:var(--text-primary);">Browser Cache and Workspace Index</h4>
                                 <p style="font-size:0.82rem; color:var(--text-secondary); margin:0 0 0.85rem 0;">Re-index local caches, flush temporary storage, and refresh browser workspace.</p>
                                 <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                                     <button type="button" id="cb-btn-refresh-index" class="btn btn-primary" style="font-size:0.82rem; font-weight:700; padding:0.45rem 1rem; display:inline-flex; align-items:center; gap:5px;">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                                        Refresh Index &amp; Sync
+                                        Refresh Index and Sync
                                     </button>
                                     <button type="button" id="cb-btn-clear-cache" class="btn btn-secondary" style="font-size:0.82rem; font-weight:700; padding:0.45rem 1rem;">
                                         Clear Local Cache
@@ -922,7 +922,7 @@ const attachCriticalBoardEvents = (overlay, existingLayoutConfig) => {
                 statusBanner.style.background = 'rgba(21,128,61,0.08)';
                 statusBanner.style.color = '#15803d';
                 statusBanner.style.border = '1px solid rgba(21,128,61,0.25)';
-                statusBanner.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block; vertical-align:-2px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span><strong>Font Verified &amp; Usable!</strong> "${name}" is valid and ready to apply across PriceLister.</span>`;
+                statusBanner.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block; vertical-align:-2px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span><strong>Font Verified and Usable!</strong> "${name}" is valid and ready to apply across PriceLister.</span>`;
             }
         } catch (err) {
             console.warn("Font test failed:", err);

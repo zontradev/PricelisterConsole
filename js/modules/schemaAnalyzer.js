@@ -208,11 +208,11 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </button>
                         <button class="schema-blueprint-tab-btn ${activeTab === 'business-clients' ? 'active' : ''}" data-tab="business-clients">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path></svg>
-                            Parties &amp; Client Matrix
+                            Parties and Client Matrix
                         </button>
                         <button class="schema-blueprint-tab-btn ${activeTab === 'geography-analytics' ? 'active' : ''}" data-tab="geography-analytics">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                            Geography &amp; Region (${geoSchema.regionsFlat.length})
+                            Geography and Region (${geoSchema.regionsFlat.length})
                         </button>
                         <button class="schema-blueprint-tab-btn ${activeTab === 'schema-health' ? 'active' : ''}" data-tab="schema-health">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -1718,7 +1718,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                 <div class="schema-card-glass" style="padding:1.4rem; margin-bottom:1.25rem;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
                         <div>
-                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">All Parties &amp; Client Bio Matrix</h3>
+                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">All Parties and Client Bio Matrix</h3>
                             <p style="color:var(--text-secondary); margin:0.2rem 0 0 0; font-size:0.85rem;">Account spend velocity bars, geography origin (Country &gt; Region &gt; Sub-Region), and fulfillment status.</p>
                         </div>
                         <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">${allPartyStats.length} Registered Profiles</span>
@@ -1729,7 +1729,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <table class="table" style="width:100%; font-size:0.85rem; border-collapse:collapse;">
                                 <thead>
                                     <tr style="border-bottom:1px solid rgba(0,0,0,0.08); text-align:left; color:var(--text-muted); font-size:0.74rem; text-transform:uppercase;">
-                                        <th style="padding:0.65rem 0.75rem;">Account &amp; Role</th>
+                                        <th style="padding:0.65rem 0.75rem;">Account and Role</th>
                                         <th style="padding:0.65rem 0.75rem;">Geography Origin</th>
                                         <th style="padding:0.65rem 0.75rem; width:210px;">Spend Proportion Bar</th>
                                         <th style="padding:0.65rem 0.75rem; text-align:right;">Invoices</th>
@@ -1839,7 +1839,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                 <div class="schema-card-glass" style="padding:1.4rem; margin-bottom:1.25rem;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.15rem;">
                         <div>
-                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">Geography &amp; Regional Performance Bars</h3>
+                            <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#09090b;">Geography and Regional Performance Bars</h3>
                             <p style="margin:0.2rem 0 0 0; font-size:0.84rem; color:var(--text-secondary);">Compare territory revenue, paid fulfillment, party mix, top buyers, and product pull across your geography tree.</p>
                         </div>
                         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
@@ -1963,7 +1963,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             </div>
                         ` : `
                             <div style="text-align:center; padding:2rem; color:#059669; font-size:0.85rem; font-weight:600;">
-                                Every Customer, Client &amp; Business has Country, Region &amp; Sub-Region mapped cleanly.
+                                Every Customer, Client and Business has Country, Region and Sub-Region mapped cleanly.
                             </div>
                         `}
                     </div>

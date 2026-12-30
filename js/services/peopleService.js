@@ -114,7 +114,7 @@ export const getPeopleService = (workspaceId) => {
 
             if (connectedInvs.length > 0) {
                 const count = connectedInvs.length;
-                throw new Error(`Can't Delete customer. The Customer is used by ${count} invoice${count > 1 ? 's' : ''}. You have to Delete those invoices or edit this customer.`);
+                throw new Error(`Cannot Delete customer. The Customer is used by ${count} invoice${count > 1 ? 's' : ''}. You have to Delete those invoices or edit this customer.`);
             }
 
             await clientRepo.delete(id);
@@ -253,7 +253,7 @@ export const getPeopleService = (workspaceId) => {
 
             if (connectedInvs.length > 0) {
                 const count = connectedInvs.length;
-                throw new Error(`Can't Delete business. The Business is used by ${count} invoice${count > 1 ? 's' : ''}. You have to Delete those invoices or edit this business.`);
+                throw new Error(`Cannot Delete business. The Business is used by ${count} invoice${count > 1 ? 's' : ''}. You have to Delete those invoices or edit this business.`);
             }
 
             await businessRepo.delete(id);
@@ -322,7 +322,7 @@ export const getPeopleService = (workspaceId) => {
 
             if (connectedInvs.length > 0) {
                 const count = connectedInvs.length;
-                throw new Error(`Can't Delete client. The Client is used by ${count} invoice${count > 1 ? 's' : ''}. You have to Delete those invoices or edit this client.`);
+                throw new Error(`Cannot Delete client. The Client is used by ${count} invoice${count > 1 ? 's' : ''}. You have to Delete those invoices or edit this client.`);
             }
 
             await clientRepo.delete(id);

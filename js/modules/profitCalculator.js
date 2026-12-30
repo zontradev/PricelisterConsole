@@ -66,7 +66,7 @@ export const renderProfitCalculator = async (container, workspaceId) => {
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
                     <div>
                         <div style="display:flex; align-items:center; gap:0.6rem;">
-                            <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Profit &amp; Margin Calculator</h2>
+                            <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Profit and Margin Calculator</h2>
                             <span class="badge" style="background:#FAFAFA; color:#18181B; border:1px solid #E4E4E7; font-size:0.75rem; font-weight:700; padding:0.2rem 0.6rem; border-radius:6px;">Commercial Pricing</span>
                         </div>
                         <p style="margin:0.25rem 0 0 0; font-size:0.88rem; color:var(--text-secondary);">
@@ -99,7 +99,7 @@ export const renderProfitCalculator = async (container, workspaceId) => {
                         Set Price from Target Margin
                     </button>
                     <button type="button" class="btn-pc-tab ${activeTab === 'volume' ? 'active' : ''}" data-tab="volume" style="padding:0.6rem 1.25rem; font-size:0.88rem; font-weight:700; background:none; border:none; border-bottom:2px solid ${activeTab === 'volume' ? '#18181B' : 'transparent'}; color:${activeTab === 'volume' ? '#18181B' : 'var(--text-secondary)'}; cursor:pointer;">
-                        Volume &amp; Breakeven Forecast
+                        Volume and Breakeven Forecast
                     </button>
                 </div>
 
@@ -195,7 +195,7 @@ export const renderProfitCalculator = async (container, workspaceId) => {
                             <div class="card" style="background:#ffffff; border:1px solid #E4E4E7; border-radius:16px; padding:1.75rem; box-shadow:0 4px 20px rgba(0,0,0,0.02);">
                                 
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
-                                    <h4 style="margin:0; font-size:1.1rem; font-weight:800; color:var(--text-primary);">Calculated Profit &amp; Margin</h4>
+                                    <h4 style="margin:0; font-size:1.1rem; font-weight:800; color:var(--text-primary);">Calculated Profit and Margin</h4>
                                     <span class="badge" style="background:#FAFAFA; border:1px solid #E4E4E7; color:#18181B; font-weight:700; font-size:0.75rem; padding:0.2rem 0.6rem; border-radius:999px;">
                                         ${unitProfit >= 0 ? 'Profitable' : 'Loss'}
                                     </span>

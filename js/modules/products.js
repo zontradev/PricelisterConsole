@@ -4267,11 +4267,10 @@ export const renderProducts = async (container, workspaceId) => {
         bar.innerHTML = `
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span style="font-weight:700; color:var(--text-primary, #09090b);">Showing ${loaded.toLocaleString()} of ${total.toLocaleString()} products</span>
-                <span style="font-size:10px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid var(--border-color, #cbd5e1); color:var(--text-secondary, #64748b);">Window Cap: ${MAX_WINDOW_SIZE}/fetch</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
                 ${prdWindowState.hasMore
-                    ? `<button type="button" id="btn-prd-load-next-window" ${prdWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${prdWindowState.loading ? 'Loading...' : `Load Next ${Math.min(MAX_WINDOW_SIZE, remaining)}`}</button>`
+                    ? `<button type="button" id="btn-prd-load-next-window" ${prdWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${prdWindowState.loading ? 'Loading...' : 'Load More'}</button>`
                     : `<span style="font-size:11px; font-weight:600; color:#16a34a;">All products loaded</span>`}
             </div>
         `;

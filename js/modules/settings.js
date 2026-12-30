@@ -13,6 +13,7 @@ import { openBannerPickerModal, CURATED_BANNER_PRESETS } from './bannerModal.js'
 import { COUNTRIES_LIST } from '../../DataModel.js';
 import { CURRENCY_LIST, getCurrencyByCode } from '../utils/currencyData.js';
 import { getThemeMode, applyThemeMode } from '../utils/themeManager.js';
+import { getActivePlanTier, getPlanTheme, getHeroFrameCss, renderPlanTierBadgeHtml, isPremiumBannerTier, MAX_DESIGNER_WALLPAPERS, saveMaxCustomWallpaper } from '../utils/planTierTheme.js';
 
 const db = getFirestore(firebaseApp);
 
@@ -338,174 +339,254 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const wsUpdateTimestamp = currentSettings.updateTimestamp || (updatedDateObj ? updatedDateObj.toISOString() : '');
         const wsUpdatorEmail = currentSettings.updatorEmail || wsData.updatorEmail || wsCreatorEmail;
         const currentColorMode = localStorage.getItem('pricelister_color_mode') || 'light';
+        const activePlanTier = getActivePlanTier(wsData);
+        const isPremiumTier = isPremiumBannerTier(activePlanTier);
+        const planTheme = getPlanTheme(activePlanTier);
+        const heroFrameCss = getHeroFrameCss(activePlanTier);
 
         // Render Advanced Settings Interface
         container.innerHTML = `
-            <div class="advanced-settings-wrapper" style="width: 100%; margin: 0; padding: 0.25rem 0 3.5rem;">
-                
-                <!-- TOP HEADER HERO -->
-                <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 16px; padding: 1rem 1.35rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 2px 10px rgba(15,23,42,0.03);">
-                    <div style="display: flex; align-items: center; gap: 0.9rem;">
-                        <div style="width: 44px; height: 44px; border-radius: 12px; background: #ffffff; color: #09090b; border: 1.5px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); flex-shrink: 0;">
-                            ${escapeHtml((wsDisplayName.charAt(0) || 'W').toUpperCase())}
-                        </div>
-                        <div>
-                            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #09090b; letter-spacing: -0.02em;">Workspace Settings &amp; Brand</h2>
-                                <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 6px; background: #f8fafc; color: #09090b; border: 1px solid #cbd5e1;">
-                                    ${isAdmin ? 'Creator Admin' : 'Co-Admin'}
-                                </span>
-                            </div>
-                            <p style="margin: 0.15rem 0 0 0; color: #64748b; font-size: 0.82rem;">
-                                Configure workspace logo (1:1), high-res cover banner (16:9 / 1920×1080), brand credentials, regional currency, automated stock vending, and receipts.
-                            </p>
-                        </div>
-                    </div>
+            <style id="settings-pro-styles">
+                .advanced-settings-wrapper {
+                    width: 100%;
+                    max-width: none;
+                    margin: 0;
+                    padding: 0 0 3rem;
+                    box-sizing: border-box;
+                }
+                .advanced-settings-wrapper .st-layout-grid {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) 264px;
+                    gap: 18px;
+                    align-items: start;
+                }
+                @media (max-width: 980px) {
+                    .advanced-settings-wrapper .st-layout-grid {
+                        grid-template-columns: 1fr;
+                    }
+                    .advanced-settings-wrapper .st-options-rail {
+                        order: -1;
+                        position: static !important;
+                    }
+                }
+                .advanced-settings-wrapper .st-content-col {
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                }
+                .advanced-settings-wrapper .st-page-head {
+                    display: flex;
+                    align-items: flex-end;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                    padding-bottom: 12px;
+                    margin-bottom: 16px;
+                    border-bottom: 1px solid var(--border-color, #e4e4e7);
+                }
+                .advanced-settings-wrapper .st-page-title {
+                    margin: 0;
+                    font-size: 20px;
+                    font-weight: 800;
+                    letter-spacing: -0.02em;
+                    color: var(--text-primary, #09090b);
+                }
+                .advanced-settings-wrapper .st-page-sub {
+                    margin: 4px 0 0;
+                    font-size: 13px;
+                    color: var(--text-secondary, #64748b);
+                }
+                .advanced-settings-wrapper .st-role-pill {
+                    font-size: 10px;
+                    font-weight: 700;
+                    letter-spacing: 0.04em;
+                    text-transform: uppercase;
+                    padding: 3px 9px;
+                    border-radius: 999px;
+                    border: 1px solid var(--border-color, #d4d4d8);
+                    color: var(--text-secondary, #64748b);
+                    background: var(--bg-card, #ffffff);
+                }
+                .advanced-settings-wrapper .st-options-rail {
+                    position: sticky;
+                    top: 12px;
+                    z-index: 40;
+                    background: var(--bg-card, #ffffff);
+                    border: 1px solid var(--border-color, #e4e4e7);
+                    border-radius: 14px;
+                    padding: 14px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                }
+                .advanced-settings-wrapper .st-rail-head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    padding-bottom: 10px;
+                    border-bottom: 1px solid var(--border-color, #e4e4e7);
+                }
+                .advanced-settings-wrapper .st-rail-title {
+                    font-size: 11px;
+                    font-weight: 800;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    color: var(--text-secondary, #64748b);
+                }
+                .advanced-settings-wrapper .st-rail-nav {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 5px;
+                }
+                .advanced-settings-wrapper .settings-top-btn {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px;
+                    width: 100%;
+                    height: 36px;
+                    padding: 0 12px;
+                    border-radius: 999px;
+                    border: 1px solid transparent;
+                    background: transparent;
+                    color: var(--text-secondary, #64748b);
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    text-align: left;
+                    cursor: pointer;
+                    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+                }
+                .advanced-settings-wrapper .settings-top-btn:hover {
+                    color: var(--text-primary, #09090b);
+                    background: var(--surface-50, rgba(128,128,128,0.06));
+                    border-color: var(--border-color, #e4e4e7);
+                }
+                .advanced-settings-wrapper .settings-top-btn.active {
+                    background: #F1F5F9 !important;
+                    color: #09090B !important;
+                    border: 1px solid #CBD5E1 !important;
+                    box-shadow: none !important;
+                    font-weight: 700;
+                }
+                [data-theme="dark"] .advanced-settings-wrapper .settings-top-btn.active,
+                body.dark-mode .advanced-settings-wrapper .settings-top-btn.active {
+                    background: rgba(255, 255, 255, 0.08) !important;
+                    color: #F4F4F5 !important;
+                    border-color: rgba(255, 255, 255, 0.18) !important;
+                    box-shadow: none !important;
+                }
+                .advanced-settings-wrapper .st-rail-foot {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    padding-top: 10px;
+                    border-top: 1px solid var(--border-color, #e4e4e7);
+                }
+                .advanced-settings-wrapper .settings-tab-pane .card {
+                    border-radius: 12px !important;
+                    border: 1px solid var(--border-color, #e4e4e7) !important;
+                    box-shadow: none !important;
+                    background: var(--bg-card, #ffffff) !important;
+                }
+            </style>
+            <div class="advanced-settings-wrapper">
 
-                    <div style="display: flex; gap: 0.55rem; align-items: center; flex-wrap: wrap;">
-                        <button type="button" class="btn btn-secondary" onclick="window.location.hash='#/workspace'" style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; padding: 0.5rem 0.9rem; border-radius: 8px; background: #ffffff; color: #09090b; border: 1px solid #cbd5e1;">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                            <span>Workspace Hub</span>
+                <!-- CLEAN PAGE HEADER -->
+                <div class="st-page-head">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <h2 class="st-page-title">Workspace Settings</h2>
+                            <span class="st-role-pill">${isAdmin ? 'Admin' : 'Co-Admin'}</span>
+                        </div>
+                        <p class="st-page-sub">Manage your workspace identity, region, invoicing, and team preferences.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline" onclick="window.location.hash='#/workspace'" style="height:34px; padding:0 12px; border-radius:8px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); cursor:pointer;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                            <span>Workspace</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- LIVE INTERACTIVE BRAND HERO PREVIEW CARD -->
+                <!-- FULL-WIDTH 2-COLUMN LAYOUT: CONTENT LEFT, OPTIONS RIGHT -->
+                <div class="st-layout-grid">
+                    <div class="st-content-col">
+
+                <!-- LIVE BRAND PREVIEW HERO -->
                 <div id="settings-live-brand-hero" style="
                     position: relative;
-                    border-radius: 16px;
+                    border-radius: 14px;
                     overflow: hidden;
-                    background: ${bannerUrl ? `url('${escapeHtml(bannerUrl)}') center/cover no-repeat, #18181b` : 'linear-gradient(135deg, #09090b 0%, #18181b 50%, #27272a 100%)'};
+                    background: ${bannerUrl ? `url('${escapeHtml(bannerUrl)}') center/cover no-repeat, #18181b` : 'linear-gradient(135deg, #09090b 0%, #18181b 55%, #27272a 100%)'};
                     color: #ffffff;
-                    box-shadow: 0 12px 32px -8px rgba(0,0,0,0.22);
-                    border: 1.5px solid rgba(255,255,255,0.12);
-                    margin-bottom: 0.75rem;
-                    transition: background 0.3s ease;
+                    ${heroFrameCss}
+                    margin: 0;
                 ">
-                    <!-- Dark Gradient Overlay for Readability -->
-                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9,9,11,0.4) 0%, rgba(9,9,11,0.88) 100%); backdrop-filter: blur(${bannerUrl ? '1px' : '0px'});"></div>
-                    
-                    <div style="position: relative; z-index: 2; padding: 1.6rem 1.85rem 1.25rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.25rem;">
-                        <div style="display: flex; gap: 1.15rem; align-items: center;">
-                            <!-- 1:1 Square Logo Preview Box -->
-                            <div id="hero-live-logo-wrap" style="width: 70px; height: 70px; border-radius: 14px; background: rgba(255,255,255,0.18); backdrop-filter: blur(12px); border: 2px solid rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; box-shadow: 0 6px 16px rgba(0,0,0,0.28);">
+                    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9,9,11,0.34) 0%, rgba(9,9,11,0.86) 100%);"></div>
+
+                    <div style="position: relative; z-index: 2; padding: 1.45rem 1.5rem 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <div id="hero-live-logo-wrap" style="width: 64px; height: 64px; border-radius: 14px; background: rgba(255,255,255,0.14); backdrop-filter: blur(10px); border: 1.5px solid ${planTheme.avatarBorder}; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
                                 <img id="hero-live-logo-img" src="${escapeHtml(logoUrl)}" alt="Logo" style="width: 100%; height: 100%; object-fit: contain; padding: 4px; ${logoUrl ? '' : 'display:none;'}">
-                                <span id="hero-live-logo-fallback" style="font-size: 1.9rem; font-weight: 800; color: #ffffff; ${logoUrl ? 'display:none;' : 'display:flex;'}">
+                                <span id="hero-live-logo-fallback" style="font-size: 1.65rem; font-weight: 800; color: #ffffff; ${logoUrl ? 'display:none;' : 'display:flex;'}">
                                     ${escapeHtml((wsDisplayName.charAt(0) || 'W').toUpperCase())}
                                 </span>
                             </div>
 
                             <div>
-                                <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
-                                    <h1 id="hero-live-title" style="margin: 0; font-size: 1.55rem; font-weight: 800; color: #ffffff; letter-spacing: -0.02em;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                    <h1 id="hero-live-title" style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #ffffff; letter-spacing: -0.02em;">
                                         ${escapeHtml(wsDisplayName)}
                                     </h1>
-                                    <span id="hero-live-industry-pill" style="font-size: 0.7rem; font-weight: 700; padding: 0.18rem 0.55rem; border-radius: 999px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(8px); text-transform: uppercase;">
+                                    ${renderPlanTierBadgeHtml(activePlanTier)}
+                                    <span id="hero-live-industry-pill" style="font-size: 0.66rem; font-weight: 700; padding: 0.16rem 0.52rem; border-radius: 999px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.26); text-transform: uppercase;">
                                         ${escapeHtml(wsIndustry)}
                                     </span>
-                                    <span style="font-size: 0.7rem; font-weight: 700; padding: 0.18rem 0.55rem; border-radius: 999px; background: rgba(255,255,255,0.15); color: #ffffff; border: 1px solid rgba(255,255,255,0.25); backdrop-filter: blur(8px);">
-                                        Verified Workspace
-                                    </span>
                                 </div>
-                                <p id="hero-live-tagline" style="margin: 0.25rem 0 0 0; font-size: 0.88rem; color: #e4e4e7; max-width: 650px; line-height: 1.4;">
+                                <p id="hero-live-tagline" style="margin: 0.22rem 0 0 0; font-size: 0.84rem; color: #d4d4d8; max-width: 620px; line-height: 1.4;">
                                     ${escapeHtml(wsTagline)}
                                 </p>
                             </div>
                         </div>
 
-                        <!-- Live Banner Switcher Quick Button -->
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
-                            <button type="button" id="btn-hero-change-banner" class="btn" style="background: rgba(255,255,255,0.92); color: #18181b; font-weight: 700; font-size: 0.8rem; padding: 0.45rem 0.85rem; border-radius: 8px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.18); display: flex; align-items: center; gap: 0.4rem; cursor: pointer;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                                <span>Change Banner Image</span>
+                            <button type="button" id="btn-hero-change-banner" class="btn" style="background: rgba(255,255,255,0.94); color: #09090b; font-weight: 700; font-size: 0.78rem; padding: 0.45rem 0.85rem; border-radius: 8px; border: none; display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                <span>Change Banner</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Bottom Glass Info Strip (Separate Country, Region & Currency) -->
-                    <div style="background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(14px); border-top: 1px solid rgba(255,255,255,0.15); padding: 0.65rem 1.85rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; font-size: 0.78rem; color: #f1f5f9;">
-                        <div style="display: flex; align-items: center; gap: 0.4rem;">
-                            <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.04em;">Workspace ID:</span>
-                            <code style="font-family: monospace; font-weight: 700; color: #ffffff; background: rgba(255,255,255,0.12); padding: 0.12rem 0.45rem; border-radius: 5px;">${escapeHtml(wsIdText)}</code>
+                    <div style="position: relative; z-index: 2; background: rgba(9,9,11,0.56); backdrop-filter: blur(12px); border-top: 1px solid rgba(255,255,255,0.12); padding: 0.6rem 1.5rem; display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; font-size: 0.76rem; color: #e4e4e7;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <span style="opacity: 0.7; text-transform: uppercase; font-size: 0.68rem;">ID</span>
+                            <code style="font-family: ui-monospace, monospace; font-weight: 700; color: #ffffff; background: rgba(255,255,255,0.12); padding: 0.1rem 0.45rem; border-radius: 5px;">${escapeHtml(wsIdText)}</code>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.4rem;">
-                            <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Country:</span>
-                            <strong id="hero-live-country" style="color: #ffffff; display: flex; align-items: center; gap: 0.3rem;">
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <span style="opacity: 0.7; text-transform: uppercase; font-size: 0.68rem;">Country</span>
+                            <strong id="hero-live-country" style="color: #ffffff; display: flex; align-items: center; gap: 0.25rem;">
                                 <span>${escapeHtml(matchedCountry.flag || '')}</span>
                                 <span>${escapeHtml(wsCountry)}</span>
                             </strong>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.4rem;">
-                            <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Region:</span>
-                            <strong id="hero-live-region" style="color: #cbd5e1;">${escapeHtml(wsRegion || 'Global')}</strong>
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <span style="opacity: 0.7; text-transform: uppercase; font-size: 0.68rem;">Region</span>
+                            <strong id="hero-live-region" style="color: #d4d4d8;">${escapeHtml(wsRegion || 'Global')}</strong>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.4rem;">
-                            <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Sale Geography:</span>
-                            <strong id="hero-live-geography" style="color: #ffffff; background: rgba(255,255,255,0.14); padding: 0.1rem 0.45rem; border-radius: 5px; font-size: 0.72rem;">${wsSaleGeo === 'MULTI_COUNTRY' ? 'Multi Country' : 'Single Country'}</strong>
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <span style="opacity: 0.7; text-transform: uppercase; font-size: 0.68rem;">Scope</span>
+                            <strong id="hero-live-geography" style="color: #ffffff;">${wsSaleGeo === 'MULTI_COUNTRY' ? 'Multi Country' : 'Single Country'}</strong>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.4rem;">
-                            <span style="opacity: 0.75; text-transform: uppercase; font-size: 0.7rem;">Currency:</span>
-                            <strong id="hero-live-currency" style="color: #ffffff; font-family: monospace; font-size: 0.9rem;">
-                                ${escapeHtml(wsCurrencyCode)} (${escapeHtml(wsCurrency)})
-                            </strong>
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <span style="opacity: 0.7; text-transform: uppercase; font-size: 0.68rem;">Currency</span>
+                            <strong id="hero-live-currency" style="color: #ffffff; font-family: ui-monospace, monospace;">${escapeHtml(wsCurrencyCode)} (${escapeHtml(wsCurrency)})</strong>
                         </div>
-                        <div style="margin-left: auto; display: flex; align-items: center; gap: 0.4rem; opacity: 0.85;">
-                            <span>Est. ${escapeHtml(wsCreatedDate)}</span>
+                        <div style="margin-left: auto; opacity: 0.78;">
+                            <span>Since ${escapeHtml(wsCreatedDate)}</span>
                         </div>
                     </div>
-                </div>
-
-                <!-- ======================================================== -->
-                <!-- SETTINGS SECTIONS: LOCKED STICKY NAVIGATION BAR           -->
-                <!-- ======================================================== -->
-                <div class="settings-top-sections-bar" style="position: sticky; top: 0; z-index: 45; background: rgba(255, 255, 255, 0.97); border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 0.7rem 1rem; margin-bottom: 0.9rem; box-shadow: 0 6px 20px -4px rgba(15,23,42,0.06); backdrop-filter: blur(12px);">
-                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; margin-bottom: 0.55rem;">
-                        <div style="display: flex; align-items: center; gap: 0.55rem;">
-                            <div style="width: 28px; height: 28px; border-radius: 7px; background: #f8fafc; color: #09090b; border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                            </div>
-                            <span style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #09090b;">Settings Sections</span>
-                            <span id="rail-unsaved-pill" style="display: none; font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.55rem; border-radius: 999px; background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35); margin-left: 0.35rem;">Unsaved Changes</span>
-                        </div>
-
-                        <div style="display: flex; align-items: center; gap: 0.55rem; margin-left: auto;">
-                            <span style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; font-weight: 600; color: #475569; background: #f8fafc; padding: 0.25rem 0.6rem; border-radius: 6px; border: 1px solid #e2e8f0;">
-                                <span style="width: 6px; height: 6px; border-radius: 50%; background: ${isMock ? '#10B981' : '#0284c7'};"></span>
-                                <span>${isMock ? 'Demo Sandbox · Local' : 'Cloud Firestore · Live'}</span>
-                            </span>
-                            <button type="button" id="btn-top-save-settings" class="btn btn-save-clean" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 700; padding: 0.45rem 1.05rem; border-radius: 8px; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; cursor: not-allowed; transition: all 0.18s ease;">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                                <span class="btn-save-label">Save Settings</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <nav id="settings-top-nav" style="display: flex; gap: 0.45rem; overflow-x: auto; padding-top: 0.65rem; border-top: 1px solid #e2e8f0; scrollbar-width: thin;">
-                        <button type="button" class="settings-tab-btn settings-top-btn active" data-tab="tab-general" style="background:#ffffff; color:#09090b; border:1.5px solid #475569; box-shadow:0 1px 3px rgba(15,23,42,0.07);">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                            <span>General, Brand &amp; Media</span>
-                        </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-currency" style="background:transparent; color:#475569; border:1.5px solid transparent;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="6" x2="12" y2="18"></line><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-                            <span>Country &amp; Currency</span>
-                        </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-receipts" style="background:transparent; color:#475569; border:1.5px solid transparent;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                            <span>Receipts &amp; Invoicing</span>
-                        </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-vending" style="background:transparent; color:#475569; border:1.5px solid transparent;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-                            <span>Automation &amp; Stock</span>
-                        </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-data" style="background:transparent; color:#475569; border:1.5px solid transparent;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                            <span>Data &amp; Excel Tools</span>
-                        </button>
-                        <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-security" style="background:transparent; color:#475569; border:1.5px solid transparent;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                            <span>Security &amp; Danger Zone</span>
-                        </button>
-                    </nav>
                 </div>
 
                 <!-- ======================================================== -->
@@ -521,7 +602,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                                 </div>
                                 <div>
-                                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Brand Visual Media (Logo &amp; Banner)</h3>
+                                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Brand Visual Media (Logo and Banner)</h3>
                                     <p style="margin: 0; font-size: 0.8rem; color: var(--text-secondary);">Upload square logo and high-res wide banner to personalize receipts, storefront, and dashboard.</p>
                                 </div>
                             </div>
@@ -618,6 +699,12 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                                 <span>Choose from Internet Presets</span>
                                             </button>
 
+                                            ${isPremiumTier ? `
+                                                <button type="button" id="btn-pick-premium-banner" class="btn btn-sm" style="font-size: 0.8rem; font-weight: 700; padding: 0.45rem 0.95rem; display: flex; align-items: center; gap: 0.4rem; background: linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%); color: #78350f; border: 1.5px solid rgba(217, 155, 38, 0.55); border-radius: 8px; cursor: pointer;">
+                                                    <span>Premium Banners</span>
+                                                </button>
+                                            ` : ''}
+
                                             <input type="file" id="set-banner-file" accept="image/png, image/jpeg, image/webp" style="display: none;">
                                             <button type="button" id="btn-upload-ws-banner" class="btn btn-sm btn-secondary" style="font-size: 0.8rem; font-weight: 600; padding: 0.45rem 0.85rem; display: flex; align-items: center; gap: 0.35rem;">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
@@ -645,7 +732,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                 <div style="width: 34px; height: 34px; border-radius: 9px; background: rgba(59, 130, 246, 0.08); color: #18181B; display: flex; align-items: center; justify-content: center;">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                                 </div>
-                                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Business Identity &amp; Classification</h3>
+                                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Business Identity and Classification</h3>
                             </div>
 
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
@@ -695,7 +782,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                 <div style="width: 34px; height: 34px; border-radius: 9px; background: #F4F4F5; color: #18181B; display: flex; align-items: center; justify-content: center;">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                                 </div>
-                                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Official Contact &amp; Physical Location</h3>
+                                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Official Contact and Physical Location</h3>
                             </div>
 
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
@@ -736,7 +823,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                             <div>
                                 <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.55rem;">
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                                    Country &amp; Currency Preferences
+                                    Country and Currency Preferences
                                 </h3>
                                 <p style="margin: 0.25rem 0 0 0; color: var(--text-secondary); font-size: 0.88rem;">
                                     Country and accounting currency are two independent settings. The workspace can operate in one nation while using another nation's currency.
@@ -804,7 +891,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                 <div id="set-sale-geography-card" class="form-group" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:0.75rem; transition: all 0.25s ease;">
                                     <label style="font-weight: 800; font-size: 0.84rem; color: #09090b; margin-bottom: 0.35rem; display: flex; justify-content:space-between; align-items:center;">
                                         <span>Sale Geography Mode</span>
-                                        <a href="#/country-region" style="font-size:0.72rem; font-weight:700; color:#2563eb; text-decoration:none;">Open Country &amp; Region &gt;</a>
+                                        <a href="#/country-region" style="font-size:0.72rem; font-weight:700; color:#2563eb; text-decoration:none;">Open Country and Region &gt;</a>
                                     </label>
                                     <select id="set-sale-geography" class="form-control" style="border-radius: 8px; font-weight: 700; cursor: pointer; background:#ffffff; color:#09090b;">
                                         <option value="SINGLE_COUNTRY" ${wsSaleGeo === 'SINGLE_COUNTRY' ? 'selected' : ''}>Single Country (Workspace Country)</option>
@@ -895,7 +982,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                 <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(225, 29, 72, 0.08); color: #18181B; display: flex; align-items: center; justify-content: center;">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
                                 </div>
-                                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">Printout &amp; Ticket Details</h3>
+                                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">Printout and Ticket Details</h3>
                             </div>
 
                             <form id="settings-receipt-form" style="display: flex; flex-direction: column; gap: 1.15rem;">
@@ -1007,7 +1094,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                     <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: #18181B; display: flex; align-items: center; justify-content: center;">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                                     </div>
-                                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Excel &amp; CSV Migration Tools</h3>
+                                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Excel and CSV Migration Tools</h3>
                                 </div>
                                 <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.55; margin-bottom: 1.25rem;">
                                     Import hundreds of products simultaneously from spreadsheet templates or export complete catalog backups.
@@ -1036,7 +1123,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                     <div style="width: 32px; height: 32px; border-radius: 8px; background: #F4F4F5; color: #18181B; display: flex; align-items: center; justify-content: center;">
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3h18v18H3z"></path><path d="M3 9h18"></path><path d="M3 15h18"></path><path d="M9 3v18"></path><path d="M15 3v18"></path></svg>
                                     </div>
-                                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Market Inserter &amp; Export Backup</h3>
+                                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Market Inserter and Export Backup</h3>
                                 </div>
                                 <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.55; margin-bottom: 1.25rem;">
                                     Use the spreadsheet-like grid editor for ultra-fast bulk entry or download an encrypted full JSON backup.
@@ -1068,7 +1155,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                 <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.08); color: #18181B; display: flex; align-items: center; justify-content: center;">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
                                 </div>
-                                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">Unique Identifier &amp; Audit Trail</h3>
+                                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">Unique Identifier and Audit Trail</h3>
                             </div>
 
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
@@ -1100,15 +1187,15 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                         </div>
 
                         <!-- Danger Zone -->
-                        <div style="background: #ffffff; border: 1.5px solid rgba(239, 68, 68, 0.25); border-radius: 18px; padding: 1.75rem; box-shadow: 0 4px 20px rgba(239,68,68,0.03);">
+                        <div style="background: var(--bg-card); border: 1px solid rgba(220, 38, 38, 0.3); border-radius: 14px; padding: 1.5rem;">
                             <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.75rem;">
-                                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(239, 68, 68, 0.1); color: var(--danger); display: flex; align-items: center; justify-content: center;">
+                                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(239, 68, 68, 0.1); color: #dc2626; display: flex; align-items: center; justify-content: center;">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                                 </div>
-                                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--danger);">Danger Zone</h3>
+                                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #dc2626;">Danger Zone</h3>
                             </div>
                             
-                            <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.25rem;">
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.1rem;">
                                 ${isAdmin 
                                     ? 'Permanently destroy this workspace. All catalog products, invoices, categories, clients, and assets will be purged forever.' 
                                     : 'Disconnect your account from this workspace and remove your access.'}
@@ -1116,11 +1203,11 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
                             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
                                 ${isAdmin ? `
-                                    <button type="button" id="btn-delete-workspace" class="btn btn-outline" style="color: #ffffff; background: #18181B; border-color: #27272A; font-weight: 700; font-size: 0.85rem; padding: 0.6rem 1.25rem; border-radius: 10px;">
+                                    <button type="button" id="btn-delete-workspace" class="btn btn-outline" style="color: #dc2626; background: var(--bg-card); border: 1px solid rgba(220, 38, 38, 0.45); font-weight: 700; font-size: 0.82rem; padding: 0.55rem 1.15rem; border-radius: 999px;">
                                         Delete Entire Workspace
                                     </button>
                                 ` : `
-                                    <button type="button" id="btn-leave-workspace" class="btn btn-outline" style="color: var(--danger); border-color: rgba(239,68,68,0.4); font-weight: 700; font-size: 0.85rem; padding: 0.6rem 1.25rem; border-radius: 10px;">
+                                    <button type="button" id="btn-leave-workspace" class="btn btn-outline" style="color: #dc2626; background: var(--bg-card); border: 1px solid rgba(220, 38, 38, 0.45); font-weight: 700; font-size: 0.82rem; padding: 0.55rem 1.15rem; border-radius: 999px;">
                                         Leave Workspace
                                     </button>
                                 `}
@@ -1129,6 +1216,48 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
                     </div>
                 </div>
+
+                    </div> <!-- /.st-content-col -->
+
+                    <!-- RIGHT SIDE STICKY OPTIONS RAIL -->
+                    <aside class="st-options-rail" aria-label="Settings Sections">
+                        <div class="st-rail-head">
+                            <span class="st-rail-title">Settings Options</span>
+                            <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-secondary);">
+                                <span style="width: 6px; height: 6px; border-radius: 50%; background: ${isMock ? '#d97706' : '#16a34a'};"></span>
+                                <span>${isMock ? 'Local' : 'Live'}</span>
+                            </span>
+                        </div>
+
+                        <nav id="settings-top-nav" class="st-rail-nav">
+                            <button type="button" class="settings-tab-btn settings-top-btn active" data-tab="tab-general">
+                                <span>Brand and Media</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-currency">
+                                <span>Country and Currency</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-receipts">
+                                <span>Receipts and Invoicing</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-vending">
+                                <span>Automation and Stock</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-data">
+                                <span>Data and Backup</span>
+                            </button>
+                            <button type="button" class="settings-tab-btn settings-top-btn" data-tab="tab-security">
+                                <span>Security</span>
+                            </button>
+                        </nav>
+
+                        <div class="st-rail-foot">
+                            <span id="rail-unsaved-pill" style="display: none; text-align: center; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35);">Unsaved Changes</span>
+                            <button type="button" id="btn-top-save-settings" class="btn btn-save-clean" style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 700; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--bg-card); color: var(--text-secondary); border: 1px solid var(--border-color); cursor: not-allowed;">
+                                <span class="btn-save-label">Save Settings</span>
+                            </button>
+                        </div>
+                    </aside>
+                </div> <!-- /.st-layout-grid -->
 
             </div>
         `;
@@ -1143,14 +1272,9 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 tabBtns.forEach(b => {
                     const isActive = b.getAttribute('data-tab') === targetTab;
                     b.classList.toggle('active', isActive);
-                    if (b.classList.contains('settings-top-btn')) {
-                        b.style.background = isActive ? '#ffffff' : 'transparent';
-                        b.style.color = isActive ? '#09090b' : '#475569';
-                        b.style.borderColor = isActive ? '#475569' : 'transparent';
-                        b.style.boxShadow = isActive ? '0 1px 3px rgba(15,23,42,0.07)' : 'none';
-                    } else {
+                    if (!b.classList.contains('settings-top-btn')) {
                         b.style.border = isActive ? '1px solid var(--border-color)' : '1px solid transparent';
-                        b.style.background = isActive ? '#ffffff' : 'transparent';
+                        b.style.background = isActive ? 'var(--bg-card)' : 'transparent';
                         b.style.color = isActive ? 'var(--text-primary)' : 'var(--text-secondary)';
                     }
                 });
@@ -1697,6 +1821,60 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         btnPickInternetBanner?.addEventListener('click', triggerBannerModal);
         btnHeroChangeBanner?.addEventListener('click', triggerBannerModal);
 
+        // Open Premium Banners Picker Modal (Small Business, Large Business, and Max Business)
+        // Applies draft preview immediately and persists on Save Settings, just like normal banners.
+        container.querySelector('#btn-pick-premium-banner')?.addEventListener('click', () => {
+            if (!isPremiumTier) return;
+            const existing = document.getElementById('settings-premium-banner-modal');
+            if (existing) existing.remove();
+
+            const currentDraft = (bannerUrlInput?.value || bannerUrl || '').trim();
+            const overlay = document.createElement('div');
+            overlay.id = 'settings-premium-banner-modal';
+            overlay.style.cssText = 'position:fixed; inset:0; z-index:100030; background:rgba(15,23,42,0.52); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1.25rem;';
+            overlay.innerHTML = `
+                <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:18px; max-width:720px; width:100%; padding:1.5rem; box-shadow:0 24px 64px rgba(15,23,42,0.22); color:#09090b;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem;">
+                        <div>
+                            <h3 style="margin:0; font-size:1.1rem; font-weight:800; color:#09090b;">Premium Banners</h3>
+                            <p style="margin:0.2rem 0 0; font-size:0.8rem; color:#64748b;">Select a banner to preview, then click Save Settings to apply across all platforms.</p>
+                        </div>
+                        <button type="button" id="spb-close" aria-label="Close" style="width:34px; height:34px; border-radius:50%; border:1px solid #e2e8f0; background:#f8fafc; color:#09090b; font-size:1.1rem; line-height:1; cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:0.85rem;">
+                        ${MAX_DESIGNER_WALLPAPERS.map((wp) => {
+                            const isSel = currentDraft === wp.url;
+                            return `
+                                <button type="button" data-spb-url="${escapeHtml(wp.url)}" style="padding:0; text-align:left; border-radius:12px; overflow:hidden; cursor:pointer; background:#ffffff; border:${isSel ? '2px solid #d97706' : '1px solid #e2e8f0'}; transition:border-color 0.15s ease;">
+                                    <img src="${escapeHtml(wp.url)}" alt="${escapeHtml(wp.label)}" style="width:100%; height:98px; object-fit:cover; display:block;">
+                                    <div style="padding:0.6rem 0.75rem;">
+                                        <div style="font-size:0.8rem; font-weight:700; color:#09090b;">${escapeHtml(wp.label)}</div>
+                                        <div style="font-size:0.7rem; color:#64748b; margin-top:2px;">${escapeHtml(wp.subtitle)}</div>
+                                    </div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            overlay.querySelector('#spb-close')?.addEventListener('click', () => overlay.remove());
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+            overlay.querySelectorAll('[data-spb-url]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const chosenUrl = btn.getAttribute('data-spb-url') || '';
+                    if (!chosenUrl) return;
+                    selectedWsBannerFile = null;
+                    if (bannerUrlInput) bannerUrlInput.value = chosenUrl;
+                    updateBannerDisplay(chosenUrl);
+                    checkDirty();
+                    overlay.remove();
+                    showAlert.success('Banner selected. Click Save Settings to apply.');
+                });
+            });
+        });
+
         // Live Brand Title, Tagline, Industry, and Email Sync
         nameInput?.addEventListener('input', (e) => {
             const val = e.target.value.trim() || 'Workspace';
@@ -1905,6 +2083,14 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 }
 
                 currentSettings = { ...currentSettings, ...updatedPayload };
+                if (window.__activeWorkspace) {
+                    window.__activeWorkspace.bannerUrl = finalBannerUrl;
+                }
+                if (finalBannerUrl) {
+                    saveMaxCustomWallpaper(workspaceId, finalBannerUrl);
+                } else {
+                    saveMaxCustomWallpaper(workspaceId, '');
+                }
                 selectedWsLogoFile = null;
                 selectedWsBannerFile = null;
 

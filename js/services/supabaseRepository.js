@@ -753,6 +753,26 @@ export const supabaseRepository = {
         return !!data;
     },
 
+    async getPendingActivationEvent() {
+        const client = getSupabaseClient();
+        if (!client) return null;
+        const { data, error } = await withSupabaseAuthRetry((c) =>
+            c.rpc('rpc_get_pending_activation_event')
+        );
+        if (error || !data) return null;
+        return data;
+    },
+
+    async ackActivationEvent(eventId) {
+        if (!eventId) return false;
+        const client = getSupabaseClient();
+        if (!client) return false;
+        const { data, error } = await withSupabaseAuthRetry((c) =>
+            c.rpc('rpc_ack_activation_event', { p_event_id: eventId })
+        );
+        return !error && Boolean(data?.ok);
+    },
+
     // ── SERVER-CACHED EXECUTIVE OVERVIEW & 250-ROW WINDOWED PAGINATION ──────────
     async getExecutiveOverview({ workspaceUuid = null, period = '30d', channel = 'all', forceRefresh = false } = {}) {
         const { data, error } = await withSupabaseAuthRetry((c) =>

@@ -404,7 +404,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                         <span style="font-size:0.78rem; font-weight:800; color:#09090b; text-transform:uppercase; letter-spacing:0.03em;">
                                             Country &gt; Region &gt; Sub-Region <span style="color:#dc2626;">*</span>
                                         </span>
-                                        <a href="#/country-region" style="font-size:0.73rem; font-weight:700; color:#2563eb; text-decoration:none;">Open Country &amp; Region &gt;</a>
+                                        <a href="#/country-region" style="font-size:0.73rem; font-weight:700; color:#2563eb; text-decoration:none;">Open Country and Region &gt;</a>
                                     </div>
 
                                     <input type="hidden" id="person-country" value="">
@@ -417,7 +417,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     </div>
 
                                     <div id="person-geo-helper" style="font-size:0.72rem; color:#64748b;">
-                                        Select Country &gt; Region &gt; Sub-Region (all 3 required). You can also add new Regions &amp; Sub-Regions inline.
+                                        Select Country &gt; Region &gt; Sub-Region (all 3 required). You can also add new Regions and Sub-Regions inline.
                                     </div>
                                 </div>
 
@@ -971,7 +971,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     <span style="color:var(--text-primary);">${escapeHtml(p.address || '—')}</span>
                                 </div>
                                 <div>
-                                    <span style="color:var(--text-muted); font-size:0.75rem; font-weight:600; text-transform:uppercase; display:block;">Country &amp; Region</span>
+                                    <span style="color:var(--text-muted); font-size:0.75rem; font-weight:600; text-transform:uppercase; display:block;">Country and Region</span>
                                     <span style="color:var(--text-primary); font-weight:600;">
                                         ${p.country || p.region
                                             ? `${escapeHtml(findCountryMeta(p.country).flag || '')} ${escapeHtml(p.country || '—')}${p.region ? ` • ${escapeHtml(p.region)}` : ''}${p.subRegion ? ` / ${escapeHtml(p.subRegion)}` : ''}`
@@ -3359,7 +3359,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                 }
 
                 if (stats.count > 0) {
-                    showAlert.error(`Can't Delete ${typeName}. The ${typeCap} is used by ${stats.count} invoice${stats.count > 1 ? 's' : ''}. You have to Delete those invoices or edit this ${typeName}.`);
+                    showAlert.error(`Cannot Delete ${typeName}. The ${typeCap} is used by ${stats.count} invoice${stats.count > 1 ? 's' : ''}. You have to Delete those invoices or edit this ${typeName}.`);
                     return;
                 }
 

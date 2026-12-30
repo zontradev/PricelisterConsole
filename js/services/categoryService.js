@@ -34,7 +34,7 @@ export const getCategoryService = (workspaceId) => {
 
         updateCategory: async (id, categoryData, workerPermission = null) => {
             if (workerPermission && workerPermission.disableUpdate) {
-                throw new Error("You don't have permission to update categories.");
+                throw new Error("You do not have permission to update categories.");
             }
 
             const existingCategories = await repo.getAll();
@@ -51,7 +51,7 @@ export const getCategoryService = (workspaceId) => {
 
         deleteCategory: async (id, workerPermission = null) => {
             if (workerPermission && workerPermission.disableDelete) {
-                throw new Error("You don't have permission to delete categories.");
+                throw new Error("You do not have permission to delete categories.");
             }
             
             // Check if any active products are using this category
@@ -75,7 +75,7 @@ export const getCategoryService = (workspaceId) => {
 
             if (connectedProds.length > 0) {
                 const count = connectedProds.length;
-                throw new Error(`Can't Delete category. The Category is used by ${count} product${count > 1 ? 's' : ''}. You have to Delete those products or rename this category.`);
+                throw new Error(`Cannot Delete category. The Category is used by ${count} product${count > 1 ? 's' : ''}. You have to Delete those products or rename this category.`);
             }
 
             await repo.delete(id);

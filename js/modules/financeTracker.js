@@ -108,13 +108,13 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
                     <div>
                         <div style="display:flex; align-items:center; gap:0.6rem;">
-                            <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:#18181B; letter-spacing:-0.02em;">Finance &amp; Customer ${regConfig.paymentTerm} Studio</h2>
+                            <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:#18181B; letter-spacing:-0.02em;">Finance and Customer ${regConfig.paymentTerm} Studio</h2>
                             <span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; font-size:0.75rem; font-weight:700; padding:0.2rem 0.6rem; border-radius:999px;">
                                 Enterprise Liquidity
                             </span>
                         </div>
                         <p style="margin:0.25rem 0 0 0; font-size:0.88rem; color:#71717A;">
-                            General ledger, bank &amp; cash accounts, interactive ${regConfig.paymentTerm.toLowerCase()} calculations, installment tracking, and payment collection.
+                            General ledger, bank and cash accounts, interactive ${regConfig.paymentTerm.toLowerCase()} calculations, installment tracking, and payment collection.
                         </p>
                     </div>
 
@@ -138,7 +138,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                     </button>
                     <button class="finance-tab-btn ${activeTab === 'transactions' ? 'active' : ''}" data-tab="transactions">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                        Transactions &amp; Ledger
+                        Transactions and Ledger
                     </button>
                     <button class="finance-tab-btn ${activeTab === 'accounts' ? 'active' : ''}" data-tab="accounts">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"></path><circle cx="16" cy="14" r="2"></circle><path d="M4 11h16"></path></svg>
@@ -278,7 +278,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                         <div style="font-size:1.6rem; font-weight:800; color:#18181B;">
                             ${currencySymbol}${overview.totalIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
-                        <div style="font-size:0.75rem; color:#71717A; margin-top:0.3rem;">Billed invoices, direct sales &amp; EMI payments</div>
+                        <div style="font-size:0.75rem; color:#71717A; margin-top:0.3rem;">Billed invoices, direct sales and EMI payments</div>
                     </div>
 
                     <!-- Total Outflow -->
@@ -292,7 +292,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                         <div style="font-size:1.6rem; font-weight:800; color:#18181B;">
                             ${currencySymbol}${overview.totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
-                        <div style="font-size:0.75rem; color:#71717A; margin-top:0.3rem;">Inventory purchases, wages &amp; facility costs</div>
+                        <div style="font-size:0.75rem; color:#71717A; margin-top:0.3rem;">Inventory purchases, wages and facility costs</div>
                     </div>
 
                     <!-- Net Cash Flow -->
@@ -642,7 +642,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                 <!-- HEADER & ACTIONS -->
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.75rem;">
                     <div>
-                        <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#18181B;">Corporate Accounts &amp; Liquidity</h3>
+                        <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:#18181B;">Corporate Accounts and Liquidity</h3>
                         <p style="margin:0.2rem 0 0; font-size:0.8rem; color:#71717A;">Manage cash counters, bank checking accounts, and mobile merchant wallets</p>
                     </div>
 
@@ -1120,7 +1120,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
 
                         <div style="padding-top:1rem; border-top:1px solid #E4E4E7; display:flex; justify-content:flex-end; gap:0.75rem;">
                             <button type="submit" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; border:1px solid #18181B; font-weight:700; font-size:0.9rem; padding:0.65rem 1.5rem; border-radius:8px; cursor:pointer;">
-                                Confirm Payment &amp; Issue Receipt
+                                Confirm Payment and Issue Receipt
                             </button>
                         </div>
                     </form>
@@ -1325,7 +1325,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                         <div style="border:1px solid #E4E4E7; border-radius:10px; padding:1.15rem; background:#FAFAFA; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
                                 <h4 style="margin:0 0 0.35rem; font-size:0.95rem; font-weight:800; color:#18181B;">Daily Cashbook Report</h4>
-                                <p style="margin:0; font-size:0.75rem; color:#71717A;">Full chronological record of daily cash and drawer receipts with opening &amp; closing reconciliations.</p>
+                                <p style="margin:0; font-size:0.75rem; color:#71717A;">Full chronological record of daily cash and drawer receipts with opening and closing reconciliations.</p>
                             </div>
                             <button type="button" id="btn-export-cashbook-csv" class="btn btn-secondary btn-sm" style="margin-top:1rem; font-weight:700; width:100%;">
                                 Export Cashbook (CSV)
@@ -1346,7 +1346,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                         <!-- Customer Receivables -->
                         <div style="border:1px solid #E4E4E7; border-radius:10px; padding:1.15rem; background:#FAFAFA; display:flex; flex-direction:column; justify-content:space-between;">
                             <div>
-                                <h4 style="margin:0 0 0.35rem; font-size:0.95rem; font-weight:800; color:#18181B;">Customer Receivables &amp; EMI Aging</h4>
+                                <h4 style="margin:0 0 0.35rem; font-size:0.95rem; font-weight:800; color:#18181B;">Customer Receivables and EMI Aging</h4>
                                 <p style="margin:0; font-size:0.75rem; color:#71717A;">Itemized breakdown of unpaid customer sales invoices, active EMI plans, and overdue accounts.</p>
                             </div>
                             <button type="button" id="btn-export-receivables-csv" class="btn btn-secondary btn-sm" style="margin-top:1rem; font-weight:700; width:100%;">
@@ -1463,7 +1463,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                     </div>
 
                     <div>
-                        <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Notes &amp; Description</label>
+                        <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Notes and Description</label>
                         <textarea id="new-tx-notes" rows="2" placeholder="Audit details and transaction purpose..." style="width:100%; padding:0.5rem; font-size:0.85rem; border:1px solid #E4E4E7; border-radius:6px;"></textarea>
                     </div>
 
@@ -1559,7 +1559,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                     </div>
 
                     <div>
-                        <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Reference &amp; Reason</label>
+                        <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Reference and Reason</label>
                         <input type="text" id="trf-ref" placeholder="e.g. Bank deposit / Cash drawer replenishment" style="width:100%; padding:0.5rem; font-size:0.85rem; border:1px solid #E4E4E7; border-radius:6px;">
                     </div>
 
@@ -1729,7 +1729,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
 
                     <!-- Purchase & Loan Details -->
                     <div style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:10px; padding:1rem;">
-                        <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:#18181B; margin-bottom:0.6rem; display:block;">Step 2: Purchase &amp; Terms</span>
+                        <span style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:#18181B; margin-bottom:0.6rem; display:block;">Step 2: Purchase and Terms</span>
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
                             <div>
                                 <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Total Purchase Price *</label>

@@ -284,21 +284,17 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
 
         const badgeClass = d.localFallback ? 'local' : (d.cacheHit ? 'cached' : 'recalc');
         const badgeText = d.localFallback
-            ? 'Local Preview'
-            : (isLoading ? 'Syncing…' : (d.cacheHit ? 'Server Cached' : 'Recalculated'));
+            ? 'Offline'
+            : (isLoading ? 'Updating…' : (d.cacheHit ? 'Up to date' : 'Updated'));
 
         mountEl.innerHTML = `
             <div class="pl-an-wrap">
                 <div class="pl-an-head">
                     <div>
-                        <div class="pl-an-title">Server-Calculated Executive Analyzer</div>
+                        <div class="pl-an-title">Executive Summary</div>
                         <div class="pl-an-meta">
                             <span class="pl-an-badge ${badgeClass}">${badgeText}</span>
-                            <span>Snapshot v${Number(d.dataVersion || 0)}</span>
-                            <span>&bull;</span>
                             <span>Updated ${escapeHtml(timeAgo(d.computedAt))}</span>
-                            <span>&bull;</span>
-                            <span>Window Cap: ${MAX_WINDOW_SIZE}/fetch</span>
                         </div>
                     </div>
                     <div class="pl-an-controls">
@@ -317,7 +313,7 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                             `).join('')}
                         </div>
                         <button type="button" class="pl-an-btn" data-pl-recalc="1" ${isLoading ? 'disabled' : ''}>
-                            ${isLoading ? 'Computing…' : 'Recalculate'}
+                            ${isLoading ? 'Updating…' : 'Refresh'}
                         </button>
                     </div>
                 </div>
@@ -330,7 +326,7 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                     </div>
                     <div class="pl-an-kpi">
                         <div class="pl-an-kpi-lbl">Net Profit</div>
-                        <div class="pl-an-kpi-val">${d.totalProfit === null || d.totalProfit === undefined ? '•••• (RLS)' : escapeHtml(formatCurrency(d.totalProfit))}</div>
+                        <div class="pl-an-kpi-val">${d.totalProfit === null || d.totalProfit === undefined ? 'Restricted' : escapeHtml(formatCurrency(d.totalProfit))}</div>
                         <div class="pl-an-kpi-sub">${d.grossMarginPct === null || d.grossMarginPct === undefined ? 'Restricted by role' : `${Number(d.grossMarginPct).toFixed(1)}% margin`}</div>
                     </div>
                     <div class="pl-an-kpi">
@@ -366,7 +362,7 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
 
                     <div class="pl-an-card">
                         <div class="pl-an-card-title">
-                            <span>Channel &amp; Top Categories</span>
+                            <span>Channel and Top Categories</span>
                             <span>Retail ${retailPct.toFixed(0)}% / B2B ${b2bPct.toFixed(0)}%</span>
                         </div>
                         <div class="pl-an-bar-track" style="height:9px;">
@@ -396,8 +392,7 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                 </div>
 
                 <div class="pl-an-foot">
-                    <span>Analyzed entirely on Supabase PostgreSQL — only the compact summary snapshot is sent to your browser.</span>
-                    <span>Instant cache hit when workspace data version is unchanged</span>
+                    <span>Summary updates automatically whenever your workspace changes.</span>
                 </div>
             </div>
         `;

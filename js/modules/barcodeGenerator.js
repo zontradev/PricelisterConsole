@@ -127,7 +127,7 @@ export const renderBarcodeGenerator = async (container, workspaceId, subView = n
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <h1 style="font-size: 1.6rem; font-weight: 800; color: #18181B; margin: 0; letter-spacing: -0.02em;">Code Generator &amp; Barcode Studio</h1>
+                        <h1 style="font-size: 1.6rem; font-weight: 800; color: #18181B; margin: 0; letter-spacing: -0.02em;">Code Generator and Barcode Studio</h1>
                         <span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; font-weight:700; font-size:0.75rem; padding:0.2rem 0.6rem; border-radius:999px;">Enterprise Retail Edition</span>
                     </div>
                     <p style="margin: 0.35rem 0 0; color: #71717A; font-size: 0.88rem;">Professional code generator, scannable symbology studio, 2D matrix designer, bulk pipeline, and thermal label printing.</p>
@@ -170,7 +170,7 @@ export const renderBarcodeGenerator = async (container, workspaceId, subView = n
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
                     Code History
                 </button>
-                <button class="studio-tab-btn ${activeTab === 'print' ? 'active' : ''}" data-tab="print" title="Print &amp; Export Studio">
+                <button class="studio-tab-btn ${activeTab === 'print' ? 'active' : ''}" data-tab="print" title="Print and Export Studio">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     Print & Export
                 </button>
@@ -266,7 +266,7 @@ const renderCustomBuilderTab = (target) => {
                 
                 <!-- Separator & Format Configuration Card -->
                 <div class="card" style="padding:1.25rem 1.5rem; background:#FFFFFF; border:1px solid #E4E4E7; border-radius:12px;">
-                    <div style="font-size:0.95rem; font-weight:700; color:#18181B; margin-bottom:0.75rem;">Global Separators &amp; Affixes</div>
+                    <div style="font-size:0.95rem; font-weight:700; color:#18181B; margin-bottom:0.75rem;">Global Separators and Affixes</div>
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:0.75rem;">
                         <div>
                             <label style="display:block; font-size:0.75rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Default Separator</label>
@@ -929,7 +929,7 @@ const renderQRCodeTab = (target) => {
                     <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">QR Content Payload Type</label>
                     <select id="qr-payload-type" style="width:100%; padding:0.5rem; font-size:0.85rem; border:1px solid #E4E4E7; border-radius:6px; background:#FFFFFF;">
                         <option value="text" ${qrState.type === 'text' ? 'selected' : ''}>Plain Text / Custom String</option>
-                        <option value="sku" ${qrState.type === 'sku' ? 'selected' : ''}>Product SKU &amp; Serial</option>
+                        <option value="sku" ${qrState.type === 'sku' ? 'selected' : ''}>Product SKU and Serial</option>
                         <option value="url" ${qrState.type === 'url' ? 'selected' : ''}>Website or Storefront URL</option>
                         <option value="wifi" ${qrState.type === 'wifi' ? 'selected' : ''}>Store Guest Wi-Fi Access</option>
                         <option value="vcard" ${qrState.type === 'vcard' ? 'selected' : ''}>Supplier / Business Contact vCard</option>
@@ -990,7 +990,7 @@ const renderQRCodeTab = (target) => {
                         <label style="display:block; font-size:0.75rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Monogram Text (Max 3 Characters)</label>
                         <div style="display:flex; align-items:center; gap:0.5rem;">
                             <input type="text" id="qr-center-letter-input" maxlength="3" value="${escapeHtml(qrState.centerLetter || '')}" placeholder="e.g. ${escapeHtml((activeRegionConfig && activeRegionConfig.examples.brandMonogram) || 'RFL')}" style="width:90px; text-transform:uppercase; font-size:0.95rem; font-weight:800; letter-spacing:0.05em; padding:0.4rem 0.6rem; border:1px solid #E4E4E7; border-radius:6px; text-align:center; background:#FFFFFF;">
-                            <span style="font-size:0.75rem; color:#71717A;">Central letter badges are ideal for store initials &amp; brands.</span>
+                            <span style="font-size:0.75rem; color:#71717A;">Central letter badges are ideal for store initials and brands.</span>
                         </div>
                     </div>
 
@@ -1440,7 +1440,7 @@ const renderBatchTab = async (target) => {
             <!-- Batch Configuration Header Card -->
             <div class="card" style="padding:1.5rem; background:#FFFFFF; border:1px solid #E4E4E7; border-radius:14px;">
                 <div style="margin-bottom:1rem;">
-                    <h3 style="margin:0 0 0.25rem; font-size:1.15rem; font-weight:800; color:#18181B;">Batch Code Generator &amp; Importer</h3>
+                    <h3 style="margin:0 0 0.25rem; font-size:1.15rem; font-weight:800; color:#18181B;">Batch Code Generator and Importer</h3>
                     <p style="margin:0; font-size:0.83rem; color:#71717A;">Generate sequences of unique codes in bulk with automated collision checking and spreadsheet export.</p>
                 </div>
 
@@ -2296,7 +2296,7 @@ const openSaveTemplateModal = () => {
             <form id="form-save-tmpl" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 0.85rem;">
                 <div>
                     <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Template Name *</label>
-                    <input type="text" id="tmpl-name-input" required placeholder="e.g. Dairy &amp; Deli Supermarket Code" style="width:100%; padding:0.5rem; font-size:0.85rem; border:1px solid #E4E4E7; border-radius:6px;">
+                    <input type="text" id="tmpl-name-input" required placeholder="e.g. Dairy and Deli Supermarket Code" style="width:100%; padding:0.5rem; font-size:0.85rem; border:1px solid #E4E4E7; border-radius:6px;">
                 </div>
                 <div>
                     <label style="display:block; font-size:0.78rem; font-weight:700; color:#18181B; margin-bottom:0.25rem;">Description</label>

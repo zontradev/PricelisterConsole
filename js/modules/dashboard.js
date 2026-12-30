@@ -1357,7 +1357,7 @@ export const renderDashboard = async (container, workspaceId) => {
 
                             <div id="dash-custom-date-pop" class="quantum-scope-dialog" style="display:${isCustomDateOpen ? 'flex' : 'none'}; width:min(94vw, 490px); padding:0.9rem; left:0; right:auto; z-index:70;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:0.5rem;">
-                                    <span style="font-size:0.8rem; font-weight:800; color:#09090b;">Smart Date Scope &amp; Y|M|W|D Selector</span>
+                                    <span style="font-size:0.8rem; font-weight:800; color:#09090b;">Smart Date Scope and Y|M|W|D Selector</span>
                                     <div style="display:flex; gap:4px;">
                                         <button type="button" id="dash-scope-reset-btn" style="padding:2px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.71rem; font-weight:700; cursor:pointer;">Reset</button>
                                         <button type="button" id="dash-scope-close-btn" style="padding:2px 7px; border-radius:6px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.71rem; font-weight:700; cursor:pointer;">&times;</button>
@@ -1520,7 +1520,7 @@ export const renderDashboard = async (container, workspaceId) => {
                                 ${userRestrictions.cannotSeeProfit ? '' : generateSvgSparkline(spProf, '#059669', 'dk2')}
                             </div>
                             <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header"><span class="quantum-card-title">Orders &amp; Invoices</span></div>
+                                <div class="quantum-card-header"><span class="quantum-card-title">Orders and Invoices</span></div>
                                 <div class="quantum-card-value">${filteredInvoices.length.toLocaleString()}</div>
                                 <div class="quantum-card-sub"><span class="quantum-delta-badge ${ordersDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${ordersDiff.text}</span><span>${bizOrderCount} B2B &bull; ${custOrderCount + clientOrderCount} Direct</span></div>
                                 ${generateSvgSparkline(spOrd, '#6366f1', 'dk3')}
@@ -1539,7 +1539,7 @@ export const renderDashboard = async (container, workspaceId) => {
                             </div>
                             <div class="quantum-card quantum-card-sm">
                                 <div class="quantum-card-header">
-                                    <span class="quantum-card-title" style="color:#b45309;">Receivables &amp; Alerts</span>
+                                    <span class="quantum-card-title" style="color:#b45309;">Receivables and Alerts</span>
                                 </div>
                                 <div class="quantum-card-value" style="color:${pendingRevenue > 0 ? '#b45309' : '#059669'};">${formatCurrency(pendingRevenue)}</div>
                                 <div class="quantum-card-sub"><span>${lowStockCount} low stock &bull; ${outOfStockCount} out</span></div>
@@ -1706,7 +1706,7 @@ export const renderDashboard = async (container, workspaceId) => {
                             </div>
 
                             <div class="quantum-col-4" style="border:1px solid #e2e8f0; border-radius:10px; padding:1rem; background:#ffffff; display:flex; flex-direction:column; justify-content:space-between;">
-                                <div style="font-size:0.78rem; font-weight:800; color:#09090b;">Period Comparison &amp; Leader</div>
+                                <div style="font-size:0.78rem; font-weight:800; color:#09090b;">Period Comparison and Leader</div>
                                 <div style="font-size:1.75rem; font-weight:800; color:${revDiff.isPositive ? '#059669' : '#dc2626'}; line-height:1.15;">${revDiff.text}</div>
                                 <div style="padding:0.65rem 0.8rem; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; font-size:0.74rem; color:#334155; line-height:1.4;">
                                     ${geoRegions[0] ? `Top Region: <strong>${escapeHtml(geoRegions[0].name)}</strong> (${formatCurrency(geoRegions[0].revenue)}, Top: ${escapeHtml(geoRegions[0].topBuyer)})` : 'Assign regions to contacts to unlock regional leader tracking.'}
@@ -1719,7 +1719,7 @@ export const renderDashboard = async (container, workspaceId) => {
                 <!-- 7. TOP PRODUCTS, CLIENTS/CUSTOMERS, BUSINESSES & INVOICES -->
                 ${prefs.visibleSections.entities ? `
                     <div class="quantum-card">
-                        ${secHeader('entities', 'Top Products, Clients &amp; Businesses', 'Filtered live by active date range, channel, and geography')}
+                        ${secHeader('entities', 'Top Products, Clients and Businesses', 'Filtered live by active date range, channel, and geography')}
                         <div class="quantum-grid-12" style="display:${prefs.foldedSections.entities ? 'none' : 'grid'};">
                             <!-- 1. Top Products (with product icons/images) -->
                             <div class="quantum-col-6" style="border:1px solid #e2e8f0; border-radius:10px; padding:0.95rem; background:#ffffff;">
@@ -1744,7 +1744,7 @@ export const renderDashboard = async (container, workspaceId) => {
                             <!-- 2. Top Clients & Customers (separate from Business) -->
                             <div class="quantum-col-6" style="border:1px solid #e2e8f0; border-radius:10px; padding:0.95rem; background:#ffffff;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
-                                    <span style="font-size:0.82rem; font-weight:800; color:#09090b; display:inline-flex; align-items:center; gap:6px;">${CUST_SVG} Top Clients &amp; Customers</span>
+                                    <span style="font-size:0.82rem; font-weight:800; color:#09090b; display:inline-flex; align-items:center; gap:6px;">${CUST_SVG} Top Clients and Customers</span>
                                     <a href="#/analytics/HIGH_VALUE_CLIENT" style="font-size:0.72rem; font-weight:700; color:#09090b; text-decoration:none;">View All &gt;</a>
                                 </div>
                                 ${topCustomers.length === 0 ? '<div style="font-size:0.78rem; color:#64748b; padding:1rem 0;">No client/customer orders in filter.</div>' : topCustomers.map((c, idx) => `

@@ -29,6 +29,31 @@ import { renderAutomationCenter } from './modules/automationCenter.js';
 import { initGlobalCustomDatePickers } from './utils/customDatePicker.js';
 import { authService } from '../firebase/auth.js';
 import { firestoreService } from '../firebase/firestore.js';
+import { supabaseRepository } from './services/supabaseRepository.js';
+
+let platformAdminCheckedUid = null;
+let cachedIsPlatformAdmin = false;
+
+async function syncPlatformAdminNav() {
+    const el = document.getElementById('nav-item-platform-admin');
+    const uid = authService.getCurrentUser()?.uid || null;
+    if (!uid) {
+        platformAdminCheckedUid = null;
+        cachedIsPlatformAdmin = false;
+        if (el) el.style.display = 'none';
+        return false;
+    }
+    if (platformAdminCheckedUid !== uid) {
+        platformAdminCheckedUid = uid;
+        try {
+            cachedIsPlatformAdmin = await supabaseRepository.checkIsPlatformAdmin();
+        } catch (_) {
+            cachedIsPlatformAdmin = false;
+        }
+    }
+    if (el) el.style.display = cachedIsPlatformAdmin ? '' : 'none';
+    return cachedIsPlatformAdmin;
+}
 
 import { showAlert } from './alert-handler.js';
 import { draftManager } from './services/draftManager.js';
@@ -193,7 +218,7 @@ const routes = {
     '/overview': { render: (c, w) => renderDashboard(c, w), title: 'Workspace / Overview' },
     '/analytics': { render: (c, w, feat) => renderAnalyticsHub(c, w, feat), title: 'Workspace / Data Analytics' },
     '/schema-analyzer': { render: (c, w, param) => renderSchemaAnalyzer(c, w, param), title: 'Workspace / Schema Analyzer' },
-    '/members': { render: (c, w) => renderMembers(c, w), title: 'Workspace / Members & Contributions' },
+    '/members': { render: (c, w) => renderMembers(c, w), title: 'Workspace / Members and Contributions' },
     '/products': { render: (c, w) => renderProducts(c, w), title: 'Products / All Products' },
     '/market-inserter': { render: (c, w) => renderMarketInserter(c, w), title: 'Products / Market Inserter' },
     '/categories': { render: (c, w) => renderCategories(c, w), title: 'Products / Categories' },
@@ -213,14 +238,14 @@ const routes = {
     '/customer-invoices': { render: (c, w) => renderInvoices(c, w, false), title: 'Sales / Customer Invoices' },
     '/business-invoices': { render: (c, w) => renderInvoices(c, w, true), title: 'Sales / Business Invoices' },
     '/invoices': { render: (c, w) => renderInvoices(c, w, false), title: 'Sales / Customer Invoices' },
-    '/shipping-export': { render: (c, w) => renderShippingExport(c, w), title: 'Sales / Shipping & Export' },
+    '/shipping-export': { render: (c, w) => renderShippingExport(c, w), title: 'Sales / Shipping and Export' },
 
     // CONTRACTS
-    '/customers': { render: (c, w) => renderPeople(c, w, 'customers'), title: 'Contracts / Customers & Clients' },
+    '/customers': { render: (c, w) => renderPeople(c, w, 'customers'), title: 'Contracts / Customers and Clients' },
     '/businesses': { render: (c, w) => renderPeople(c, w, 'businesses'), title: 'Contracts / Businesses' },
     '/clients': { render: (c, w) => renderPeople(c, w, 'clients'), title: 'Contracts / Clients' },
-    '/country-region': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country & Region' },
-    '/regions': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country & Region' },
+    '/country-region': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country and Region' },
+    '/regions': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country and Region' },
     '/suppliers': { render: (c, w) => renderSupplierMarket(c, w, 'directory'), title: 'Contracts / Supplyers' },
 
     // AUTOMATION (Module 05)
@@ -231,22 +256,22 @@ const routes = {
     '/notification-settings': { render: (c, w) => renderAutomationCenter(c, w, 'settings'), title: 'Automation / Notification Settings' },
 
     // SUPPLIER & MARKET (Module 06)
-    '/supplier-directory': { render: (c, w) => renderSupplierMarket(c, w, 'directory'), title: 'Supplier & Market / Supplier Directory' },
-    '/supplier-pricing': { render: (c, w) => renderSupplierMarket(c, w, 'pricing'), title: 'Supplier & Market / Supplier Pricing' },
-    '/market-comparison': { render: (c, w) => renderSupplierMarket(c, w, 'comparison'), title: 'Supplier & Market / Market Comparison' },
-    '/supplier-performance': { render: (c, w) => renderSupplierMarket(c, w, 'performance'), title: 'Supplier & Market / Supplier Performance' },
-    '/price-history': { render: (c, w) => renderSupplierMarket(c, w, 'history'), title: 'Supplier & Market / Price History' },
+    '/supplier-directory': { render: (c, w) => renderSupplierMarket(c, w, 'directory'), title: 'Supplier and Market / Supplier Directory' },
+    '/supplier-pricing': { render: (c, w) => renderSupplierMarket(c, w, 'pricing'), title: 'Supplier and Market / Supplier Pricing' },
+    '/market-comparison': { render: (c, w) => renderSupplierMarket(c, w, 'comparison'), title: 'Supplier and Market / Market Comparison' },
+    '/supplier-performance': { render: (c, w) => renderSupplierMarket(c, w, 'performance'), title: 'Supplier and Market / Supplier Performance' },
+    '/price-history': { render: (c, w) => renderSupplierMarket(c, w, 'history'), title: 'Supplier and Market / Price History' },
 
     // WORKSPACE SETTINGS
-    '/workspace': { render: (c, w) => renderWorkers(c, w), title: 'Workspace / Hub & Members' },
-    '/workers': { render: (c, w) => renderWorkers(c, w), title: 'Workspace / Hub & Members' },
+    '/workspace': { render: (c, w) => renderWorkers(c, w), title: 'Workspace / Hub and Members' },
+    '/workers': { render: (c, w) => renderWorkers(c, w), title: 'Workspace / Hub and Members' },
     '/settings': { render: (c, w) => renderSettings(c, w), title: 'Settings / General' },
     '/customer-panel': { render: (c, w) => renderCustomerPanelSetup(c, w), title: 'Workspace / Customer Panel Setup' },
     '/orders': { render: (c, w) => renderOrders(c, w), title: 'Workspace / Customer Orders' },
     '/profile': { render: (c, w) => renderProfile(c, w), title: 'Account / My Profile' },
     '/mailbox': { render: (c, w) => renderMailbox(c, w), title: 'Account / Mailbox' },
-    '/subscription': { render: (c, w) => renderSubscriptionPanel(c, w), title: 'Account / Subscription & Quotas' },
-    '/platform-admin': { render: (c, w) => renderPlatformAdmin(c, w), title: 'Platform Admin / Subscription Control' }
+    '/subscription': { render: (c, w) => renderSubscriptionPanel(c, w), title: 'Management / Usage and Limit' },
+    '/platform-admin': { render: (c, w) => renderPlatformAdmin(c, w), title: 'Management / Plan Control' }
 };
 
 
@@ -410,6 +435,14 @@ export const initRouter = async (workspaceIdParam = null) => {
         let route = routes[path];
         if (!route && (path === '/workspace' || path === '/workers')) {
             route = routes['/workspace'] || routes['/workers'];
+        }
+
+        // Keep admin-only navigation completely hidden from regular users, workers, and co-admins
+        const isAllowedAdmin = await syncPlatformAdminNav();
+        if (path === '/platform-admin' && !isAllowedAdmin) {
+            route = routes['/overview'];
+            path = '/overview';
+            targetPath = '/overview';
         }
 
         if (route) {

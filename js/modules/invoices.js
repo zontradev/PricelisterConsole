@@ -804,7 +804,7 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
                                 </div>
                                 <div style="flex:1; min-width:0;">
-                                    <label style="font-size:0.78rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#09090b;">Photo / Avatar (Drag &amp; Drop or Browse)</label>
+                                    <label style="font-size:0.78rem; font-weight:700; margin-bottom:0.35rem; display:block; color:#09090b;">Photo / Avatar (Drag and Drop or Browse)</label>
                                     <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
                                         <label class="btn btn-sm btn-secondary" style="cursor:pointer; font-size:0.74rem; padding:0.3rem 0.65rem; display:inline-flex; align-items:center; gap:5px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; border-radius:6px; font-weight:700;">
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
@@ -872,10 +872,10 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                     </div>
 
                     <div style="display:flex; gap:0.75rem; justify-content:space-between; align-items:center; margin-top:0.25rem; border-top:1px solid #e2e8f0; padding-top:1rem; flex-wrap:wrap;">
-                        <span id="qa-submit-hint" style="font-size:0.76rem; color:#64748b; font-weight:600;">Fill Name and select Country, Region &amp; Sub-Region to save.</span>
+                        <span id="qa-submit-hint" style="font-size:0.76rem; color:#64748b; font-weight:600;">Fill Name and select Country, Region and Sub-Region to save.</span>
                         <div style="display:flex; gap:0.65rem; margin-left:auto;">
                             <button type="button" id="btn-cancel-quick-add" class="btn btn-secondary" style="border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-weight:700; border-radius:8px; padding:0.48rem 1.15rem; cursor:pointer;">Cancel</button>
-                            <button type="submit" id="btn-save-quick-add" class="btn btn-primary" style="background:#ffffff; border:1.5px solid #475569; color:#09090b; font-weight:700; border-radius:8px; padding:0.48rem 1.3rem; cursor:pointer;">Save &amp; Select</button>
+                            <button type="submit" id="btn-save-quick-add" class="btn btn-primary" style="background:#ffffff; border:1.5px solid #475569; color:#09090b; font-weight:700; border-radius:8px; padding:0.48rem 1.3rem; cursor:pointer;">Save and Select</button>
                         </div>
                     </div>
                 </form>
@@ -3122,11 +3122,10 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                 bar.innerHTML = `
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <span style="font-weight:700; color:var(--text-primary, #09090b);">Showing ${loaded.toLocaleString()} of ${total.toLocaleString()} invoices</span>
-                        <span style="font-size:10px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid var(--border-color, #cbd5e1); color:var(--text-secondary, #64748b);">Window Cap: ${MAX_WINDOW_SIZE}/fetch</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         ${invWindowState.hasMore
-                            ? `<button type="button" id="btn-inv-load-next-window" ${invWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${invWindowState.loading ? 'Loading...' : `Load Next ${Math.min(MAX_WINDOW_SIZE, remaining)}`}</button>`
+                            ? `<button type="button" id="btn-inv-load-next-window" ${invWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${invWindowState.loading ? 'Loading...' : 'Load More'}</button>`
                             : `<span style="font-size:11px; font-weight:600; color:#16a34a;">All invoices loaded</span>`}
                     </div>
                 `;

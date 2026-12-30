@@ -768,7 +768,7 @@ export const renderMarketInserter = async (container, workspaceId) => {
                                 Fix Rejected Rows in Grid
                             </button>
                             <button type="button" id="mi-breakdown-btn-catalog" class="btn btn-primary" style="font-size: 0.84rem; font-weight: 700; padding: 0.5rem 1.25rem; border-radius: 6px;">
-                                Done &amp; Go to Products
+                                Done and Go to Products
                             </button>
                         </div>
                     </div>
@@ -2182,18 +2182,18 @@ export const renderMarketInserter = async (container, workspaceId) => {
 
         // Action button states strictly based on user rules:
         if (wasInserted) {
-            btnBreakdownCatalog.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Done &amp; Save`;
+            btnBreakdownCatalog.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Done and Save`;
             btnBreakdownCatalog.className = 'btn btn-primary';
             btnBreakdownCatalog.style.cssText = 'font-size: 0.84rem; font-weight: 700; padding: 0.5rem 1.25rem; border-radius: 6px; background: #18181b; color: #ffffff; cursor: pointer;';
         } else {
             if (evaluation.validCount === 0) {
                 // Rule 1: No valid products -> Cancel & Back instead of Done
-                btnBreakdownCatalog.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Cancel &amp; Back`;
+                btnBreakdownCatalog.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Cancel and Back`;
                 btnBreakdownCatalog.className = 'btn';
                 btnBreakdownCatalog.style.cssText = 'font-size: 0.84rem; font-weight: 700; padding: 0.5rem 1.25rem; border-radius: 6px; background: #ffffff; color: #18181b; border: 1.5px solid #d4d4d8; cursor: pointer;';
             } else if (evaluation.rejectedCount === 0) {
                 // Rule 2: All valid -> Done & Save
-                btnBreakdownCatalog.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Done &amp; Save`;
+                btnBreakdownCatalog.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Done and Save`;
                 btnBreakdownCatalog.className = 'btn btn-primary';
                 btnBreakdownCatalog.style.cssText = 'font-size: 0.84rem; font-weight: 700; padding: 0.5rem 1.25rem; border-radius: 6px; background: #18181b; color: #ffffff; cursor: pointer;';
             } else {

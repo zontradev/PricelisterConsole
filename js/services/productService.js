@@ -52,7 +52,7 @@ export const getProductService = (workspaceId) => {
 
         addProduct: async (productData, creatorId, workerPermission = null) => {
             if (workerPermission && workerPermission.disableAdd) {
-                throw new Error("You don't have permission to add new products.");
+                throw new Error("You do not have permission to add new products.");
             }
 
             // Normalize mfgDate & expDate to DD-MM-YYYY to prevent Android crash on YYYY-MM-DD
@@ -98,7 +98,7 @@ export const getProductService = (workspaceId) => {
 
         bulkAddProducts: async (productsList, creatorId, workerPermission = null, onProgress = null) => {
             if (workerPermission && workerPermission.disableAdd) {
-                throw new Error("You don't have permission to add products.");
+                throw new Error("You do not have permission to add products.");
             }
 
             const results = [];
@@ -172,14 +172,14 @@ export const getProductService = (workspaceId) => {
 
         updateProduct: async (id, productData, workerPermission = null, currentUserUid = null) => {
             if (workerPermission && workerPermission.disableUpdate) {
-                throw new Error("You don't have permission to update this product.");
+                throw new Error("You do not have permission to update this product.");
             }
 
             const currentUid = currentUserUid || workerPermission?.currentUserUid;
             if (workerPermission && workerPermission.disableUpdateOthers && currentUid) {
                 const existing = await repo.getById(id);
                 if (existing && existing.creatorId && existing.creatorId !== currentUid) {
-                    throw new Error("You don't have permission to update products created by other members.");
+                    throw new Error("You do not have permission to update products created by other members.");
                 }
             }
 
@@ -300,7 +300,7 @@ export const getProductService = (workspaceId) => {
 
         duplicateProduct: async (originalProductData, creatorId, workerPermission = null) => {
             if (workerPermission && workerPermission.disableAdd) {
-                throw new Error("You don't have permission to add new products.");
+                throw new Error("You do not have permission to add new products.");
             }
 
             // Create new instance from original, but reset identities
@@ -323,7 +323,7 @@ export const getProductService = (workspaceId) => {
 
         deleteProduct: async (id, workerPermission = null, currentUserUid = null) => {
             if (workerPermission && workerPermission.disableDelete) {
-                throw new Error("You don't have permission to delete products.");
+                throw new Error("You do not have permission to delete products.");
             }
 
             let itemCreatorId = null;
@@ -332,7 +332,7 @@ export const getProductService = (workspaceId) => {
                 itemCreatorId = prod?.creatorId || null;
                 const currentUid = currentUserUid || workerPermission?.currentUserUid;
                 if (workerPermission && workerPermission.disableDeleteOthers && currentUid && itemCreatorId && itemCreatorId !== currentUid) {
-                    throw new Error("You don't have permission to delete products created by other members.");
+                    throw new Error("You do not have permission to delete products created by other members.");
                 }
                 if (prod && prod.imageUri) {
                     await storageService.deleteImage(prod.imageUri).catch(() => {});
@@ -347,7 +347,7 @@ export const getProductService = (workspaceId) => {
 
         archiveProduct: async (id, workerPermission = null, currentUserUid = null) => {
             if (workerPermission && workerPermission.disableDelete) {
-                throw new Error("You don't have permission to delete/archive products.");
+                throw new Error("You do not have permission to delete/archive products.");
             }
 
             let itemCreatorId = null;
@@ -356,7 +356,7 @@ export const getProductService = (workspaceId) => {
                 itemCreatorId = prod?.creatorId || null;
                 const currentUid = currentUserUid || workerPermission?.currentUserUid;
                 if (workerPermission && workerPermission.disableDeleteOthers && currentUid && itemCreatorId && itemCreatorId !== currentUid) {
-                    throw new Error("You don't have permission to delete/archive products created by other members.");
+                    throw new Error("You do not have permission to delete/archive products created by other members.");
                 }
             } catch(e) {
                 if (e.message && e.message.includes("permission")) throw e;
@@ -372,7 +372,7 @@ export const getProductService = (workspaceId) => {
         
         restoreProduct: async (id, workerPermission = null) => {
              if (workerPermission && workerPermission.disableUpdate) {
-                throw new Error("You don't have permission to update this product.");
+                throw new Error("You do not have permission to update this product.");
             }
 
             await repo.update(id, {

@@ -189,7 +189,7 @@ export const supabaseSyncService = {
                 overview: cached?.overview || null,
                 isCached: !!cached?.overview,
                 isUnavailable: !cached?.overview,
-                error: 'Supabase client not initialized'
+                error: 'Service is unavailable right now.'
             };
         }
 

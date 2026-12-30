@@ -412,7 +412,7 @@ export const getRegionService = (workspaceId) => {
         },
 
         updateRegionInCountry: async (countryDocId, regionId, newName, workerPermission = null) => {
-            if (workerPermission && workerPermission.disableUpdate) throw new Error("You don't have permission to update regions.");
+            if (workerPermission && workerPermission.disableUpdate) throw new Error("You do not have permission to update regions.");
             const cleanName = String(newName || '').trim();
             if (!cleanName) throw new Error('Region name is required.');
 
@@ -492,7 +492,7 @@ export const getRegionService = (workspaceId) => {
         },
 
         updateSubRegionInRegion: async (countryDocId, regionId, subRegionId, newName, workerPermission = null) => {
-            if (workerPermission && workerPermission.disableUpdate) throw new Error("You don't have permission to update sub-regions.");
+            if (workerPermission && workerPermission.disableUpdate) throw new Error("You do not have permission to update sub-regions.");
             const cleanName = String(newName || '').trim();
             if (!cleanName) throw new Error('Sub-region name is required.');
 
@@ -528,7 +528,7 @@ export const getRegionService = (workspaceId) => {
 
         // STRICT DELETE 1: Can't delete Native Country, and can't delete Country with >= 1 invoice
         deleteCountryPreset: async (countryDocId, workerPermission = null) => {
-            if (workerPermission && workerPermission.disableDelete) throw new Error("You don't have permission to delete countries.");
+            if (workerPermission && workerPermission.disableDelete) throw new Error("You do not have permission to delete countries.");
             const presets = await getNormalizedPresets();
             const preset = presets.find(p => p.id === countryDocId);
             if (!preset) throw new Error('Country preset not found.');
@@ -551,7 +551,7 @@ export const getRegionService = (workspaceId) => {
 
         // STRICT DELETE 2: Can't delete Region if >= 1 invoice exists
         deleteRegionFromCountry: async (countryDocId, regionId, workerPermission = null) => {
-            if (workerPermission && workerPermission.disableDelete) throw new Error("You don't have permission to delete regions.");
+            if (workerPermission && workerPermission.disableDelete) throw new Error("You do not have permission to delete regions.");
             const presets = await getNormalizedPresets();
             const preset = presets.find(p => p.id === countryDocId);
             if (!preset) throw new Error('Country preset not found.');
@@ -571,7 +571,7 @@ export const getRegionService = (workspaceId) => {
 
         // STRICT DELETE 3: Can't delete Sub-Region if >= 1 invoice exists
         deleteSubRegionFromRegion: async (countryDocId, regionId, subRegionId, workerPermission = null) => {
-            if (workerPermission && workerPermission.disableDelete) throw new Error("You don't have permission to delete sub-regions.");
+            if (workerPermission && workerPermission.disableDelete) throw new Error("You do not have permission to delete sub-regions.");
             const presets = await getNormalizedPresets();
             const preset = presets.find(p => p.id === countryDocId);
             if (!preset) throw new Error('Country preset not found.');

@@ -277,7 +277,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                             <div>
                                 <h4 style="margin:0 0 0.2rem 0; font-size:1rem; font-weight:700; color:#065f46;">Storefront is Live and Published</h4>
                                 <p style="margin:0; font-size:0.85rem; color:#047857;">
-                                    Your customer catalog is actively synced to Firebase Cloud Subfield (<code>Workspaces/${workspaceId}/CustomerPanel/${currentUser.uid}</code>).
+                                    Your customer catalog is live and synchronized with your workspace.
                                 </p>
                             </div>
                         </div>
@@ -352,7 +352,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                             <div style="font-size:0.82rem; color:var(--text-secondary); line-height:1.4;">
                                 <div><strong>Title:</strong> Price Lister Store</div>
                                 <div><strong>Subtitle:</strong> Published by PriceLister.</div>
-                                <div style="color:var(--text-muted); font-size:0.75rem; margin-top:0.25rem;">Fixed official badge &amp; certified secure store look.</div>
+                                <div style="color:var(--text-muted); font-size:0.75rem; margin-top:0.25rem;">Fixed official badge and certified secure store look.</div>
                             </div>
                         </label>
 
@@ -366,8 +366,8 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                                 <span style="font-size:0.72rem; background:#ecfdf5; color:#059669; padding:0.15rem 0.5rem; border-radius:999px; font-weight:700;">Fully Editable</span>
                             </div>
                             <div style="font-size:0.82rem; color:var(--text-secondary); line-height:1.4;">
-                                <div><strong>Custom Store Logo &amp; Name</strong></div>
-                                <div>Detected workspace info pre-filled &amp; fully editable.</div>
+                                <div><strong>Custom Store Logo and Name</strong></div>
+                                <div>Detected workspace info pre-filled and fully editable.</div>
                                 <div style="color:var(--text-muted); font-size:0.75rem; margin-top:0.25rem;">Upload dedicated logo, title, and subtitle.</div>
                             </div>
                         </label>
@@ -471,7 +471,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                 <div class="card" style="padding:1.5rem;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.25rem;">
                         <div>
-                            <h3 style="font-size:1.15rem; margin:0; font-weight:700; color:var(--text-primary);">2. Deploy Country &amp; Region Selection</h3>
+                            <h3 style="font-size:1.15rem; margin:0; font-weight:700; color:var(--text-primary);">2. Deploy Country and Region Selection</h3>
                             <p style="font-size:0.85rem; color:var(--text-secondary); margin:0.2rem 0 0 0;">
                                 Select <strong>Global</strong> (covers all regions) or turn Global off to <strong>multi-select</strong> specific countries.
                             </p>
@@ -547,7 +547,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
 
                 <!-- 3. STORE CONTACT & ORDERING -->
                 <div class="card" style="padding:1.5rem;">
-                    <h3 style="font-size:1.15rem; margin-bottom:0.25rem; font-weight:700; color:var(--text-primary);">3. Contact &amp; Ordering Options</h3>
+                    <h3 style="font-size:1.15rem; margin-bottom:0.25rem; font-weight:700; color:var(--text-primary);">3. Contact and Ordering Options</h3>
                     <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.25rem;">Contact information visible on customer order slips and WhatsApp checkout.</p>
 
                     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:1rem; margin-bottom:1rem;">
@@ -625,7 +625,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                 <div class="card" style="padding:1.5rem;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.35rem; flex-wrap:wrap; gap:0.5rem;">
                         <div>
-                            <h3 style="font-size:1.15rem; margin:0 0 0.25rem 0; font-weight:700; color:var(--text-primary);">5. Dollar Rate, Currency Exchange &amp; Regional Tax</h3>
+                            <h3 style="font-size:1.15rem; margin:0 0 0.25rem 0; font-weight:700; color:var(--text-primary);">5. Dollar Rate, Currency Exchange and Regional Tax</h3>
                             <p style="font-size:0.85rem; color:var(--text-secondary); margin:0;">
                                 Enable automatic multi-currency price adjustment from USD ($) or customize local 1$ exchange value and tax per country.
                             </p>
@@ -660,7 +660,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                                     <div>
                                         <div style="font-weight:700; font-size:0.88rem; color:var(--text-primary); display:flex; align-items:center; gap:0.4rem;">
                                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
-                                            Custom Country Rates &amp; Tax (Manual)
+                                            Custom Country Rates and Tax (Manual)
                                         </div>
                                         <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.2rem;">
                                             Manually define custom 1$ USD conversion value and optional regional Tax/VAT % for each country.
@@ -674,7 +674,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                         <div id="cp-custom-rates-section" style="border:1px solid var(--border-color); border-radius:12px; padding:1.25rem; background:var(--surface-50);">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; flex-wrap:wrap; gap:0.5rem;">
                                 <div>
-                                    <h4 style="margin:0 0 0.15rem 0; font-size:0.95rem; font-weight:700; color:var(--text-primary);">Regional 1$ Dollar Rates &amp; Tax %</h4>
+                                    <h4 style="margin:0 0 0.15rem 0; font-size:0.95rem; font-weight:700; color:var(--text-primary);">Regional 1$ Dollar Rates and Tax %</h4>
                                     <p style="margin:0; font-size:0.78rem; color:var(--text-secondary);">
                                         Set how much 1 USD is worth in local currency and add regional tax percentage.
                                     </p>
@@ -696,7 +696,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
 
                 <!-- 6. PRICING & DISPLAY OPTIONS -->
                 <div class="card" style="padding:1.5rem;">
-                    <h3 style="font-size:1.15rem; margin-bottom:0.25rem; font-weight:700; color:var(--text-primary);">6. Pricing &amp; Stock Display Options</h3>
+                    <h3 style="font-size:1.15rem; margin-bottom:0.25rem; font-weight:700; color:var(--text-primary);">6. Pricing and Stock Display Options</h3>
                     <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.25rem;">Control how prices and stock are presented to customers.</p>
 
                     <div style="display:flex; flex-direction:column; gap:0.85rem;">
@@ -720,7 +720,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
 
                 <!-- 7. TERMS & CONDITIONS -->
                 <div class="card" style="padding:1.5rem;">
-                    <h3 style="font-size:1.15rem; margin-bottom:0.25rem; font-weight:700; color:var(--text-primary);">7. Terms &amp; Policies</h3>
+                    <h3 style="font-size:1.15rem; margin-bottom:0.25rem; font-weight:700; color:var(--text-primary);">7. Terms and Policies</h3>
                     <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:1.25rem;">Store policies and delivery details shown to customers.</p>
 
                     <textarea id="cp-terms" rows="3" class="form-control" style="width:100%; font-family:inherit; line-height:1.5;" placeholder="• Prices subject to change without notice.&#10;• All orders are confirmed before dispatch.&#10;• Fast delivery available.">${escapeHtml(settings.termsAndConditions || '• Prices subject to change without notice.\n• All orders are confirmed before dispatch.')}</textarea>
@@ -890,7 +890,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                             Launching Customer Panel
                         </h3>
-                        <p style="margin:0; font-size:0.85rem; opacity:0.9;">Publishing your live storefront and syncing with Firebase Cloud...</p>
+                        <p style="margin:0; font-size:0.85rem; opacity:0.9;">Publishing your live storefront...</p>
                     </div>
 
                     <!-- MODAL BODY: IN PROGRESS STATE -->
@@ -913,7 +913,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                             <div id="launch-step-1" class="launch-step-row launch-step-active">
                                 <div class="launch-step-icon"><div class="launch-spinner"></div></div>
                                 <div style="flex:1;">
-                                    <div class="launch-step-title">Preparing Catalog &amp; Regional Rules</div>
+                                    <div class="launch-step-title">Preparing Catalog and Regional Rules</div>
                                     <div class="launch-step-subtitle">Verifying catalog items, countries, and branding modes...</div>
                                 </div>
                             </div>
@@ -931,7 +931,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                             <div id="launch-step-3" class="launch-step-row launch-step-pending">
                                 <div class="launch-step-icon"><span class="step-num">3</span></div>
                                 <div style="flex:1;">
-                                    <div class="launch-step-title">Applying Privacy &amp; Order Handlers</div>
+                                    <div class="launch-step-title">Applying Privacy and Order Handlers</div>
                                     <div class="launch-step-subtitle">Configuring instant order receiving and checkout rules...</div>
                                 </div>
                             </div>
@@ -940,7 +940,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                             <div id="launch-step-4" class="launch-step-row launch-step-pending">
                                 <div class="launch-step-icon"><span class="step-num">4</span></div>
                                 <div style="flex:1;">
-                                    <div class="launch-step-title">Finishing &amp; Publishing Storefront</div>
+                                    <div class="launch-step-title">Finishing and Publishing Storefront</div>
                                     <div class="launch-step-subtitle">Finalizing live shareable URL and catalog...</div>
                                 </div>
                             </div>
@@ -1129,7 +1129,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
                         </h3>
                         
                         <p style="font-size:0.9rem; color:var(--text-secondary); line-height:1.5; margin-bottom:1.5rem; max-width:440px; margin-left:auto; margin-right:auto;">
-                            Your standalone storefront is now <strong>100% Published &amp; Live</strong>. Customers can view products, calculate totals, and place orders directly to your workspace.
+                            Your standalone storefront is now <strong>100% Published and Live</strong>. Customers can view products, calculate totals, and place orders directly to your workspace.
                         </p>
 
                         <!-- SHAREABLE LINK CARD -->
@@ -1155,7 +1155,7 @@ export const renderCustomerPanelSetup = async (container, workspaceId) => {
 
                         <!-- MODAL ACTION CLOSE -->
                         <button type="button" id="btn-modal-done" class="btn btn-secondary" style="width:100%; font-weight:700; padding:0.65rem;">
-                            Done &amp; Return to Setup
+                            Done and Return to Setup
                         </button>
                     </div>
                 `;

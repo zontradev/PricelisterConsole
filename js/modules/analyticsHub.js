@@ -1235,7 +1235,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </div>
                             <div>
                                 <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:var(--text-primary);">Calculative Query Options</h4>
-                                <span style="font-size:0.75rem; color:var(--text-muted);">Parametric ranges: Invoices, Items, Profit, Revenue &amp; Date Range</span>
+                                <span style="font-size:0.75rem; color:var(--text-muted);">Parametric ranges: Invoices, Items, Profit, Revenue and Date Range</span>
                             </div>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.75rem;">
@@ -1769,7 +1769,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
             container.innerHTML = `
                 <div class="module-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.75rem; flex-wrap:wrap; gap:1rem;">
                     <div>
-                        <h2 style="font-size: 1.85rem; color: var(--text-primary); margin:0 0 0.35rem 0; font-weight: 800; letter-spacing: -0.02em;">Data Check &amp; Analytics</h2>
+                        <h2 style="font-size: 1.85rem; color: var(--text-primary); margin:0 0 0.35rem 0; font-weight: 800; letter-spacing: -0.02em;">Data Check and Analytics</h2>
                         <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">High-level business intelligence, custom query manager, animated charts, and ranking reports.</p>
                     </div>
                     <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
@@ -1825,7 +1825,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         key: 'hub_core_vitals',
                         eyebrow: 'Executive Summary',
                         title: 'Core Vital Statistics',
-                        rightMetaHtml: `<span style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">Real-time inventory &amp; team volume</span>`,
+                        rightMetaHtml: `<span style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">Real-time inventory and team volume</span>`,
                         bodyHtml: `
                             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.85rem;">
                                 <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:12px; padding:0.9rem 1.05rem;">
@@ -1860,7 +1860,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                     ${renderCollapsibleBlock({
                         key: 'hub_custom_query',
                         eyebrow: 'Query Builder',
-                        title: 'Custom Query &amp; Manager',
+                        title: 'Custom Query and Manager',
                         rightMetaHtml: `
                             <button class="btn btn-sm btn-secondary" id="btn-custom-query-reset" style="font-weight:700;">Reset Filters</button>
                             <button class="btn btn-sm btn-primary" id="btn-custom-query-run" style="font-weight:700; display:flex; align-items:center; gap:0.35rem;">
@@ -1910,7 +1910,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Data Overview</h3>
-                            <p>Total creations &amp; catalog counts</p>
+                            <p>Total creations and catalog counts</p>
                         </div>
                         <div class="pro-card-meta">${allInvoices.length} Total Invoices &bull; ${products.length} Products</div>
                     </div>
@@ -1921,10 +1921,10 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
                         </div>
                         <div class="pro-card-content">
-                            <h3>Analytics &amp; Charts</h3>
+                            <h3>Analytics and Charts</h3>
                             <p>Interactive revenue trend graphs</p>
                         </div>
-                        <div class="pro-card-meta">Weekly, Monthly &amp; Yearly views</div>
+                        <div class="pro-card-meta">Weekly, Monthly and Yearly views</div>
                     </div>
 
                     <!-- 3. Daily Report -->
@@ -1934,7 +1934,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Daily Report</h3>
-                            <p>Day-by-day sales &amp; invoice list</p>
+                            <p>Day-by-day sales and invoice list</p>
                         </div>
                         <div class="pro-card-meta">Click any day to drill down</div>
                     </div>
@@ -1946,7 +1946,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Weekly Sales</h3>
-                            <p>7-day trend cards &amp; totals</p>
+                            <p>7-day trend cards and totals</p>
                         </div>
                         <div class="pro-card-meta">Week-over-week comparison</div>
                     </div>
@@ -1972,7 +1972,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <h3>Yearly Sales</h3>
                             <p>Annual historical performance</p>
                         </div>
-                        <div class="pro-card-meta">Annual reviews &amp; growth</div>
+                        <div class="pro-card-meta">Annual reviews and growth</div>
                     </div>
 
                     <!-- 7. High Value Items -->
@@ -1984,7 +1984,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <h3>High Value Items</h3>
                             <p>Top ranked products leaderboard</p>
                         </div>
-                        <div class="pro-card-meta">Ranked by revenue &amp; quantity</div>
+                        <div class="pro-card-meta">Ranked by revenue and quantity</div>
                     </div>
 
                     <!-- 8. Top Invoices -->
@@ -2006,7 +2006,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Top Businesses</h3>
-                            <p>Usage &amp; revenue volume rank</p>
+                            <p>Usage and revenue volume rank</p>
                         </div>
                         <div class="pro-card-meta">${businesses.length} Total Partners</div>
                     </div>
@@ -2020,7 +2020,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <h3>Top Clients</h3>
                             <p>Highest lifetime value (LTV)</p>
                         </div>
-                        <div class="pro-card-meta">${customers.length} Total Clients &amp; Customers</div>
+                        <div class="pro-card-meta">${customers.length} Total Clients and Customers</div>
                     </div>
 
                     <!-- 11. Top Profit Invoices -->
@@ -2032,7 +2032,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <h3>Top Profit Invoices</h3>
                             <p>Highest margin transactions</p>
                         </div>
-                        <div class="pro-card-meta">Ranked by Net Profit &amp; %</div>
+                        <div class="pro-card-meta">Ranked by Net Profit and %</div>
                     </div>
 
                     <!-- 12. Profit Report -->
@@ -2044,7 +2044,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <h3>Profit Report</h3>
                             <p>Timeframe margin analysis</p>
                         </div>
-                        <div class="pro-card-meta">COGS, Revenue &amp; Net Profit</div>
+                        <div class="pro-card-meta">COGS, Revenue and Net Profit</div>
                     </div>
 
                     <!-- 14. Business Insights Engine -->
@@ -2058,7 +2058,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Business Insights</h3>
-                            <p>Calculative AI brain &amp; queries</p>
+                            <p>Calculative AI brain and queries</p>
                         </div>
                         <div class="pro-card-meta">Formula Builder &bull; What-If Sim &bull; NLU</div>
                     </div>
@@ -2070,9 +2070,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Geography Breakdown</h3>
-                            <p>Country, Region &amp; Sub-Region split</p>
+                            <p>Country, Region and Sub-Region split</p>
                         </div>
-                        <div class="pro-card-meta">${(allRegions || []).length} ${(allRegions || []).length === 1 ? 'Country' : 'Countries'} &bull; Territory Share &amp; Bars</div>
+                        <div class="pro-card-meta">${(allRegions || []).length} ${(allRegions || []).length === 1 ? 'Country' : 'Countries'} &bull; Territory Share and Bars</div>
                     </div>
 
                     <!-- 13. Schema Analyzer -->
@@ -2082,9 +2082,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </div>
                         <div class="pro-card-content">
                             <h3>Schema Analyzer</h3>
-                            <p>Relational connections &amp; demand</p>
+                            <p>Relational connections and demand</p>
                         </div>
-                        <div class="pro-card-meta">Product links &amp; basket affinity</div>
+                        <div class="pro-card-meta">Product links and basket affinity</div>
                     </div>
 
                 </div>
@@ -5003,7 +5003,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 <tr style="border-bottom:2px solid var(--border-color); color:var(--text-muted); background:rgba(248,250,252,0.7); font-size:0.85rem;">
                                     <th style="padding:1rem 1.25rem; width:70px;">Rank</th>
                                     <th style="padding:1rem;">Business Name</th>
-                                    <th style="padding:1rem;">Contact &amp; Phone</th>
+                                    <th style="padding:1rem;">Contact and Phone</th>
                                     <th style="padding:1rem; ${currentRank === 'MOST_INVOICES' || currentRank === 'MOST_PAID' || currentRank === 'MOST_UNPAID' ? 'background:rgba(103,58,183,0.06); font-weight:800;' : ''}">Invoices</th>
                                     <th style="padding:1rem; ${currentRank === 'HIGHEST_ITEMS' ? 'background:rgba(103,58,183,0.06); font-weight:800;' : ''}">Items Dealt</th>
                                     ${userRestrictions.cannotSeeProfit ? '' : `<th style="padding:1rem; ${currentRank === 'HIGHEST_PROFIT' || currentRank === 'HIGHEST_MARGIN' ? 'background:rgba(103,58,183,0.06); font-weight:800;' : ''}">Profit (Margin)</th>`}
@@ -5667,7 +5667,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- DETAILED INVOICE PROFIT LIST -->
                 <div class="card" style="padding:0; overflow:hidden; border-radius:var(--radius-card); box-shadow:var(--shadow-float);">
                     <div style="padding:1rem 1.25rem; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
-                        <h4 style="margin:0; font-size:1rem; font-weight:700; color:var(--text-primary);">Period Invoices &amp; Margin Breakdown</h4>
+                        <h4 style="margin:0; font-size:1rem; font-weight:700; color:var(--text-primary);">Period Invoices and Margin Breakdown</h4>
                         <span style="font-size:0.78rem; color:var(--text-muted);">Click any row or 'View' to open dedicated single invoice</span>
                     </div>
                     <div class="table-container">
@@ -5977,7 +5977,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         key: 'geo_hub_mix',
                         eyebrow: 'Territory Share & Bars',
                         title: 'Regional Share & Collection Progress',
-                        rightMetaHtml: `<span style="font-size:0.78rem; color:#64748b; font-weight:600;">Click Country &amp; Region to manage territories</span>`,
+                        rightMetaHtml: `<span style="font-size:0.78rem; color:#64748b; font-weight:600;">Click Country and Region to manage territories</span>`,
                         bodyHtml: `
                             <div style="display:flex; flex-direction:column; gap:1.25rem;">
                                 ${renderAnimatedCircleChart(
@@ -6022,7 +6022,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         key: 'geo_hub_table',
                         eyebrow: 'Territory Ledger',
                         title: 'Detailed Geography Breakdown Table',
-                        rightMetaHtml: `<button type="button" id="btn-geo-manage-territories" style="padding:4px 10px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">Manage Country &amp; Region &gt;</button>`,
+                        rightMetaHtml: `<button type="button" id="btn-geo-manage-territories" style="padding:4px 10px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">Manage Country and Region &gt;</button>`,
                         noBodyPadding: true,
                         bodyHtml: `
                             <div class="table-container">
@@ -6153,7 +6153,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                         </button>
                         <div>
                             <h2 style="font-size: 1.6rem; color: var(--text-primary); margin:0 0 0.2rem 0; font-weight:800; line-height:1.2;">${drilldownState.title}</h2>
-                            <p style="color:var(--text-secondary); margin:0; font-size:0.86rem;">Detailed transactions breakdown, collection ratio &amp; value distributions</p>
+                            <p style="color:var(--text-secondary); margin:0; font-size:0.86rem;">Detailed transactions breakdown, collection ratio and value distributions</p>
                         </div>
                     </div>
                 </div>
@@ -6199,8 +6199,8 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
                             </div>
                             <div>
-                                <h3 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.01em;">Sales &amp; Settlement Overview</h3>
-                                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">High-precision transaction velocity curve &amp; tactile collection distribution</span>
+                                <h3 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.01em;">Sales and Settlement Overview</h3>
+                                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">High-precision transaction velocity curve and tactile collection distribution</span>
                             </div>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">

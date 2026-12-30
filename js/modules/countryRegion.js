@@ -323,7 +323,7 @@ export const renderCountryRegion = async (container, workspaceId) => {
                 <div class="module-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
                     <div>
                         <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; margin-bottom:0.35rem;">
-                            <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:#09090b; letter-spacing:-0.02em;">Country &amp; Region</h2>
+                            <h2 style="margin:0; font-size:1.75rem; font-weight:800; color:#09090b; letter-spacing:-0.02em;">Country and Region</h2>
                             <span style="display:inline-flex; align-items:center; gap:5px; font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:999px; background:#ffffff; border:1px solid #cbd5e1; color:#09090b;">
                                 ${isMulti
                                     ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle; flex-shrink:0;"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg> Multi Country Mode (Custom Countries + Regions + Sub-Regions)'
@@ -374,7 +374,7 @@ export const renderCountryRegion = async (container, workspaceId) => {
                             </div>
                             ` : `
                             <div style="font-size:0.74rem; color:#475569; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:0.45rem 0.65rem;">
-                                <strong>Single Country Mode:</strong> Country creation is disabled. Only add Regions &amp; Sub-Regions below.
+                                <strong>Single Country Mode:</strong> Country creation is disabled. Only add Regions and Sub-Regions below.
                             </div>
                             `}
 
@@ -501,7 +501,7 @@ export const renderCountryRegion = async (container, workspaceId) => {
                         <div>
                             <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#64748b;">Geometrical Territory Intelligence</div>
                             <h3 style="margin:0.15rem 0 0 0; font-size:1.15rem; font-weight:800; color:#09090b;">
-                                ${scopeIsAll ? 'All Countries — Custom Country &amp; Regional View' : `${escapeHtml(findCountryMeta(analyticsCountryScope).flag)} ${escapeHtml(analyticsCountryScope)} — Territory Analytics`}
+                                ${scopeIsAll ? 'All Countries — Custom Country and Regional View' : `${escapeHtml(findCountryMeta(analyticsCountryScope).flag)} ${escapeHtml(analyticsCountryScope)} — Territory Analytics`}
                             </h3>
                         </div>
 
@@ -551,7 +551,7 @@ export const renderCountryRegion = async (container, workspaceId) => {
                     <!-- Highest Buyer & Highest Business by Region / Sub-Region Table -->
                     <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
                         <div style="background:#f8fafc; padding:0.75rem 1rem; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-                            <strong style="font-size:0.86rem; color:#09090b;">Highest Buyers &amp; Highest Businesses by ${leaderTier === 'SUBREGION' ? 'Sub-Region' : 'Region'}</strong>
+                            <strong style="font-size:0.86rem; color:#09090b;">Highest Buyers and Highest Businesses by ${leaderTier === 'SUBREGION' ? 'Sub-Region' : 'Region'}</strong>
                             <span style="font-size:0.74rem; color:#64748b;">Showing ${activeLeaderList.length} territories</span>
                         </div>
                         <div style="overflow-x:auto;">
@@ -655,7 +655,7 @@ export const renderCountryRegion = async (container, workspaceId) => {
                                 <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f1f5f9; padding-top:0.65rem; font-size:0.72rem; color:#64748b;">
                                     <span>ID: <code>${escapeHtml(cp.uniqueId || cp.id)}</code></span>
                                     <div class="cr-hover-actions" style="display:flex; gap:0.4rem;">
-                                        <button type="button" class="btn btn-sm btn-secondary btn-focus-country" data-cid="${cp.id}" data-cname="${escapeHtml(cp.country)}" style="font-size:0.74rem; padding:3px 9px; background:#ffffff; border:1px solid #cbd5e1; color:#09090b; font-weight:700;">Edit &amp; Inspect</button>
+                                        <button type="button" class="btn btn-sm btn-secondary btn-focus-country" data-cid="${cp.id}" data-cname="${escapeHtml(cp.country)}" style="font-size:0.74rem; padding:3px 9px; background:#ffffff; border:1px solid #cbd5e1; color:#09090b; font-weight:700;">Edit and Inspect</button>
                                     </div>
                                 </div>
                             </div>

@@ -213,11 +213,11 @@ function openDiagnosticsModal() {
     overlay.id = PANEL_ID;
     overlay.className = 'pl-sync-overlay';
     overlay.innerHTML = `
-        <div class="pl-sync-modal" role="dialog" aria-label="Cloud Sync & Security">
+        <div class="pl-sync-modal" role="dialog" aria-label="Sync Status">
             <div class="pl-sync-head">
                 <div>
-                    <div style="font-size:14px; font-weight:800;">Cloud Sync &amp; Security Console</div>
-                    <div style="font-size:11px; color:var(--text-secondary,#71717a);">Firebase Auth + Supabase RLS Super-Sync</div>
+                    <div style="font-size:14px; font-weight:800;">Sync Status</div>
+                    <div style="font-size:11px; color:var(--text-secondary,#71717a);">Your workspace data connection</div>
                 </div>
                 <button type="button" class="pl-sync-btn" data-action="close">Close</button>
             </div>
@@ -228,57 +228,31 @@ function openDiagnosticsModal() {
                         <div class="pl-sync-stat-val">${st.isOnline ? 'Online' : 'Offline'} • ${escapeHtml(statusLabel(st))}</div>
                     </div>
                     <div class="pl-sync-stat">
-                        <div class="pl-sync-stat-label">Auth Bridge</div>
-                        <div class="pl-sync-stat-val">${cfg.hasJwt ? 'Firebase JWT Verified' : 'Awaiting Sign-In'}</div>
+                        <div class="pl-sync-stat-label">Account</div>
+                        <div class="pl-sync-stat-val">${cfg.hasJwt ? 'Signed In' : 'Awaiting Sign In'}</div>
                     </div>
                     <div class="pl-sync-stat">
-                        <div class="pl-sync-stat-label">Row Level Security</div>
-                        <div class="pl-sync-stat-val">Active • Server Enforced</div>
+                        <div class="pl-sync-stat-label">Pending Changes</div>
+                        <div class="pl-sync-stat-val">${st.pendingCount} pending</div>
                     </div>
                     <div class="pl-sync-stat">
-                        <div class="pl-sync-stat-label">Realtime Channel</div>
-                        <div class="pl-sync-stat-val">${st.realtimeConnected ? 'Connected' : 'Standby'}</div>
-                    </div>
-                    <div class="pl-sync-stat">
-                        <div class="pl-sync-stat-label">Outbox Queue</div>
-                        <div class="pl-sync-stat-val">${st.pendingCount} pending • ${st.conflictCount} conflict • ${st.rejectedCount} rejected</div>
-                    </div>
-                    <div class="pl-sync-stat">
-                        <div class="pl-sync-stat-label">Last Synced</div>
-                        <div class="pl-sync-stat-val">${escapeHtml(formatTime(st.lastSyncedAt))} • v${st.configVersion || 1}</div>
+                        <div class="pl-sync-stat-label">Last Updated</div>
+                        <div class="pl-sync-stat-val">${escapeHtml(formatTime(st.lastSyncedAt))}</div>
                     </div>
                 </div>
 
                 ${st.lastError ? `
                     <div style="border:1px solid rgba(220,38,38,0.35); background:rgba(220,38,38,0.08); border-radius:10px; padding:10px 12px; font-size:12px; color:#dc2626;">
-                        <strong>Last Notice:</strong> ${escapeHtml(st.lastError)}
+                        <strong>Notice:</strong> Unable to update right now. Your changes remain saved on this device.
                     </div>
                 ` : ''}
 
                 <div class="pl-sync-actions">
                     <button type="button" class="pl-sync-btn primary" data-action="sync">Sync Now</button>
-                    <button type="button" class="pl-sync-btn" data-action="refresh-jwt">Refresh Token</button>
-                    <button type="button" class="pl-sync-btn" data-action="full-resync">Full Resync</button>
                     ${(st.conflictCount + st.rejectedCount > 0) ? `
-                        <button type="button" class="pl-sync-btn" data-action="retry-failed">Retry Failed</button>
-                        <button type="button" class="pl-sync-btn" data-action="discard-failed">Discard Failed</button>
+                        <button type="button" class="pl-sync-btn" data-action="retry-failed">Retry</button>
+                        <button type="button" class="pl-sync-btn" data-action="discard-failed">Clear Failed</button>
                     ` : ''}
-                </div>
-
-                <div>
-                    <div class="pl-sync-stat-label" style="margin-bottom:6px;">Sync Activity Log</div>
-                    <div class="pl-sync-log">
-                        ${log.length === 0
-                            ? `<div style="color:var(--text-secondary,#71717a);">No sync events recorded yet in this session.</div>`
-                            : log.slice(0, 25).map((entry) => `
-                                <div class="pl-sync-log-row">
-                                    <span class="pl-sync-log-ts">${escapeHtml(formatTime(entry.ts))}</span>
-                                    <span class="pl-sync-log-${entry.level}">[${entry.level.toUpperCase()}]</span>
-                                    <span>${escapeHtml(entry.message)}${entry.meta ? ` — ${escapeHtml(entry.meta)}` : ''}</span>
-                                </div>
-                            `).join('')
-                        }
-                    </div>
                 </div>
             </div>
         </div>
@@ -322,7 +296,7 @@ function renderPill(st) {
         pill.id = PILL_ID;
         pill.type = 'button';
         pill.className = 'pl-sync-pill';
-        pill.title = 'Cloud Sync & Security Console';
+        pill.title = 'Sync Status';
         pill.addEventListener('click', openDiagnosticsModal);
         actions.prepend(pill);
     }
@@ -337,7 +311,6 @@ function renderPill(st) {
     pill.innerHTML = `
         <span class="pl-sync-dot ${dotClass}"></span>
         <span>${escapeHtml(statusLabel(st))}</span>
-        <span class="pl-sync-rls-tag">RLS</span>
     `;
 }
 

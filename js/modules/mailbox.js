@@ -67,7 +67,7 @@ export const renderMailbox = async (container, workspaceId) => {
     container.innerHTML = `
         <div class="module-header" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
             <div>
-                <h2 style="margin: 0 0 0.35rem 0; font-size: 1.55rem; font-weight: 800; color: #18181B; letter-spacing: -0.02em;">Mailbox &amp; Notifications</h2>
+                <h2 style="margin: 0 0 0.35rem 0; font-size: 1.55rem; font-weight: 800; color: #18181B; letter-spacing: -0.02em;">Mailbox and Notifications</h2>
                 <p style="color: var(--text-secondary); margin: 0; font-size: 0.88rem;">
                     View pending workspace joining requests, notifications center alerts, and system updates.
                 </p>
@@ -85,7 +85,7 @@ export const renderMailbox = async (container, workspaceId) => {
                 </button>
                 <button id="mb-tab-updates" class="btn btn-secondary" style="font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                    <span>Updates &amp; Notices</span>
+                    <span>Updates and Notices</span>
                 </button>
             </div>
         </div>
@@ -171,7 +171,7 @@ export const renderMailbox = async (container, workspaceId) => {
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                         <span class="badge" style="background: #F4F4F5; color: #71717A; border: 1px solid #E4E4E7; font-weight: 700; font-size: 0.75rem;">Governance Policy</span>
-                        <h4 style="margin: 0; font-size: 1rem; color: var(--text-primary); font-weight:800;">Enterprise Role &amp; Mailbox Rules Active</h4>
+                        <h4 style="margin: 0; font-size: 1rem; color: var(--text-primary); font-weight:800;">Enterprise Role and Mailbox Rules Active</h4>
                     </div>
                     <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">Policy</span>
                 </div>
@@ -528,7 +528,7 @@ export const renderMailbox = async (container, workspaceId) => {
                     <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
                         <button class="btn btn-primary btn-accept-invite" data-id="${inv.id}" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 700; padding: 0.6rem 1.2rem; background:#18181B; color:#FFFFFF; border:none; border-radius:10px;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Accept &amp; Join
+                            Accept and Join
                         </button>
                         <button class="btn btn-outline btn-reject-invite" data-id="${inv.id}" style="color: #71717A; border-color: #E4E4E7; font-weight: 700; padding: 0.6rem 1.1rem; border-radius:10px;">
                             Decline

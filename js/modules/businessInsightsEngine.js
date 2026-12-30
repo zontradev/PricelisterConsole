@@ -1706,7 +1706,7 @@ export class CalculativeInsightsWorkspace {
             <nav class="ci-nav-bar">
                 <button type="button" class="ci-tab-btn ${this.activeTab === 'query' ? 'active' : ''}" data-tab="query">
                     ${ICONS.search}
-                    <span>Ask &amp; Investigate</span>
+                    <span>Ask and Investigate</span>
                 </button>
                 <button type="button" class="ci-tab-btn ${this.activeTab === 'formula' ? 'active' : ''}" data-tab="formula">
                     ${ICONS.functionSquare}
@@ -1772,9 +1772,9 @@ export class CalculativeInsightsWorkspace {
                     <span class="ci-chips-label">Quick Queries:</span>
                     <button type="button" class="ci-chip" data-query="Show my top 10 products by revenue">${ICONS.chart}Top 10 Products by Revenue</button>
                     <button type="button" class="ci-chip" data-query="Show revenue breakdown by country and region">${ICONS.globe || ICONS.spark}Geography Breakdown</button>
-                    <button type="button" class="ci-chip" data-query="Show gross profit and margin by product">${ICONS.chart}Profit &amp; Margin</button>
-                    <button type="button" class="ci-chip" data-query="Show products with negative margin or loss">${ICONS.info}Loss &amp; Deficit</button>
-                    <button type="button" class="ci-chip" data-query="Show expired or unhealthy low stock products">${ICONS.package}Expired &amp; Unhealthy Stock</button>
+                    <button type="button" class="ci-chip" data-query="Show gross profit and margin by product">${ICONS.chart}Profit and Margin</button>
+                    <button type="button" class="ci-chip" data-query="Show products with negative margin or loss">${ICONS.info}Loss and Deficit</button>
+                    <button type="button" class="ci-chip" data-query="Show expired or unhealthy low stock products">${ICONS.package}Expired and Unhealthy Stock</button>
                     <button type="button" class="ci-chip" data-query="Which products generate high revenue but have low stock?">${ICONS.spark}Fast Selling Low Stock</button>
                     <button type="button" class="ci-chip" data-query="Which customers have the highest outstanding payments?">${ICONS.bookmark}Customer Outstanding Dues</button>
                     <button type="button" class="ci-chip" data-query="Group sales by product category and calculate percentage contribution">${ICONS.functionSquare}Category Contribution</button>
@@ -1925,7 +1925,7 @@ export class CalculativeInsightsWorkspace {
                         <div class="ci-card-header-sm">
                             <div class="ci-card-label-row">
                                 <span class="ci-card-icon-badge">${ICONS.info}</span>
-                                <span class="ci-card-title-sm">Business Insight &amp; Strategic Diagnostic</span>
+                                <span class="ci-card-title-sm">Business Insight and Strategic Diagnostic</span>
                             </div>
                             <span class="ci-tag ci-tag-dataset">Coverage: 100%</span>
                         </div>
@@ -1985,7 +1985,7 @@ export class CalculativeInsightsWorkspace {
                         <div class="ci-card-header-sm">
                             <div class="ci-card-label-row">
                                 <span class="ci-card-icon-badge">${ICONS.chart}</span>
-                                <span class="ci-card-title-sm">Revenue Trajectory &amp; Growth Wave</span>
+                                <span class="ci-card-title-sm">Revenue Trajectory and Growth Wave</span>
                             </div>
                             <div class="ci-trend-legend">
                                 <span class="ci-legend-item"><span class="ci-legend-line ci-line-solid"></span> Current Scope</span>
@@ -2048,7 +2048,7 @@ export class CalculativeInsightsWorkspace {
                     <summary class="ci-lineage-summary">
                         <div class="ci-summary-left">
                             <span class="ci-summary-icon">${ICONS.functionSquare}</span>
-                            <span class="ci-summary-title">Mathematical Calculation Lineage &amp; Formulas</span>
+                            <span class="ci-summary-title">Mathematical Calculation Lineage and Formulas</span>
                             <span class="ci-tag ci-tag-neutral">Formula: ${escapeHtml(a.formulaBreakdown?.metric || 'General Calculation')}</span>
                         </div>
                         <span class="ci-summary-chevron">${ICONS.chevronDown}</span>

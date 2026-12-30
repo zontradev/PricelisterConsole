@@ -134,13 +134,13 @@ const renderMembersContent = (container, data) => {
     container.innerHTML = `
         <div class="module-header" style="margin-bottom: 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
             <div>
-                <h2 style="margin:0 0 0.35rem 0; font-size:1.65rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Workspace Members &amp; Contributions</h2>
+                <h2 style="margin:0 0 0.35rem 0; font-size:1.65rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em;">Workspace Members and Contributions</h2>
                 <p style="color: var(--text-secondary); margin: 0; font-size:0.88rem;">Monitor team distribution, real-time activity metrics, and contribution logs.</p>
             </div>
             <div style="display:flex; gap:0.75rem;">
                 <button class="btn btn-secondary" onclick="window.location.hash='#/workspace'" style="font-weight:700; display:flex; align-items:center; gap:0.45rem; padding:0.55rem 1rem; border:1px solid var(--border-color); background:#ffffff; color:var(--text-primary); border-radius:10px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    Permissions &amp; Invite
+                    Permissions and Invite
                 </button>
             </div>
         </div>
@@ -569,7 +569,7 @@ const renderMemberRowHtml = (member, defaultExpanded = false) => {
             <!-- Expandable Metrics Body -->
             <div id="${uniqueRowId}" class="member-row-body" style="display:${defaultExpanded ? 'block' : 'none'}; padding:1.25rem 1.5rem; background:var(--surface-50); border-top:1px solid var(--border-color);">
                 <div style="font-size:0.72rem; font-weight:800; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.85rem;">
-                    CREATION AUDIT &amp; ACTIVITY METRICS
+                    CREATION AUDIT and ACTIVITY METRICS
                 </div>
 
                 <!-- Clean Grid of Member Creations -->

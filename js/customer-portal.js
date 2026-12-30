@@ -712,7 +712,7 @@ const renderCustomerCatalogUI = () => {
 
                 <div style="display:flex; align-items:center; gap:0.4rem;">
                     <button type="button" id="cp-banner-change-region-btn" class="cp-target-change-btn">
-                        <span style="display:inline-flex; align-items:center; gap:0.35rem;">Currency &amp; Rates (${escapeHtml(activeCustomerRegion?.symbol || '$')}) <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
+                        <span style="display:inline-flex; align-items:center; gap:0.35rem;">Currency and Rates (${escapeHtml(activeCustomerRegion?.symbol || '$')}) <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
                     </button>
                 </div>
             </div>
@@ -1450,7 +1450,7 @@ const showCustomerTermsModal = () => {
             <div class="cp-modal-card" style="max-width:480px; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px -15px rgba(0,0,0,0.5); animation:modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
                 <div style="background:linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding:1.25rem 1.5rem; text-align:center; color:#ffffff; position:relative;">
                     <button type="button" class="cp-cart-close-btn" id="btn-close-terms-modal" style="position:absolute; right:1rem; top:1rem; color:#94a3b8; font-size:1.4rem;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-                    <h3 style="margin:0; font-size:1.2rem; font-weight:800;">Terms &amp; Policies</h3>
+                    <h3 style="margin:0; font-size:1.2rem; font-weight:800;">Terms and Policies</h3>
                 </div>
                 <div style="padding:1.5rem; background:#ffffff; font-size:0.88rem; color:var(--text-secondary); line-height:1.6; white-space:pre-line; max-height:60vh; overflow-y:auto;">
                     ${escapeHtml(storeSettings.termsAndConditions || '• Prices subject to change without notice.\n• All orders are confirmed before dispatch.')}
@@ -1512,7 +1512,7 @@ export const applyCustomerRegion = (chosen) => {
     // 3. Update Banner Button Text
     const bannerBtn = document.getElementById('cp-banner-change-region-btn');
     if (bannerBtn) {
-        bannerBtn.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.35rem;">Currency &amp; Rates (${escapeHtml(chosen.symbol || '$')}) <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>`;
+        bannerBtn.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.35rem;">Currency and Rates (${escapeHtml(chosen.symbol || '$')}) <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>`;
     }
 
     // 4. Update Global Summary Text if present
@@ -1588,7 +1588,7 @@ const showCustomerRegionSwitcherModal = () => {
                     <div style="width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.1); display:inline-flex; align-items:center; justify-content:center; margin-bottom:0.5rem; color:#ffffff;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
                     </div>
-                    <h3 style="margin:0 0 0.2rem 0; font-size:1.25rem; font-weight:800;">Select Region &amp; Currency</h3>
+                    <h3 style="margin:0 0 0.2rem 0; font-size:1.25rem; font-weight:800;">Select Region and Currency</h3>
                     <p style="margin:0; font-size:0.82rem; opacity:0.85;">
                         ${isGlobalDeploy ? 'Global publish active • Prices automatically adjust based on country' : `Store published to ${displayList.length} target region${displayList.length > 1 ? 's' : ''}`}
                     </p>
@@ -1825,7 +1825,7 @@ const showCustomerContactModal = () => {
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                             </div>
                             <div>
-                                <div style="font-weight:700; font-size:0.9rem; color:var(--text-primary); margin-bottom:0.15rem;">Store Address &amp; Location</div>
+                                <div style="font-weight:700; font-size:0.9rem; color:var(--text-primary); margin-bottom:0.15rem;">Store Address and Location</div>
                                 <div style="font-size:0.85rem; color:var(--text-secondary); line-height:1.4;">${escapeHtml(storeSettings.address)}</div>
                             </div>
                         </div>

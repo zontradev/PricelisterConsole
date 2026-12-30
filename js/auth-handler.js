@@ -398,7 +398,7 @@ export const showWorkerLeaveAndJoinModal = (currentWs, invite, user, onSuccess =
             <div style="padding: 1.15rem 1.75rem; background: #fafafa; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 0.65rem; flex-wrap: wrap;">
                 <button type="button" id="btn-cancel-leave-join" class="btn" style="padding: 0.65rem 1.25rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #ffffff; color: #18181b; border: 1.5px solid #d4d4d8; cursor: pointer;">Cancel</button>
                 <button type="button" id="btn-confirm-leave-and-join" class="btn" style="padding: 0.65rem 1.35rem; font-weight: 800; font-size: 0.85rem; border-radius: 10px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem;">
-                    <span>Leave Current &amp; Join New</span>
+                    <span>Leave Current and Join New</span>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </button>
             </div>
@@ -437,7 +437,7 @@ export const showWorkerLeaveAndJoinModal = (currentWs, invite, user, onSuccess =
             console.error("Leave and join error:", err);
             showAlert.error("Failed to switch workspace: " + (err.message || 'Unknown error'));
             confirmBtn.disabled = false;
-            confirmBtn.innerHTML = `<span>Leave Current &amp; Join New</span>`;
+            confirmBtn.innerHTML = `<span>Leave Current and Join New</span>`;
         }
     };
 
@@ -614,7 +614,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
 
                     ${!isSwitchEmail ? `
                         <div style="text-align: center; margin-top: 0.85rem;">
-                            <span style="font-size: 0.78rem; color: #71717a;">Don't have an account?</span>
+                            <span style="font-size: 0.78rem; color: #71717a;">Do not have an account?</span>
                             <button type="button" id="modal-link-to-signup" style="background: none; border: none; padding: 0 0 0 4px; color: #18181b; font-size: 0.78rem; font-weight: 700; cursor: pointer; text-decoration: underline;">Create one</button>
                         </div>
                     ` : `
@@ -706,7 +706,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                         </div>
 
                         <button type="submit" id="modal-btn-save-new-pwd" class="btn" style="width: 100%; padding: 0.75rem; border-radius: 12px; border: none; background: #18181b; color: #ffffff; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
-                            Confirm &amp; Reset Password
+                            Confirm and Reset Password
                         </button>
                     </form>
 
@@ -1099,7 +1099,7 @@ export const openAccountSwitcherModal = (currentUser) => {
                                                    </span>`
                                                 : `<span style="font-size: 0.66rem; font-weight: 700; color: #374151; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 999px; padding: 1.5px 6px; display: inline-flex; align-items: center; gap: 3px;">
                                                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                                                    Email &amp; Password
+                                                    Email and Password
                                                    </span>`
                                             }
                                         </div>
@@ -1141,7 +1141,7 @@ export const openAccountSwitcherModal = (currentUser) => {
                 </button>
                 <div style="display: flex; gap: 0.5rem; justify-content: space-between;">
                     <button type="button" id="btn-signout-current" class="btn btn-xs" style="flex: 1; padding: 0.45rem; font-size: 0.76rem; font-weight: 700; color: #ef4444; background: #ffffff; border: 1px solid #fecdd3; border-radius: 8px; cursor: pointer;">Sign Out Current</button>
-                    <button type="button" id="btn-signout-all" class="btn btn-xs" style="flex: 1; padding: 0.45rem; font-size: 0.76rem; font-weight: 600; color: #71717a; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 8px; cursor: pointer;">Clear &amp; Sign Out All</button>
+                    <button type="button" id="btn-signout-all" class="btn btn-xs" style="flex: 1; padding: 0.45rem; font-size: 0.76rem; font-weight: 600; color: #71717a; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 8px; cursor: pointer;">Clear and Sign Out All</button>
                 </div>
             </div>
         </div>
@@ -2399,7 +2399,7 @@ export const initAuthHandler = (pageType) => {
                     <button type="button" id="appearance-drawer-toggle-btn" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.65rem; background: var(--surface-50); border: 1.5px solid var(--border-color); border-radius: 9px; cursor: pointer; transition: all 0.15s ease;">
                         <div style="display: flex; align-items: center; gap: 0.45rem;">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                            <span style="font-weight: 800; font-size: 0.78rem; color: var(--text-primary);">Theme &amp; Mode</span>
+                            <span style="font-weight: 800; font-size: 0.78rem; color: var(--text-primary);">Theme and Mode</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.4rem;">
                             <span id="drawer-active-theme-label" style="font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--surface-100); border: 1px solid var(--border-color); color: var(--text-primary); text-transform: capitalize;">
@@ -2463,7 +2463,7 @@ export const initAuthHandler = (pageType) => {
                                 <span style="font-size: 0.65rem; font-weight: 800; background: var(--text-primary); color: var(--surface-main); padding: 1px 6px; border-radius: 999px;">Customizer</span>
                             </div>
                             <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                Custom Fonts, UI Dividers &amp; Layout
+                                Custom Fonts, UI Dividers and Layout
                             </div>
                         </div>
                     </button>

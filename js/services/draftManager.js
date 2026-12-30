@@ -200,7 +200,7 @@ class DraftManager {
                     </div>
                     <div>
                         <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">${titleText}</h3>
-                        <span style="font-size: 0.76rem; font-weight: 700; color: #18181B; text-transform: uppercase; letter-spacing: 0.05em;">Anti-Reload &amp; Draft Protected</span>
+                        <span style="font-size: 0.76rem; font-weight: 700; color: #18181B; text-transform: uppercase; letter-spacing: 0.05em;">Anti-Reload and Draft Protected</span>
                     </div>
                 </div>
 

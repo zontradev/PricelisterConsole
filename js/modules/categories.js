@@ -309,7 +309,7 @@ export const renderCategories = async (container, workspaceId) => {
                 );
 
                 if (connectedProds.length > 0) {
-                    showAlert.error(`Can't Delete category. The Category is used by ${connectedProds.length} product${connectedProds.length > 1 ? 's' : ''}. You have to Delete those products or rename this category.`);
+                    showAlert.error(`Cannot Delete category. The Category is used by ${connectedProds.length} product${connectedProds.length > 1 ? 's' : ''}. You have to Delete those products or rename this category.`);
                     return;
                 }
 
