@@ -4,6 +4,8 @@ import { userDataSafetyService } from '../js/services/userDataSafetyService.js';
 import { 
     getAuth, 
     signInWithPopup, 
+    signInWithRedirect,
+    getRedirectResult,
     GoogleAuthProvider, 
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
@@ -172,6 +174,11 @@ export const authService = {
                 googleProvider.setCustomParameters({});
             }
 
+            if (typeof window === 'undefined' || typeof window.open !== 'function') {
+                await signInWithRedirect(auth, googleProvider);
+                return null;
+            }
+
             const result = await signInWithPopup(auth, googleProvider);
             if (result && result.user) {
                 const u = result.user;
@@ -198,6 +205,12 @@ export const authService = {
             }
             return null;
         } catch (error) {
+            const msg = String(error?.message || '');
+            if (error?.code === 'auth/popup-blocked' || msg.includes('window.open is not a function')) {
+                console.warn('Popup unavailable, falling back to Google redirect sign-in.');
+                await signInWithRedirect(auth, googleProvider);
+                return null;
+            }
             console.error("Google Sign-In Error:", error);
             throw error;
         }
