@@ -18,22 +18,41 @@ const CATEGORY_COLOR_PALETTE = [
 ];
 
 /**
- * Standard header mappings to normalize varied column naming conventions
+ * Hidden-character & punctuation sanitizer for spreadsheet headers.
+ * Examples:
+ *  - " pRoduct\u200B< " -> "product"
+ *  - "Size / Weight*" -> "size weight"
+ *  - "MRP (Max)" -> "mrp max"
  */
-const COLUMN_ALIASES = {
-    name: ['product name', 'product_name', 'item name', 'item_name', 'name', 'title', 'product', 'item', 'description of goods'],
-    category: ['category', 'category name', 'cat', 'group', 'type', 'department', 'dept', 'classification'],
-    sizeWeight: ['size/weight', 'size / weight', 'size_weight', 'size', 'weight', 'unit', 'pack size', 'pack_size', 'volume', 'net weight'],
-    quantity: ['quantity', 'qty', 'stock', 'count', 'inventory', 'balance', 'units'],
-    price: ['cost', 'cost price', 'cost_price', 'purchase price', 'buy price', 'buying price', 'purchase_rate'],
-    basePrice: ['base price', 'base_price', 'baseprice', 'wholesale', 'wholesale price', 'trade price', 'b2b price'],
-    mrp: ['mrp', 'max retail price', 'list price', 'maximum retail price', 'm.r.p.'],
-    salePrice: ['price', 'sale price', 'saleprice', 'sale_price', 'selling price', 'selling_rate', 'retail price', 'rate', 'unit price', 'amount'],
-    upcCode: ['upc code', 'upc', 'upc_code', 'barcode', 'bar code', 'code', 'ean', 'sku', 'isbn'],
-    note: ['description', 'note', 'notes', 'details', 'info', 'comment', 'remarks'],
-    mfgDate: ['mfg', 'mfg date', 'mfg_date', 'manufacturing date', 'manufacture date', 'prod date'],
-    expDate: ['exp', 'exp date', 'exp_date', 'expiry', 'expiry date', 'expiration date'],
-    uniqueId: ['product id', 'product_id', 'id', 'item id', 'unique id', 'unique_id', 'code_id']
+export const normalizeHeaderToken = (raw) => {
+    if (raw === null || raw === undefined) return '';
+    return String(raw)
+        .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+        .replace(/[<>*#:;|\\[\]{}()"'`,.?/~`]+/g, ' ')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+};
+
+/**
+ * Standard header mappings to normalize international business naming conventions.
+ * Exported so the Excel Preview Example modal always displays the exact live synonym list.
+ */
+export const COLUMN_ALIASES = {
+    name: ['product name', 'product_name', 'item name', 'item_name', 'name', 'title', 'product', 'products', 'item', 'items', 'goods', 'article', 'article name', 'model', 'model name', 'merchandise', 'description of goods', 'prod name'],
+    category: ['category', 'category name', 'cat', 'group', 'type', 'department', 'dept', 'classification', 'class', 'section', 'segment', 'collection', 'family', 'brand group'],
+    sizeWeight: ['size/weight', 'size / weight', 'size_weight', 'size', 'sizes', 'weight', 'wt', 'unit', 'unitsize', 'pack size', 'pack_size', 'pack', 'volume', 'vol', 'net weight', 'gross weight', 'dimension', 'capacity', 'measure', 'ml', 'kg', 'gram', 'ltr'],
+    quantity: ['quantity', 'qty', 'stock', 'in stock', 'on hand', 'count', 'inventory', 'balance', 'units', 'available', 'available qty', 'closing stock', 'pcs', 'pieces'],
+    price: ['cost', 'cost price', 'cost_price', 'purchase price', 'buy price', 'buying price', 'purchase_rate', 'unit cost', 'cp', 'landing cost', 'cogs', 'supplier price'],
+    basePrice: ['base price', 'base_price', 'baseprice', 'wholesale', 'wholesale price', 'trade price', 'b2b price', 'dealer price', 'distributor price', 'bulk price', 'wp'],
+    mrp: ['mrp', 'max retail price', 'list price', 'maximum retail price', 'm.r.p.', 'rrp', 'msrp', 'retail tag', 'suggested price', 'sticker price'],
+    salePrice: ['price', 'sale price', 'saleprice', 'sale_price', 'selling price', 'selling_rate', 'retail price', 'rate', 'unit price', 'amount', 'sp', 'sell price', 'offer price', 'sales price'],
+    upcCode: ['upc code', 'upc', 'upc_code', 'barcode', 'bar code', 'code', 'ean', 'ean13', 'gtin', 'sku', 'isbn', 'item code', 'product code', 'part no', 'part number', 'ref'],
+    note: ['description', 'note', 'notes', 'details', 'info', 'comment', 'remarks', 'summary', 'memo', 'specification', 'specs'],
+    mfgDate: ['mfg', 'mfg date', 'mfg_date', 'manufacturing date', 'manufacture date', 'prod date', 'mfd', 'made date', 'production date'],
+    expDate: ['exp', 'exp date', 'exp_date', 'expiry', 'expiry date', 'expiration date', 'best before', 'use by', 'valid until', 'bbd'],
+    uniqueId: ['product id', 'product_id', 'id', 'item id', 'unique id', 'unique_id', 'code_id', 'record id', 'uid']
 };
 
 /**
@@ -91,7 +110,7 @@ const detectHeaderMapping = (rawRows) => {
         let matches = 0;
         row.forEach((cellVal) => {
             if (cellVal == null) return;
-            const str = String(cellVal).trim().toLowerCase();
+            const str = normalizeHeaderToken(cellVal);
             if (!str) return;
 
             // Check if matches variation
@@ -101,7 +120,10 @@ const detectHeaderMapping = (rawRows) => {
             }
 
             for (const [, aliases] of Object.entries(COLUMN_ALIASES)) {
-                if (aliases.some(alias => str === alias || (alias.length > 4 && str.includes(alias)))) {
+                if (aliases.some(alias => {
+                    const normAlias = normalizeHeaderToken(alias);
+                    return str === normAlias || (normAlias.length > 4 && str.includes(normAlias));
+                })) {
                     matches++;
                     break;
                 }
@@ -136,7 +158,7 @@ const detectHeaderMapping = (rawRows) => {
 
     headerRow.forEach((cellVal, colIdx) => {
         if (cellVal == null) return;
-        const str = String(cellVal).trim().toLowerCase();
+        const str = normalizeHeaderToken(cellVal);
         if (!str) return;
 
         // 1. Check for Variation columns FIRST (Strict regex so they never steal "name" or "upc")

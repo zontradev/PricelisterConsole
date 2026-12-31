@@ -1,6 +1,6 @@
 import { firestoreService, getRepoCache, setRepoCache } from '../../firebase/firestore.js';
 import { authService } from '../../firebase/auth.js';
-import { supabaseRepository } from '../services/supabaseRepository.js';
+import { supabaseRepository, mapMemberRowToClient } from '../services/supabaseRepository.js';
 import { showAlert } from '../alert-handler.js';
 import { getRoleBadgeHtml } from '../auth-handler.js';
 import { getProductService } from '../services/productService.js';
@@ -1135,6 +1135,51 @@ export const renderWorkers = async (container, workspaceId) => {
                 border-color: var(--text-secondary);
                 background: var(--surface-50, rgba(128,128,128,0.08));
             }
+            .ws-role-filter-row {
+                display: flex;
+                align-items: center;
+                gap: 0.45rem;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 2px;
+            }
+            .ws-role-filter-row::-webkit-scrollbar { display: none; }
+            .ws-role-filter-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                height: 32px;
+                padding: 0 0.78rem;
+                border-radius: 999px;
+                border: 1px solid #e4e6e9;
+                background: #ffffff;
+                color: #475569;
+                font-size: 0.76rem;
+                font-weight: 700;
+                white-space: nowrap;
+                flex-shrink: 0;
+                cursor: pointer;
+                transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+            }
+            .ws-role-filter-pill:hover {
+                background: #fafafa;
+                border-color: #cbd5e1;
+                color: #09090b;
+            }
+            .ws-role-filter-pill.active {
+                background: #F4F5F6;
+                border-color: #94a3b8;
+                color: #09090b;
+            }
+            .ws-rf-count {
+                font-size: 0.69rem;
+                font-weight: 800;
+                color: #64748b;
+            }
+            .ws-role-filter-pill.active .ws-rf-count {
+                color: #09090b;
+            }
             @media (max-width: 640px) {
                 .ws-members-grid { grid-template-columns: 1fr; }
                 .ws-view-pro .ws-hero-body { padding: 1.85rem 1.25rem 1.4rem; }
@@ -1694,10 +1739,19 @@ export const renderWorkers = async (container, workspaceId) => {
                     ` : ''}
                 </div>
 
-                <!-- Search Member Filter -->
-                <div style="position: relative; margin-bottom: 1.35rem;">
-                    <input type="text" id="member-search-input" class="form-control" placeholder="Search members by name, email, role, or ID..." style="padding-left: 2.4rem; font-size: 0.86rem; height: 42px; border-radius: 10px; width: 100%;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <!-- Search & Role Filter Bar -->
+                <div style="display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.25rem;">
+                    <div style="position: relative;">
+                        <input type="text" id="member-search-input" class="form-control" placeholder="Search members by name, email, role, or ID..." style="padding-left: 2.4rem; font-size: 0.86rem; height: 42px; border-radius: 10px; width: 100%;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <div id="member-role-filters" class="ws-role-filter-row" role="tablist" aria-label="Filter members by role">
+                        <button type="button" class="ws-role-filter-pill active" data-role-filter="all">All <span class="ws-rf-count" id="rf-count-all">0</span></button>
+                        <button type="button" class="ws-role-filter-pill" data-role-filter="admin">Admin <span class="ws-rf-count" id="rf-count-admin">0</span></button>
+                        <button type="button" class="ws-role-filter-pill" data-role-filter="coadmin">Co-Admin <span class="ws-rf-count" id="rf-count-coadmin">0</span></button>
+                        <button type="button" class="ws-role-filter-pill" data-role-filter="worker">Worker <span class="ws-rf-count" id="rf-count-worker">0</span></button>
+                        <button type="button" class="ws-role-filter-pill" data-role-filter="pending">Pending <span class="ws-rf-count" id="rf-count-pending">0</span></button>
+                    </div>
                 </div>
 
                 <!-- Members Cards Grid (Responsive 2-Column Executive Cards) -->
@@ -2811,23 +2865,58 @@ export const renderWorkers = async (container, workspaceId) => {
     // -------------------------------------------------------------
     // Real-Time Members Firestore Listener
     // -------------------------------------------------------------
+    let activeMemberRoleFilter = 'all';
+
+    const getNormalizedMemberGroup = (m) => {
+        const st = String(m.status || 'JOINED').toUpperCase();
+        if (st === 'PENDING') return 'pending';
+        const isCreator = Boolean(
+            m.isCreator ||
+            String(m.role || '').toUpperCase() === 'CREATOR_ADMIN' ||
+            String(m.role || '').toUpperCase() === 'ADMIN' ||
+            (wsInfo.adminEmail && (m.email || '').toLowerCase() === (wsInfo.adminEmail || '').toLowerCase()) ||
+            (wsInfo.email && (m.email || '').toLowerCase() === (wsInfo.email || '').toLowerCase())
+        );
+        if (isCreator) return 'admin';
+        const r = String(m.role || 'WORKER').toUpperCase();
+        if (r === 'CO_ADMIN' || r === 'CO-ADMIN' || r === 'COADMIN') return 'coadmin';
+        return 'worker';
+    };
+
+    const updateRoleFilterCounts = (members) => {
+        const list = Array.isArray(members) ? members : [];
+        const counts = { all: list.length, admin: 0, coadmin: 0, worker: 0, pending: 0 };
+        list.forEach(m => {
+            const g = getNormalizedMemberGroup(m);
+            if (counts[g] !== undefined) counts[g]++;
+        });
+        Object.entries(counts).forEach(([key, val]) => {
+            const el = container.querySelector(`#rf-count-${key}`);
+            if (el) el.textContent = String(val);
+        });
+    };
+
     const renderMembersCards = (members) => {
         if (!membersCardsContainer) return;
+        updateRoleFilterCounts(members);
 
         const query = (memberSearchInput?.value || '').trim().toLowerCase();
-        const filtered = query ? members.filter(m => {
+        const roleFiltered = activeMemberRoleFilter === 'all'
+            ? members
+            : members.filter(m => getNormalizedMemberGroup(m) === activeMemberRoleFilter);
+        const filtered = query ? roleFiltered.filter(m => {
             const em = (m.email || '').toLowerCase();
             const nm = (m.name || m.displayName || '').toLowerCase();
             const r = (m.role || '').toLowerCase();
             const rTag = (m.roleTag || '').toLowerCase();
             const wId = (m.appWorkerId || m.workerUid || '').toLowerCase();
             return em.includes(query) || nm.includes(query) || r.includes(query) || rTag.includes(query) || wId.includes(query);
-        }) : members;
+        }) : roleFiltered;
 
         if (filtered.length === 0) {
             membersCardsContainer.innerHTML = `
-                <div style="padding: 2rem; text-align: center; color: var(--text-muted); font-size: 0.88rem; background: var(--surface-50); border: 1.5px dashed var(--border-color); border-radius: 14px;">
-                    No members found matching "${escapeHtml(query)}"
+                <div style="padding: 2rem; text-align: center; color: var(--text-muted); font-size: 0.88rem; background: var(--surface-50); border: 1.5px dashed var(--border-color); border-radius: 14px; grid-column: 1 / -1;">
+                    ${query ? `No members found matching "${escapeHtml(query)}"` : 'No members in this role yet.'}
                 </div>
             `;
             return;
@@ -2937,10 +3026,12 @@ export const renderWorkers = async (container, workspaceId) => {
             let rolePillHtml = '';
             if (isCreator) {
                 rolePillHtml = `<span class="ws-member-pill creator">Creator Admin</span>`;
-            } else if (rUpper === 'CO_ADMIN' || rUpper === 'CO-ADMIN') {
-                rolePillHtml = `<span class="ws-member-pill">${escapeHtml(m.roleTag || 'Co-Admin')}</span>`;
+            } else if (rUpper === 'CO_ADMIN' || rUpper === 'CO-ADMIN' || rUpper === 'COADMIN') {
+                const coLabel = (m.roleTag && m.roleTag.toUpperCase() !== 'CO_ADMIN' && m.roleTag.toUpperCase() !== 'COADMIN') ? m.roleTag : 'Co-Admin';
+                rolePillHtml = `<span class="ws-member-pill">${escapeHtml(coLabel)}</span>`;
             } else {
-                rolePillHtml = `<span class="ws-member-pill muted">${escapeHtml(m.roleTag || 'Worker')}</span>`;
+                const wLabel = (m.roleTag && m.roleTag.toUpperCase() !== 'WORKER') ? m.roleTag : 'Worker';
+                rolePillHtml = `<span class="ws-member-pill muted">${escapeHtml(wLabel)}</span>`;
             }
 
             // Status Dot & Pill
@@ -3142,72 +3233,131 @@ export const renderWorkers = async (container, workspaceId) => {
         });
     }
 
-    // Subscribe to Members Subcollection (with Mock / Demo sandbox fallback)
+    // Role Filter Pills
+    container.querySelectorAll('.ws-role-filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            activeMemberRoleFilter = pill.getAttribute('data-role-filter') || 'all';
+            container.querySelectorAll('.ws-role-filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+            renderMembersCards(currentMembersList);
+        });
+    });
+
+    // Subscribe to Workspace Members — PRIMARY: Supabase `workspace_members` (Admin, Co-Admin & Worker)
     const isMock = workspaceId === 'ws_dev_mock' || workspaceId === 'dev-mock-uid' || !workspaceId ||
                    (typeof localStorage !== 'undefined' && localStorage.getItem('pricelister_demo_mode') === 'true');
+    const targetAdminUid = wsInfo.adminUid || window.__activeWorkspace?.adminUid || workspaceId;
 
     let unsubMembers = null;
     let unsubJoinRequests = null;
+    let membersPollTimer = null;
+    let syncDebounceTimer = null;
+
+    const ensureCreatorAndApply = (rawMembers) => {
+        const seen = new Set();
+        const deduped = [];
+        (Array.isArray(rawMembers) ? rawMembers : []).forEach(m => {
+            if (!m) return;
+            const em = String(m.email || '').trim().toLowerCase();
+            if (!em || seen.has(em)) return;
+            seen.add(em);
+            deduped.push({ ...m, email: em });
+        });
+
+        const creatorEmail = (wsInfo.adminEmail || wsInfo.email || '').trim().toLowerCase();
+        if (creatorEmail && !seen.has(creatorEmail)) {
+            deduped.unshift({
+                email: creatorEmail,
+                name: wsInfo.adminName || creatorEmail.split('@')[0],
+                role: 'CREATOR_ADMIN',
+                roleTag: 'Creator Admin',
+                workspaceRole: 1,
+                status: 'JOINED',
+                isCreator: true,
+                appWorkerId: wsInfo.adminId || 'ADMIN-HEAD',
+                joinedAt: wsInfo.createdAt || wsInfo.timestamp || null
+            });
+        }
+
+        currentMembersList = deduped;
+        if (membersCountBadge) membersCountBadge.textContent = `${deduped.length}`;
+        syncMemberSeatMetrics(deduped.length);
+        renderMembersCards(deduped);
+    };
 
     if (isMock) {
         firestoreService.getWorkspaceMembers(workspaceId).then(mockMembers => {
-            const members = Array.isArray(mockMembers) ? [...mockMembers] : [];
-            if (wsInfo.adminEmail) {
-                const hasCreator = members.some(m => (m.email || '').toLowerCase() === wsInfo.adminEmail.toLowerCase());
-                if (!hasCreator) {
-                    members.unshift({
-                        email: wsInfo.adminEmail,
-                        role: 'CREATOR_ADMIN',
-                        status: 'JOINED',
-                        isCreator: true,
-                        joinedAt: wsInfo.timestamp || null
-                    });
-                }
-            }
-
-            currentMembersList = members;
-            if (membersCountBadge) membersCountBadge.textContent = `${members.length}`;
-            syncMemberSeatMetrics(members.length);
-            renderMembersCards(members);
+            ensureCreatorAndApply(mockMembers);
         }).catch(err => {
             console.warn("Mock members load warning:", err);
         });
     } else {
-        try {
-            const membersRef = collection(db, 'Workspaces/' + workspaceId + '/Members');
-            unsubMembers = onSnapshot(membersRef, (snap) => {
-                const members = snap.docs.map(d => ({ email: d.id, ...d.data() }));
-
-                // Ensure workspace creator is always represented
-                if (wsInfo.adminEmail) {
-                    const hasCreator = members.some(m => (m.email || '').toLowerCase() === wsInfo.adminEmail.toLowerCase());
-                    if (!hasCreator) {
-                        members.unshift({
-                            email: wsInfo.adminEmail,
-                            role: 'CREATOR_ADMIN',
-                            status: 'JOINED',
-                            isCreator: true,
-                            joinedAt: wsInfo.timestamp || null
-                        });
+        const attachLegacyFirestoreMembers = () => {
+            if (unsubMembers) return;
+            try {
+                const membersRef = collection(db, 'Workspaces/' + targetAdminUid + '/Members');
+                unsubMembers = onSnapshot(membersRef, (snap) => {
+                    const members = snap.docs.map(d => ({ email: d.id, ...d.data() }));
+                    if (members.length > 0 || currentMembersList.length === 0) {
+                        ensureCreatorAndApply(members);
                     }
+                }, (error) => {
+                    console.warn("Legacy Firestore members fallback warning:", error?.message);
+                    if (currentMembersList.length === 0) {
+                        ensureCreatorAndApply([]);
+                    }
+                });
+            } catch (e) {
+                console.warn("Failed to initialize legacy members listener:", e?.message);
+            }
+        };
+
+        const loadSupabaseMembers = async (initial = false) => {
+            if (!container.querySelector('#members-cards-container')) {
+                if (membersPollTimer) { clearInterval(membersPollTimer); membersPollTimer = null; }
+                return;
+            }
+            try {
+                const sbRows = await supabaseRepository.fetchWorkspaceMembers(targetAdminUid);
+                if (Array.isArray(sbRows) && sbRows.length > 0) {
+                    const mapped = sbRows.map(mapMemberRowToClient).filter(Boolean);
+                    ensureCreatorAndApply(mapped);
+                    return;
                 }
-
-                currentMembersList = members;
-
-                // Update Badges & Counters
-                if (membersCountBadge) membersCountBadge.textContent = `${members.length}`;
-                syncMemberSeatMetrics(members.length);
-
-                renderMembersCards(members);
-            }, (error) => {
-                console.error("Members Listener Error:", error);
-                if (membersCardsContainer) {
-                    membersCardsContainer.innerHTML = '<div style="padding:1rem; text-align:center; color: var(--error);">Error loading members.</div>';
+                if (initial) {
+                    // Check if legacy Firestore has members for older workspaces
+                    ensureCreatorAndApply([]);
+                    attachLegacyFirestoreMembers();
                 }
-            });
-        } catch (e) {
-            console.error("Failed to initialize members listener:", e);
-        }
+            } catch (sbErr) {
+                console.warn('[Supabase] workspace_members fetch warning:', sbErr?.message);
+                if (initial) {
+                    ensureCreatorAndApply([]);
+                    attachLegacyFirestoreMembers();
+                }
+            }
+        };
+
+        loadSupabaseMembers(true);
+
+        const onMembersSyncEvent = () => {
+            clearTimeout(syncDebounceTimer);
+            syncDebounceTimer = setTimeout(() => loadSupabaseMembers(false), 320);
+        };
+        window.addEventListener('pl:supabase-sync-update', onMembersSyncEvent);
+        window.addEventListener('pl:workspace-data-changed', onMembersSyncEvent);
+
+        membersPollTimer = setInterval(() => {
+            if (!document.body.contains(container.querySelector('#members-cards-container'))) {
+                clearInterval(membersPollTimer);
+                membersPollTimer = null;
+                window.removeEventListener('pl:supabase-sync-update', onMembersSyncEvent);
+                window.removeEventListener('pl:workspace-data-changed', onMembersSyncEvent);
+                return;
+            }
+            if (document.visibilityState === 'visible') {
+                loadSupabaseMembers(false);
+            }
+        }, 25000);
     }
 
     // -------------------------------------------------------------

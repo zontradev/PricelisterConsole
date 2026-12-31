@@ -263,7 +263,7 @@ export const showHeadAdminCannotJoinModal = (currentWs, invite) => {
             <!-- Footer -->
             <div style="padding: 1.15rem 1.75rem; background: #fafafa; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 0.65rem;">
                 <button type="button" id="btn-cancel-head-admin" class="btn" style="padding: 0.6rem 1.15rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #ffffff; color: #18181b; border: 1.5px solid #d4d4d8; cursor: pointer;">Cancel</button>
-                <button type="button" id="btn-enter-head-admin-ws" class="btn" style="padding: 0.6rem 1.25rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer;">${isInsideWorkspace ? 'Go Workspace Hub ;' : 'Enter Workspace ;'}</button>
+                <button type="button" id="btn-enter-head-admin-ws" class="btn" style="padding: 0.6rem 1.25rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer;">${isInsideWorkspace ? 'Go Workspace Hub' : 'Enter Workspace'}</button>
             </div>
         </div>
     `;
@@ -842,7 +842,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 console.error("Email login modal error:", err);
                 showAlert.error(err.message || 'Incorrect email or password.');
                 btn.disabled = false;
-                btn.innerHTML = `<span>${isSwitchEmail ? 'Sign In & Switch' : 'Sign In'}</span> ;`;
+                btn.innerHTML = `<span>${isSwitchEmail ? 'Sign In and Switch' : 'Sign In'}</span>`;
             }
         };
     }
@@ -882,7 +882,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 console.error("Signup modal error:", err);
                 showAlert.error(err.message || 'Failed to create account.');
                 btn.disabled = false;
-                btn.innerHTML = '<span>Create Account</span> ;';
+                btn.innerHTML = '<span>Create Account</span>';
             }
         };
     }
@@ -1318,7 +1318,7 @@ export const updateLandingHeaderAuthState = async (user, cachedWorkspace = null)
         const titleEl = document.getElementById('header-connected-ws-title');
         if (titleEl) {
             const wsName = workspace.name || 'Workspace';
-            titleEl.innerHTML = `<span>${wsName}</span> ;`;
+            titleEl.textContent = wsName;
         }
 
         const enterLink = document.getElementById('header-btn-enter-connected');
@@ -1643,16 +1643,16 @@ export const initAuthHandler = (pageType) => {
 
                                 if (enterBtn) {
                                     enterBtn.disabled = false;
-                                    enterBtn.style.background = '#ffffff';
-                                    enterBtn.style.color = '#18181b';
-                                    enterBtn.style.border = '1.5px solid #18181b';
-                                    enterBtn.style.borderRadius = '4px';
+                                    enterBtn.style.background = '#2563eb';
+                                    enterBtn.style.color = '#ffffff';
+                                    enterBtn.style.border = '1.5px solid #1d4ed8';
+                                    enterBtn.style.borderRadius = '8px';
                                     enterBtn.style.fontWeight = '800';
                                     enterBtn.style.cursor = 'pointer';
-                                    enterBtn.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
+                                    enterBtn.style.boxShadow = '0 2px 10px rgba(37, 99, 235, 0.28)';
                                     enterBtn.innerHTML = `
                                         <span>Enter Workspace</span>
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
                                     `;
                                     enterBtn.onclick = () => {
                                         try { sessionStorage.removeItem('pl_app_entered'); } catch (e) { }
@@ -1733,7 +1733,7 @@ export const initAuthHandler = (pageType) => {
                                 }
 
                                 const totalCount = (lInvites?.length || 0) + (lMessages?.length || 0);
-                                if (badgeEl) badgeEl.textContent = `(${totalCount})`;
+                                if (badgeEl) badgeEl.textContent = `${totalCount}`;
 
                                 if (totalCount > 0) {
                                     let html = '';
@@ -1872,7 +1872,7 @@ export const initAuthHandler = (pageType) => {
                             }
 
                             if (badgeCount) {
-                                badgeCount.textContent = `(${invites.length})`;
+                                badgeCount.textContent = `${invites.length}`;
                             }
 
                             if (invites && invites.length > 0) {
@@ -2763,7 +2763,7 @@ export const initAuthHandler = (pageType) => {
                 showAlert.error(err.message || 'Incorrect email or password. Please try again.');
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span>Sign In with Email</span> ;';
+                    submitBtn.innerHTML = '<span>Sign In with Email</span>';
                 }
             }
         });

@@ -4,7 +4,7 @@
  * Category auto-clustering & color assignment preview, and granular PDF/Excel Exporter.
  */
 
-import { parseExcelFile, analyzeAndValidateRows, executeBatchImport } from '../utils/excelImportEngine.js';
+import { parseExcelFile, analyzeAndValidateRows, executeBatchImport, COLUMN_ALIASES } from '../utils/excelImportEngine.js';
 import { 
     downloadHeadersOnlyTemplate,
     downloadExampleDataTemplate,
@@ -74,6 +74,10 @@ export const openExcelImportModal = async (workspaceId, onImportSuccess) => {
                     <button id="btn-modal-headers-template" class="btn btn-secondary" style="font-size:0.78rem; padding:0.35rem 0.75rem; display:flex; align-items:center; gap:0.3rem;" title="Download blank template with column headers only">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         Headers Only
+                    </button>
+                    <button id="btn-modal-preview-example" class="btn btn-secondary" style="font-size:0.78rem; padding:0.35rem 0.75rem; display:flex; align-items:center; gap:0.3rem; background:#F4F5F6; border-color:#cbd5e1; color:#09090b;" title="Preview exact columns, sample rows, and accepted synonyms directly">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        Preview Example
                     </button>
                     <button id="btn-modal-sample-template" class="btn btn-secondary" style="font-size:0.78rem; padding:0.35rem 0.75rem; display:flex; align-items:center; gap:0.3rem;" title="Download complete example template with sample rows">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -229,10 +233,105 @@ export const openExcelImportModal = async (workspaceId, onImportSuccess) => {
     let currentFilter = 'all'; // 'all', 'valid', 'skipped'
 
     const btnHeadersTemplate = modalOverlay.querySelector('#btn-modal-headers-template');
+    const btnPreviewExample = modalOverlay.querySelector('#btn-modal-preview-example');
+
+    const openExcelExamplePreviewModal = () => {
+        const existing = document.getElementById('pl-excel-example-preview-overlay');
+        if (existing) existing.remove();
+
+        const fieldMeta = [
+            { key: 'name', label: 'Product Name', req: true, sample: 'Wireless Headphones Pro', note: 'Hidden chars and mixed case auto-fixed (e.g. "pRoduct<" -> Name)' },
+            { key: 'salePrice', label: 'Sale Price', req: true, sample: '59.99', note: 'Selling / retail unit price (numeric)' },
+            { key: 'category', label: 'Category', req: false, sample: 'Electronics', note: 'Auto-creates category and assigns color if new' },
+            { key: 'sizeWeight', label: 'Size / Weight', req: false, sample: '250g / Large', note: 'Accepts global unit, volume, and pack size labels' },
+            { key: 'quantity', label: 'Quantity', req: false, sample: '40', note: 'Current available stock count (integer)' },
+            { key: 'price', label: 'Cost Price', req: false, sample: '38.00', note: 'Buying / purchase cost per unit' },
+            { key: 'basePrice', label: 'Base / Wholesale', req: false, sample: '46.00', note: 'Trade / dealer / B2B price' },
+            { key: 'mrp', label: 'MRP / List Price', req: false, sample: '69.99', note: 'Maximum retail / sticker price' },
+            { key: 'upcCode', label: 'Barcode / SKU', req: false, sample: '8901234567890', note: 'UPC, EAN, GTIN, ISBN, or SKU' },
+            { key: 'mfgDate', label: 'MFG Date', req: false, sample: '12-01-2026', note: 'DD-MM-YYYY or MM-DD-YYYY' },
+            { key: 'expDate', label: 'EXP Date', req: false, sample: '12-01-2028', note: 'DD-MM-YYYY or MM-DD-YYYY' },
+            { key: 'note', label: 'Notes / Details', req: false, sample: 'Noise canceling', note: 'Optional remarks or product details' }
+        ];
+
+        const prevOverlay = document.createElement('div');
+        prevOverlay.id = 'pl-excel-example-preview-overlay';
+        prevOverlay.style.cssText = 'position:fixed; inset:0; z-index:100060; background:rgba(15,23,42,0.48); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1.25rem;';
+        prevOverlay.innerHTML = `
+            <div style="width:min(920px, 96vw); max-height:90dvh; display:flex; flex-direction:column; background:#ffffff; border:1px solid #e4e6e9; border-radius:18px; box-shadow:0 24px 64px rgba(15,23,42,0.24); overflow:hidden; color:#09090b;">
+                <div style="padding:1.1rem 1.35rem; border-bottom:1px solid #e4e6e9; display:flex; align-items:center; justify-content:space-between; gap:1rem; background:#F4F5F6;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; font-weight:800;">Excel Structure and Accepted Column Synonyms</h3>
+                        <p style="margin:2px 0 0; font-size:0.78rem; color:#64748b;">Preview exact headers, sample row values, and regional synonyms without downloading a file.</p>
+                    </div>
+                    <button type="button" id="pl-exprev-close" style="width:34px; height:34px; border-radius:10px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:1.15rem; cursor:pointer;">&times;</button>
+                </div>
+
+                <div style="padding:1.15rem 1.35rem; overflow-y:auto; display:flex; flex-direction:column; gap:1rem;">
+                    <div style="background:#F4F5F6; border:1px solid #e4e6e9; border-radius:12px; padding:0.75rem 1rem; font-size:0.8rem; color:#334155;">
+                        <strong>Hidden Character Auto-Correction:</strong> Invisible spaces, zero-width characters, uppercase mixing, and stray punctuation (like <code>pRoduct&lt;</code>, <code>SIZE*</code>, or <code>qty:</code>) are automatically cleaned and matched.
+                    </div>
+
+                    <div style="overflow-x:auto; border:1px solid #e4e6e9; border-radius:12px;">
+                        <table style="width:100%; border-collapse:collapse; font-size:0.8rem; text-align:left;">
+                            <thead>
+                                <tr style="background:#F4F5F6; border-bottom:1px solid #e4e6e9;">
+                                    <th style="padding:0.65rem 0.85rem; font-weight:800; white-space:nowrap;">Field</th>
+                                    <th style="padding:0.65rem 0.85rem; font-weight:800; white-space:nowrap;">Sample Value</th>
+                                    <th style="padding:0.65rem 0.85rem; font-weight:800;">Accepted Synonyms (Worldwide)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${fieldMeta.map((f) => {
+                                    const synonyms = (COLUMN_ALIASES && COLUMN_ALIASES[f.key]) || [];
+                                    return `
+                                        <tr style="border-bottom:1px solid #eef0f3; vertical-align:top;">
+                                            <td style="padding:0.7rem 0.85rem; white-space:nowrap;">
+                                                <div style="font-weight:800; color:#09090b;">${f.label}</div>
+                                                <span style="display:inline-block; margin-top:3px; font-size:0.65rem; font-weight:700; padding:1px 6px; border-radius:999px; background:${f.req ? '#ecfdf5' : '#F4F5F6'}; color:${f.req ? '#065f46' : '#64748b'}; border:1px solid ${f.req ? '#a7f3d0' : '#e4e6e9'};">
+                                                    ${f.req ? 'Required' : 'Optional'}
+                                                </span>
+                                            </td>
+                                            <td style="padding:0.7rem 0.85rem; white-space:nowrap;">
+                                                <code style="background:#F4F5F6; border:1px solid #e4e6e9; padding:2px 6px; border-radius:6px; color:#09090b; font-weight:600;">${f.sample}</code>
+                                                <div style="font-size:0.7rem; color:#64748b; margin-top:4px; white-space:normal; max-width:210px;">${f.note}</div>
+                                            </td>
+                                            <td style="padding:0.7rem 0.85rem;">
+                                                <div style="display:flex; flex-wrap:wrap; gap:0.3rem;">
+                                                    ${synonyms.map((s) => `<span style="font-size:0.7rem; font-weight:600; padding:2px 7px; border-radius:999px; background:#F4F5F6; border:1px solid #e4e6e9; color:#334155;">${s}</span>`).join('')}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div style="padding:0.85rem 1.35rem; border-top:1px solid #e4e6e9; display:flex; justify-content:flex-end; gap:0.55rem;">
+                    <button type="button" id="pl-exprev-dl" class="btn btn-secondary" style="font-size:0.82rem; font-weight:700; padding:0.45rem 0.9rem;">Download .xlsx Example</button>
+                    <button type="button" id="pl-exprev-done" class="btn" style="font-size:0.82rem; font-weight:700; padding:0.45rem 1rem; border-radius:8px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b;">Done</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(prevOverlay);
+        const closePrev = () => prevOverlay.remove();
+        prevOverlay.querySelector('#pl-exprev-close')?.addEventListener('click', closePrev);
+        prevOverlay.querySelector('#pl-exprev-done')?.addEventListener('click', closePrev);
+        prevOverlay.querySelector('#pl-exprev-dl')?.addEventListener('click', () => downloadExampleDataTemplate());
+        prevOverlay.addEventListener('click', (e) => {
+            if (e.target === prevOverlay) closePrev();
+        });
+    };
 
     const closeModal = () => modalOverlay.remove();
     btnClose.addEventListener('click', closeModal);
     btnCancel.addEventListener('click', closeModal);
+    if (btnPreviewExample) {
+        btnPreviewExample.addEventListener('click', openExcelExamplePreviewModal);
+    }
     if (btnHeadersTemplate) {
         btnHeadersTemplate.addEventListener('click', () => downloadHeadersOnlyTemplate());
     }

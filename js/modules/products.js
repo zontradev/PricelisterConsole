@@ -932,6 +932,69 @@ export const renderProducts = async (container, workspaceId) => {
                     </div>
                 </div>
 
+                <!-- Alternative Products Section (Exact Android Product.kt parity: { uniqueId, colorMark, temporaryRange }) -->
+                <div class="card" id="prd-alternatives-card" style="margin-top:1.5rem; padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem; padding-bottom:0.65rem; border-bottom:1px solid #E4E4E7;">
+                        <div style="display:flex; align-items:center; gap:0.55rem;">
+                            <div style="width:28px; height:28px; border-radius:6px; background:#F4F5F6; color:#18181B; display:flex; align-items:center; justify-content:center; border:1px solid #E4E4E7;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                            </div>
+                            <div>
+                                <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:#18181B;">Alternative Products</h3>
+                                <div style="font-size:0.75rem; color:#64748b;">Bidirectional linked substitutes with color mark and duration</div>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-add-alternative" style="height:34px; padding:0 0.9rem; border-radius:9px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-size:0.8rem; font-weight:700; cursor:pointer;">
+                            + Link Alternative
+                        </button>
+                    </div>
+                    <div id="prd-alternatives-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:0.75rem;">
+                        ${(() => {
+                            const rawAlts = Array.isArray(prd.alternative) ? prd.alternative : [];
+                            if (rawAlts.length === 0) {
+                                return `<div style="grid-column:1 / -1; padding:1.25rem; text-align:center; background:#F4F5F6; border:1px dashed #cbd5e1; border-radius:10px; font-size:0.84rem; color:#64748b;">No alternative products linked yet. Click <strong>Link Alternative</strong> to connect substitutes.</div>`;
+                            }
+                            return rawAlts.map((alt) => {
+                                const altUid = String(alt?.uniqueId || '').trim();
+                                if (!altUid) return '';
+                                const colorMark = String(alt?.colorMark || '').trim();
+                                const tempRange = Number(alt?.temporaryRange || 0);
+                                const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
+                                const pName = partner ? partner.name : `Unlinked ID: ${altUid}`;
+                                const pPrice = partner ? formatCurrency(Number(partner.salePrice || partner.price || 0)) : '—';
+                                const pStock = partner ? `${Number(partner.quantity || 0)} in stock` : 'Not in current list';
+                                const pImg = partner?.imageUri || partner?.image || '';
+                                const hasTemp = tempRange > 0;
+                                const tempLabel = hasTemp ? new Date(tempRange).toLocaleDateString() : 'Permanent';
+                                return `
+                                    <div class="prd-alt-item" data-alt-uid="${altUid}" style="background:#ffffff; border:1px solid #e4e6e9; border-radius:12px; padding:0.85rem; display:flex; flex-direction:column; gap:0.65rem;">
+                                        <div style="display:flex; align-items:center; gap:0.65rem; min-width:0;">
+                                            <div style="width:42px; height:42px; border-radius:10px; border:1px solid #e4e6e9; overflow:hidden; flex-shrink:0; background:#F4F5F6; display:flex; align-items:center; justify-content:center; font-weight:800; color:#64748b;">
+                                                ${pImg ? `<img src="${pImg}" alt="" style="width:100%; height:100%; object-fit:cover; display:block;">` : (pName.charAt(0) || 'A').toUpperCase()}
+                                            </div>
+                                            <div style="flex:1; min-width:0;">
+                                                <div style="display:flex; align-items:center; gap:0.35rem;">
+                                                    ${colorMark ? `<span title="Color mark" style="width:9px; height:9px; border-radius:50%; background:${colorMark}; flex-shrink:0;"></span>` : ''}
+                                                    <div style="font-size:0.84rem; font-weight:800; color:#09090b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pName}</div>
+                                                </div>
+                                                <div style="font-size:0.74rem; color:#64748b;">${pPrice} · ${pStock}</div>
+                                            </div>
+                                        </div>
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.4rem; padding-top:0.5rem; border-top:1px solid #eef0f3; flex-wrap:wrap;">
+                                            <span style="font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:999px; background:#F4F5F6; border:1px solid #e4e6e9; color:#334155;">${tempLabel}</span>
+                                            <div style="display:flex; gap:0.35rem;">
+                                                ${partner ? `<button type="button" class="btn-open-alt" data-alt-uid="${altUid}" style="height:26px; padding:0 0.55rem; border-radius:7px; border:1px solid #e4e6e9; background:#ffffff; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;">Open</button>` : ''}
+                                                <button type="button" class="btn-edit-alt-meta" data-alt-uid="${altUid}" style="height:26px; padding:0 0.55rem; border-radius:7px; border:1px solid #e4e6e9; background:#F4F5F6; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;">Mark</button>
+                                                <button type="button" class="btn-unlink-alt" data-alt-uid="${altUid}" style="height:26px; padding:0 0.55rem; border-radius:7px; border:1px solid #fecaca; background:#fef2f2; color:#991b1b; font-size:0.72rem; font-weight:700; cursor:pointer;">Unlink</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('');
+                        })()}
+                    </div>
+                </div>
+
                 <!-- Product Origin Section Divider -->
                 <div class="card origin-divider-card" style="margin-top:1.5rem; padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
                     <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1rem; padding-bottom:0.6rem; border-bottom:1px solid #E4E4E7;">
@@ -970,6 +1033,195 @@ export const renderProducts = async (container, workspaceId) => {
 
         // Attach Detail View Events
         const btnBack = container.querySelector('#btn-back-to-products');
+
+        // Alternative Products Event Handlers (Exact Android AlternativeProduct parity)
+        const baseUniqueId = String(prd.uniqueId || prd.id || '').trim();
+        const ALT_COLORS = [
+            { hex: '', label: 'None' },
+            { hex: '#3b82f6', label: 'Blue' },
+            { hex: '#10b981', label: 'Green' },
+            { hex: '#f59e0b', label: 'Amber' },
+            { hex: '#ef4444', label: 'Red' },
+            { hex: '#8b5cf6', label: 'Violet' }
+        ];
+
+        const persistAlternativeList = async (targetPrd, nextList) => {
+            const cleaned = (Array.isArray(nextList) ? nextList : [])
+                .filter((a) => a && String(a.uniqueId || '').trim() !== '')
+                .map((a) => ({
+                    uniqueId: String(a.uniqueId).trim(),
+                    colorMark: String(a.colorMark || ''),
+                    temporaryRange: Math.max(0, Number(a.temporaryRange || 0))
+                }));
+            targetPrd.alternative = cleaned;
+            const targetId = targetPrd.uniqueId || targetPrd.id;
+            await productService.updateProduct(targetId, { alternative: cleaned, updatedTimestamp: Date.now() }).catch(() => null);
+        };
+
+        container.querySelectorAll('.btn-open-alt').forEach((b) => {
+            b.addEventListener('click', () => {
+                const uid = b.getAttribute('data-alt-uid');
+                const target = activeProducts.find((p) => String(p.uniqueId || p.id) === uid);
+                if (target) renderProductDetailView(target, activeTrendRange);
+            });
+        });
+
+        container.querySelectorAll('.btn-unlink-alt').forEach((b) => {
+            b.addEventListener('click', async () => {
+                const altUid = b.getAttribute('data-alt-uid');
+                if (!altUid) return;
+                const nextBase = (Array.isArray(prd.alternative) ? prd.alternative : []).filter((a) => String(a?.uniqueId) !== altUid);
+                await persistAlternativeList(prd, nextBase);
+                const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
+                if (partner && Array.isArray(partner.alternative)) {
+                    const nextPartner = partner.alternative.filter((a) => String(a?.uniqueId) !== baseUniqueId);
+                    await persistAlternativeList(partner, nextPartner);
+                }
+                showAlert.success('Alternative product unlinked.');
+                renderProductDetailView(prd, activeTrendRange);
+            });
+        });
+
+        container.querySelectorAll('.btn-edit-alt-meta').forEach((b) => {
+            b.addEventListener('click', () => {
+                const altUid = b.getAttribute('data-alt-uid');
+                const curList = Array.isArray(prd.alternative) ? prd.alternative : [];
+                const curEntry = curList.find((a) => String(a?.uniqueId) === altUid);
+                if (!curEntry) return;
+                let chosenColor = String(curEntry.colorMark || '');
+                let chosenDays = curEntry.temporaryRange > 0 ? '30' : '0';
+
+                const modal = document.createElement('div');
+                modal.style.cssText = 'position:fixed; inset:0; z-index:100060; background:rgba(15,23,42,0.42); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+                modal.innerHTML = `
+                    <div style="width:min(400px, 95vw); background:#ffffff; border:1px solid #e4e6e9; border-radius:16px; padding:1.25rem; box-shadow:0 24px 64px rgba(15,23,42,0.22); color:#09090b;">
+                        <h4 style="margin:0 0 0.75rem; font-size:1rem; font-weight:800;">Alternative Link Mark</h4>
+                        <div style="font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.4rem;">Color Mark</div>
+                        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:1rem;">
+                            ${ALT_COLORS.map((c) => `
+                                <button type="button" class="pl-alt-clr-btn" data-hex="${c.hex}" style="height:30px; padding:0 0.65rem; border-radius:999px; border:1.5px solid ${chosenColor === c.hex ? '#09090b' : '#e4e6e9'}; background:#F4F5F6; font-size:0.72rem; font-weight:700; display:inline-flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                                    ${c.hex ? `<span style="width:9px; height:9px; border-radius:50%; background:${c.hex};"></span>` : ''}
+                                    ${c.label}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div style="font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Link Duration</div>
+                        <select id="pl-alt-dur-sel" class="form-control" style="width:100%; height:38px; border-radius:9px; border:1px solid #cbd5e1; margin-bottom:1rem;">
+                            <option value="0" ${chosenDays === '0' ? 'selected' : ''}>Permanent</option>
+                            <option value="7">7 Days</option>
+                            <option value="30" ${chosenDays === '30' ? 'selected' : ''}>30 Days</option>
+                            <option value="90">90 Days</option>
+                        </select>
+                        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                            <button type="button" id="pl-alt-meta-cancel" style="height:36px; padding:0 0.9rem; border-radius:9px; border:1px solid #e4e6e9; background:#ffffff; font-weight:700; cursor:pointer;">Cancel</button>
+                            <button type="button" id="pl-alt-meta-save" style="height:36px; padding:0 1rem; border-radius:9px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-weight:800; cursor:pointer;">Save Mark</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.querySelectorAll('.pl-alt-clr-btn').forEach((cb) => {
+                    cb.addEventListener('click', () => {
+                        chosenColor = cb.getAttribute('data-hex') || '';
+                        modal.querySelectorAll('.pl-alt-clr-btn').forEach((x) => x.style.borderColor = (x === cb ? '#09090b' : '#e4e6e9'));
+                    });
+                });
+                modal.querySelector('#pl-alt-meta-cancel')?.addEventListener('click', () => modal.remove());
+                modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+                modal.querySelector('#pl-alt-meta-save')?.addEventListener('click', async () => {
+                    const days = Number(modal.querySelector('#pl-alt-dur-sel')?.value || 0);
+                    const temporaryRange = days > 0 ? Date.now() + days * 86400000 : 0;
+                    const updated = curList.map((a) => String(a?.uniqueId) === altUid ? { ...a, colorMark: chosenColor, temporaryRange } : a);
+                    await persistAlternativeList(prd, updated);
+                    modal.remove();
+                    showAlert.success('Alternative mark updated.');
+                    renderProductDetailView(prd, activeTrendRange);
+                });
+            });
+        });
+
+        container.querySelector('#btn-add-alternative')?.addEventListener('click', () => {
+            const linkedSet = new Set((Array.isArray(prd.alternative) ? prd.alternative : []).map((a) => String(a?.uniqueId || '')));
+            linkedSet.add(baseUniqueId);
+
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed; inset:0; z-index:100060; background:rgba(15,23,42,0.42); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+            modal.innerHTML = `
+                <div style="width:min(520px, 96vw); max-height:86dvh; display:flex; flex-direction:column; background:#ffffff; border:1px solid #e4e6e9; border-radius:16px; box-shadow:0 24px 64px rgba(15,23,42,0.22); overflow:hidden; color:#09090b;">
+                    <div style="padding:1rem 1.25rem; border-bottom:1px solid #e4e6e9; display:flex; align-items:center; justify-content:space-between; background:#F4F5F6;">
+                        <div>
+                            <h4 style="margin:0; font-size:1rem; font-weight:800;">Link Alternative Product</h4>
+                            <p style="margin:2px 0 0; font-size:0.76rem; color:#64748b;">Select a substitute for ${prd.name}</p>
+                        </div>
+                        <button type="button" id="pl-alt-pick-close" style="width:32px; height:32px; border-radius:9px; border:1px solid #cbd5e1; background:#ffffff; font-size:1.1rem; cursor:pointer;">&times;</button>
+                    </div>
+                    <div style="padding:0.9rem 1.25rem; border-bottom:1px solid #eef0f3;">
+                        <input type="text" id="pl-alt-search" placeholder="Search products by name, SKU, or barcode..." style="width:100%; height:40px; padding:0 0.85rem; border-radius:10px; border:1px solid #cbd5e1; font-size:0.86rem; box-sizing:border-box;">
+                    </div>
+                    <div id="pl-alt-candidates" style="padding:0.75rem 1.25rem; overflow-y:auto; display:flex; flex-direction:column; gap:0.5rem; flex:1;"></div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            const listEl = modal.querySelector('#pl-alt-candidates');
+            const searchEl = modal.querySelector('#pl-alt-search');
+            const renderCandidates = () => {
+                const q = (searchEl?.value || '').trim().toLowerCase();
+                const items = activeProducts.filter((p) => {
+                    const pid = String(p.uniqueId || p.id || '');
+                    if (!pid || linkedSet.has(pid)) return false;
+                    if (!q) return true;
+                    return String(p.name || '').toLowerCase().includes(q) || String(p.upcCode || '').toLowerCase().includes(q);
+                }).slice(0, 40);
+
+                if (items.length === 0) {
+                    listEl.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#64748b; font-size:0.84rem;">No matching unlinked products found.</div>`;
+                    return;
+                }
+                listEl.innerHTML = items.map((p) => {
+                    const pid = String(p.uniqueId || p.id);
+                    return `
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem; padding:0.65rem 0.8rem; border:1px solid #e4e6e9; border-radius:10px;">
+                            <div style="min-width:0;">
+                                <div style="font-size:0.85rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+                                <div style="font-size:0.74rem; color:#64748b;">${formatCurrency(Number(p.salePrice || p.price || 0))} · ${Number(p.quantity || 0)} in stock</div>
+                            </div>
+                            <button type="button" class="btn-pick-alt-now" data-pid="${pid}" style="height:30px; padding:0 0.75rem; border-radius:8px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-size:0.76rem; font-weight:700; cursor:pointer; flex-shrink:0;">Link</button>
+                        </div>
+                    `;
+                }).join('');
+
+                listEl.querySelectorAll('.btn-pick-alt-now').forEach((btnPick) => {
+                    btnPick.addEventListener('click', async () => {
+                        const targetUid = btnPick.getAttribute('data-pid');
+                        const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === targetUid);
+                        if (!partner) return;
+                        btnPick.disabled = true;
+                        btnPick.textContent = 'Linking...';
+
+                        const baseList = Array.isArray(prd.alternative) ? [...prd.alternative] : [];
+                        if (!baseList.some((a) => String(a?.uniqueId) === targetUid)) {
+                            baseList.push({ uniqueId: targetUid, colorMark: '', temporaryRange: 0 });
+                        }
+                        await persistAlternativeList(prd, baseList);
+
+                        const partnerList = Array.isArray(partner.alternative) ? [...partner.alternative] : [];
+                        if (!partnerList.some((a) => String(a?.uniqueId) === baseUniqueId)) {
+                            partnerList.push({ uniqueId: baseUniqueId, colorMark: '', temporaryRange: 0 });
+                        }
+                        await persistAlternativeList(partner, partnerList);
+
+                        modal.remove();
+                        showAlert.success(`Linked "${partner.name}" as an alternative.`);
+                        renderProductDetailView(prd, activeTrendRange);
+                    });
+                });
+            };
+
+            searchEl?.addEventListener('input', renderCandidates);
+            modal.querySelector('#pl-alt-pick-close')?.addEventListener('click', () => modal.remove());
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+            renderCandidates();
+        });
         if (btnBack) {
             btnBack.addEventListener('click', () => {
                 if (activeProductDetail) {

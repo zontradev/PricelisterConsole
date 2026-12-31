@@ -7,6 +7,7 @@ import { storageService } from '../../supabase/storage.js';
 import { getFirestore, doc, getDoc, collection, query, where, getDocs } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { firebaseApp } from '../../firebase/firebase-config.js';
 import { openExcelImportModal, openExportModal } from './importExportModal.js';
+import { openSqliteBackupImportModal } from './sqliteBackupModal.js';
 import { downloadHeadersOnlyTemplate, downloadExampleDataTemplate } from '../utils/exportEngine.js';
 import { openCurrencyPickerModal } from './currencyModal.js';
 import { openBannerPickerModal, CURATED_BANNER_PRESETS } from './bannerModal.js';
@@ -1139,6 +1140,30 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                             </div>
                         </div>
 
+                        <div style="background: #ffffff; border: 1.5px solid var(--border-color); border-radius: 18px; padding: 1.75rem; box-shadow: 0 4px 20px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between; grid-column: 1 / -1;">
+                            <div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
+                                    <div style="display: flex; align-items: center; gap: 0.65rem;">
+                                        <div style="width: 32px; height: 32px; border-radius: 8px; background: #F4F5F6; border: 1px solid #e4e6e9; color: #18181B; display: flex; align-items: center; justify-content: center;">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+                                        </div>
+                                        <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">SQLite Backup Import (PriceLister Android)</h3>
+                                    </div>
+                                    <span style="font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #F4F5F6; border: 1px solid #cbd5e1; color: #334155;">Security Verified</span>
+                                </div>
+                                <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.55; margin-bottom: 1rem;">
+                                    Restore authentic Android SQLite backup files with Product Only, Custom Table, or All Data modes. Includes malware header screening, file structure verification, and duplicate protection.
+                                </p>
+                            </div>
+
+                            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                                <button type="button" id="btn-settings-import-sqlite" class="btn" style="font-size: 0.86rem; font-weight: 700; padding: 0.65rem 1.25rem; border-radius: 10px; border: 1px solid #cbd5e1; background: #F4F5F6; color: #09090b; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                    <span>Import SQLite Backup (.db / .backup)</span>
+                                </button>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
@@ -2137,6 +2162,12 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             try {
                 openExcelImportModal(workspaceId, () => showAlert.success("Spreadsheet data successfully imported!"));
             } catch (e) { console.warn("Import modal notice:", e); }
+        });
+
+        container.querySelector('#btn-settings-import-sqlite')?.addEventListener('click', () => {
+            try {
+                openSqliteBackupImportModal(workspaceId);
+            } catch (e) { console.warn("SQLite backup modal notice:", e); }
         });
         container.querySelector('#btn-settings-export-data')?.addEventListener('click', () => {
             try {

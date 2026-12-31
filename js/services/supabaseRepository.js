@@ -255,6 +255,21 @@ export function mapMemberRowToClient(row) {
     const revokeStart = Number(row.revoke_start || 0) || null;
     const revokeEnd = Number(row.revoke_end || 0) || null;
     const isBlocked = Boolean(row.access_revoked) && revokeStart && revokeEnd && now >= revokeStart && now <= revokeEnd;
+    const rawRole = String(row.role || (row.is_creator ? 'CREATOR_ADMIN' : 'WORKER')).trim().toUpperCase();
+    const roleLabelMap = {
+        CREATOR_ADMIN: 'Creator Admin',
+        ADMIN: 'Creator Admin',
+        CREATOR: 'Creator Admin',
+        CO_ADMIN: 'Co-Admin',
+        'CO-ADMIN': 'Co-Admin',
+        COADMIN: 'Co-Admin',
+        WORKER: 'Worker',
+        VISITOR: 'Visitor'
+    };
+    const rawTag = String(row.role_tag || '').trim();
+    const displayRoleTag = (!rawTag || rawTag.toUpperCase() === rawRole || rawTag.toUpperCase() === 'CO_ADMIN')
+        ? (roleLabelMap[rawRole] || 'Worker')
+        : rawTag;
     return {
         id: row.email,
         email: row.email || '',
@@ -263,9 +278,9 @@ export function mapMemberRowToClient(row) {
         workerUid: row.worker_uid || null,
         photoUrl: row.photo_url || '',
         photoURL: row.photo_url || '',
-        role: row.role || 'WORKER',
-        workspaceRole: Number(row.workspace_role ?? 3),
-        roleTag: row.role_tag || row.role || 'WORKER',
+        role: rawRole,
+        workspaceRole: Number(row.workspace_role ?? (rawRole === 'CREATOR_ADMIN' ? 1 : ((rawRole === 'CO_ADMIN' || rawRole === 'CO-ADMIN') ? 2 : 3))),
+        roleTag: displayRoleTag,
         isCreator: Boolean(row.is_creator),
         canViewProfit: Boolean(row.can_view_profit ?? !row.cannot_see_profit),
         cannotSeeCost: Boolean(row.cannot_see_cost),
