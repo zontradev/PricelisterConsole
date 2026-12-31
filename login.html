@@ -1221,6 +1221,7 @@
     <!-- JS MODULE CONTROLLER -->
     <script type="module">
         import { authService, hashPassword } from './firebase/auth.js';
+        import { firestoreService } from './firebase/firestore.js';
         import { showAlert } from './js/alert-handler.js';
 
         // 1. Password Visibility Eye Toggle
@@ -1351,6 +1352,34 @@
             return msg || 'Authentication error. Please check your connection.';
         };
 
+        // Post-login workspace connector: checks owner workspace / worker connection before routing
+        const routeAfterLogin = async (user, btnEl = null) => {
+            try {
+                sessionStorage.removeItem('pricelister_stay_on_home');
+                sessionStorage.removeItem('pricelister_signed_out');
+            } catch (_) {}
+
+            if (btnEl) btnEl.textContent = 'Finding workspace...';
+            let foundWorkspace = null;
+            if (user?.uid) {
+                try {
+                    foundWorkspace = await firestoreService.checkWorkspaceExists(user.uid, user.email || '');
+                } catch (err) {
+                    console.warn('Workspace lookup warning after login:', err?.message);
+                }
+            }
+
+            if (foundWorkspace) {
+                try {
+                    localStorage.setItem('pricelister_active_ws', foundWorkspace.adminUid || foundWorkspace.id || user.uid);
+                } catch (_) {}
+                showAlert.success('Workspace found! Opening connector...');
+            } else {
+                showAlert.success('Signed in! Ready to create or join a workspace.');
+            }
+            setTimeout(() => { window.location.href = '/index.html?view=connection'; }, 260);
+        };
+
         // 3. Handle Sign In Submission
         formSignIn.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -1361,9 +1390,8 @@
             try {
                 btn.disabled = true;
                 btn.textContent = 'Signing in...';
-                await authService.loginWithEmail(email, password);
-                showAlert.success('Signed in successfully.');
-                setTimeout(() => { window.location.href = '/index.html?view=connection'; }, 300);
+                const signedInUser = await authService.loginWithEmail(email, password);
+                await routeAfterLogin(signedInUser, btn);
             } catch (err) {
                 console.error("Login error:", err);
                 showAlert.error(formatAuthError(err));
@@ -1393,9 +1421,8 @@
             try {
                 btn.disabled = true;
                 btn.textContent = 'Creating account...';
-                await authService.signupWithEmail(fullName, email, password);
-                showAlert.success('Account created successfully! Connecting to workspace...');
-                setTimeout(() => { window.location.href = '/index.html?view=connection'; }, 350);
+                const createdUser = await authService.signupWithEmail(fullName, email, password);
+                await routeAfterLogin(createdUser, btn);
             } catch (err) {
                 console.error("Signup error:", err);
                 showAlert.error(formatAuthError(err));
@@ -1550,9 +1577,12 @@
         googleBtn.addEventListener('click', async () => {
             try {
                 googleBtn.disabled = true;
-                await authService.loginWithGoogle(true);
-                showAlert.success('Google sign-in successful.');
-                setTimeout(() => { window.location.href = '/index.html?view=connection'; }, 300);
+                const googleUser = await authService.loginWithGoogle(true);
+                if (!googleUser) {
+                    // OAuth redirect fallback is already in progress; do not interrupt it.
+                    return;
+                }
+                await routeAfterLogin(googleUser);
             } catch (err) {
                 console.error("Google login error:", err);
                 showAlert.error(formatAuthError(err));

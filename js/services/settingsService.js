@@ -2,6 +2,7 @@ import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, s
 import { firebaseApp } from '../../firebase/firebase-config.js';
 import { setAppCurrencySymbol } from '../utilities.js';
 import { authService } from '../../firebase/auth.js';
+import { supabaseRepository } from './supabaseRepository.js';
 
 const db = getFirestore(firebaseApp);
 
@@ -413,8 +414,58 @@ export const getSettingsService = (workspaceId) => {
             const cleanReceiptPayload = cleanFirestorePayload(receiptPayload);
             const cleanWsPayload = cleanFirestorePayload(wsPayload);
 
+            const targetAdminUid = window.__activeWorkspace?.adminUid || targetWsDocId;
+            const sbPayload = {
+                name: settings.name || settings.shopName || '',
+                trade_name: settings.tradeName || settings.shopName || settings.name || '',
+                industry: settings.industry || 'General Trading',
+                tagline: settings.tagline || settings.description || '',
+                description: settings.description || settings.tagline || 'Main',
+                website: settings.website || '',
+                tax_id: settings.taxId || '',
+                email: settings.email || '',
+                phone: settings.phone || '',
+                support_phone: settings.supportPhone || '',
+                address: settings.address || '',
+                country: settings.country || settings.countryName || '',
+                operated_country: settings.operatedCountry || settings.country || '',
+                region: settings.region || '',
+                currency_code: (settings.currencyCode || 'USD').toUpperCase(),
+                currency_symbol: cleanCurrency
+            };
+            if (settings.logoUrl !== undefined) {
+                sbPayload.logo_url = settings.logoUrl;
+            }
+            if (settings.bannerUrl !== undefined) {
+                sbPayload.banner_url = settings.bannerUrl;
+            }
+
+            let supabaseSynced = false;
+            let supabaseErr = null;
+            if (targetAdminUid && !isMock) {
+                try {
+                    await supabaseRepository.updateWorkspaceFields(targetAdminUid, sbPayload);
+                    supabaseSynced = true;
+                } catch (sbError) {
+                    supabaseErr = sbError;
+                    console.warn("Supabase workspace settings update notice:", sbError?.message);
+                }
+            }
+
+            if (supabaseSynced) {
+                // Best-effort legacy mirror write (never fails the save if blocked by old rules)
+                try {
+                    await setDoc(wsRef, cleanWsPayload, { merge: true });
+                } catch (_) {}
+                try {
+                    await setDoc(receiptRef, cleanReceiptPayload, { merge: true });
+                } catch (_) {}
+                localStorage.setItem('pricelister_active_ws', targetAdminUid);
+                return { success: true, syncedWithServer: true };
+            }
+
             try {
-                // Authoritative workspace settings write
+                // Legacy fallback write
                 await setDoc(wsRef, cleanWsPayload, { merge: true });
 
                 // Supplementary ReceiptData write (gracefully swallowed if blocked by security rules)
@@ -427,9 +478,9 @@ export const getSettingsService = (workspaceId) => {
                 localStorage.setItem('pricelister_active_ws', workspaceId);
                 return { success: true, syncedWithServer: true };
             } catch (cloudErr) {
-                console.error("Firestore settings cloud write error:", cloudErr);
-                // Throw so caller knows server sync status
-                throw new Error("Cloud server sync failed: " + (cloudErr.message || 'Network/Permission error'));
+                console.error("Settings cloud write error:", cloudErr);
+                const msg = supabaseErr?.message || cloudErr.message || 'Permission denied';
+                throw new Error("Could not save settings to server: " + msg);
             }
         },
 

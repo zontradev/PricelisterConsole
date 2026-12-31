@@ -449,20 +449,85 @@ export const showAlert = {
      */
     confirmUnsavedChanges: (customMessage = null) => {
         return new Promise((resolve) => {
-            createModalDialog({
-                iconHtml: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
-                iconBg: 'rgba(245, 158, 11, 0.12)',
-                iconColor: '#d97706',
-                title: 'Unsaved Edits',
-                message: customMessage || 'You have modified settings that have not been saved yet. Leaving now will discard all of these edits.',
-                confirmText: 'Stay & Save',
-                cancelText: 'Discard & Leave',
-                confirmIconHtml: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>',
-                confirmBtnBg: '#09090b',
-                onConfirm: () => resolve(false), // Stay & Save -> do NOT leave (false)
-                onCancel: () => resolve(true),   // Discard & Leave -> allow leave (true)
-                onClose: () => resolve(false)    // Close button (x), backdrop click, or Escape -> STAY (false)!
+            const existing = document.getElementById('pl-unsaved-changes-overlay');
+            if (existing) existing.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'pl-unsaved-changes-overlay';
+            overlay.className = 'custom-alert-modal-overlay';
+            overlay.style.cssText = [
+                'position:fixed',
+                'inset:0',
+                'width:100vw',
+                'height:100dvh',
+                'background:rgba(15,23,42,0.40)',
+                'backdrop-filter:blur(8px)',
+                '-webkit-backdrop-filter:blur(8px)',
+                'z-index:999999',
+                'display:flex',
+                'align-items:center',
+                'justify-content:center',
+                'padding:1.25rem',
+                'opacity:0',
+                'transition:opacity 0.18s ease'
+            ].join(';');
+
+            overlay.innerHTML = `
+                <div role="alertdialog" aria-modal="true" aria-labelledby="pl-unsaved-title" aria-describedby="pl-unsaved-desc"
+                    style="width:min(400px, 94vw); background:#ffffff; border:1px solid #e4e6e9; border-radius:18px; box-shadow:0 24px 64px rgba(15,23,42,0.18); padding:1.5rem 1.5rem 1.35rem; color:#09090b; transform:translateY(6px) scale(0.98); transition:transform 0.18s ease;">
+                    <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:0.75rem;">
+                        <div style="width:40px; height:40px; border-radius:12px; background:#F4F5F6; border:1px solid #e4e6e9; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                        </div>
+                        <h3 id="pl-unsaved-title" style="margin:0; font-size:1.05rem; font-weight:800; color:#09090b; letter-spacing:-0.015em;">Unsaved Changes</h3>
+                    </div>
+                    <p id="pl-unsaved-desc" style="margin:0 0 1.35rem; font-size:0.86rem; line-height:1.5; color:#64748b;">
+                        ${customMessage || 'You have unsaved changes. If you leave now, your updates will be lost.'}
+                    </p>
+                    <div style="display:flex; align-items:center; justify-content:flex-end; gap:0.6rem;">
+                        <button type="button" id="pl-unsaved-discard"
+                            style="height:38px; padding:0 1.05rem; border-radius:10px; border:1px solid #e4e6e9; background:#ffffff; color:#b91c1c; font-size:0.84rem; font-weight:700; cursor:pointer;">
+                            Discard
+                        </button>
+                        <button type="button" id="pl-unsaved-stay"
+                            style="height:38px; padding:0 1.15rem; border-radius:10px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-size:0.84rem; font-weight:800; cursor:pointer;">
+                            Stay
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            const card = overlay.firstElementChild;
+            requestAnimationFrame(() => {
+                overlay.style.opacity = '1';
+                if (card) card.style.transform = 'translateY(0) scale(1)';
             });
+
+            let settled = false;
+            const settle = (shouldLeave) => {
+                if (settled) return;
+                settled = true;
+                window.removeEventListener('keydown', onKey);
+                overlay.style.opacity = '0';
+                if (card) card.style.transform = 'translateY(6px) scale(0.98)';
+                setTimeout(() => overlay.remove(), 170);
+                resolve(shouldLeave);
+            };
+
+            const onKey = (e) => {
+                if (e.key === 'Escape') {
+                    settle(false); // Stay
+                }
+            };
+            window.addEventListener('keydown', onKey);
+
+            // Out-of-surface click = Stay
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) settle(false);
+            });
+            overlay.querySelector('#pl-unsaved-stay')?.addEventListener('click', () => settle(false));
+            overlay.querySelector('#pl-unsaved-discard')?.addEventListener('click', () => settle(true));
         });
     },
 

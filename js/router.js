@@ -81,6 +81,10 @@ export const discardActiveUnsavedChanges = () => {
         if (typeof window._marketInserterHasUnsaved === 'function') {
             window._marketInserterHasUnsaved = () => false;
         }
+        window.__settingsIsDirty = false;
+        window._settingsHasUnsaved = () => false;
+        const railPill = document.getElementById('rail-unsaved-pill');
+        if (railPill) railPill.style.display = 'none';
         const floatingBar = document.getElementById('settings-floating-bar');
         if (floatingBar) {
             floatingBar.style.opacity = '0';
@@ -141,6 +145,13 @@ export const hasUnsavedChanges = () => {
 
         // 2. Settings Module: ONLY detect when user is on the Settings screen
         if (activeRoute === '/settings') {
+            if (typeof window._settingsHasUnsaved === 'function' && window._settingsHasUnsaved()) {
+                return true;
+            }
+            const railPill = document.getElementById('rail-unsaved-pill');
+            if (railPill && document.body.contains(railPill) && railPill.style.display !== 'none') {
+                return true;
+            }
             const floatingBar = document.getElementById('settings-floating-bar');
             if (floatingBar && document.body.contains(floatingBar) && (floatingBar.style.opacity === '1' || floatingBar.style.pointerEvents === 'auto')) {
                 return true;

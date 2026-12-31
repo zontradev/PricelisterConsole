@@ -1514,6 +1514,8 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             if (railUnsavedPill) {
                 railUnsavedPill.style.display = isDirty ? 'inline-block' : 'none';
             }
+            window.__settingsIsDirty = Boolean(isDirty);
+            window._settingsHasUnsaved = () => Boolean(window.__settingsIsDirty);
         }
 
         // 3. Attach Form Event Listeners
