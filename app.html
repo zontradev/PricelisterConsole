@@ -16,6 +16,9 @@
     <link rel="stylesheet" href="/css/app.css?v=20261125">
     <link rel="stylesheet" href="/css/responsive.css">
     <link rel="stylesheet" href="/css/mobile-tablet.css">
+    <link rel="stylesheet" href="/css/mobile-engine.css">
+    <link rel="stylesheet" href="/css/platinum-theme.css">
+    <link rel="stylesheet" href="/css/workspace-services.css">
     
     <!-- Cloud Client Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -48,30 +51,31 @@
 
     <!-- Immediate Color Mode, Theme, Custom Font & Layout Initializer: Prevents white flash and sets Enterprise Minimal -->
     <script>
-        // Universal opener for Critical Board Modal (works synchronously or loads on-demand)
+        // Universal opener for User Preference modal (formerly Critical Board — keeps legacy alias)
         window.openCriticalBoard = function(tab) {
-            tab = tab || 'font';
+            tab = tab || 'preferences';
             if (typeof window.openCriticalBoardModal === 'function') {
                 try {
                     window.openCriticalBoardModal(tab);
                     return;
                 } catch(e) {
-                    console.error("Critical Board opener error:", e);
+                    console.error("User Preference opener error:", e);
                 }
             }
             import('./js/modules/customFontManager.js').then(function(m) {
                 window.openCriticalBoardModal = m.openCriticalBoardModal;
                 m.openCriticalBoardModal(tab);
             }).catch(function(err) {
-                console.warn("Retrying relative import for Critical Board:", err);
+                console.warn("Retrying relative import for User Preference:", err);
                 import('./js/modules/customFontManager.js').then(function(m) {
                     window.openCriticalBoardModal = m.openCriticalBoardModal;
                     m.openCriticalBoardModal(tab);
                 }).catch(function(finalErr) {
-                    alert("Critical Board could not be loaded: " + (finalErr.message || finalErr));
+                    alert("User Preference could not be loaded: " + (finalErr.message || finalErr));
                 });
             });
         };
+        window.openUserPreferences = window.openCriticalBoard;
 
         (function() {
             try {

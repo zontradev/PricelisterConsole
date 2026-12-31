@@ -46,8 +46,9 @@
     }
 
     body {
-        padding-top: var(--safe-top);
-        padding-bottom: var(--safe-bottom);
+        /* Safe areas are applied inside fixed mobile header/bottom-nav in mobile-engine.css to prevent double padding */
+        padding-top: 0;
+        padding-bottom: 0;
     }
 
     /* Prevent mobile Safari font auto-zoom on input focus */

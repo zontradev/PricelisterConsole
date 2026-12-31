@@ -1,0 +1,819 @@
+/* ==========================================================================
+   PRICELISTER — MAIN SERVICES UX ENGINE STYLES
+   Covers: Product Catalog · Invoices · Customer / Business Directory
+   Rules:
+   - NO visible checkboxes until press-and-hold multiselect is active
+   - Borderless icon actions + 3-dot overflow menu (no text buttons in rows/cards)
+   - Hideable right Insights & Options panel (desktop rail / mobile sheet)
+   - Platinum + Deep-Grey enterprise language · Light & Dark mode aware
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ZERO CHECKBOXES BY DEFAULT (PRESS-AND-HOLD TO MULTISELECT)
+   -------------------------------------------------------------------------- */
+.ux-hide-checkboxes #prd-select-all,
+.ux-hide-checkboxes #inv-select-all,
+.ux-hide-checkboxes #people-select-all,
+.ux-hide-checkboxes .prd-select-chk,
+.ux-hide-checkboxes .inv-select-chk,
+.ux-hide-checkboxes .people-select-chk,
+.ux-hide-checkboxes .ux-chk-col,
+.ux-hide-checkboxes .prd-table-modern thead th:first-child:has(#prd-select-all),
+.ux-hide-checkboxes .prd-table-modern tbody td:first-child:has(.prd-select-chk),
+.ux-hide-checkboxes .prd-large-list-card > div:first-child:has(.prd-select-chk),
+.ux-hide-checkboxes #invoice-list-view table thead th:first-child:has(#inv-select-all),
+.ux-hide-checkboxes #invoice-list-view table tbody td:first-child:has(.inv-select-chk),
+.ux-hide-checkboxes #people-table-card table thead th:first-child:has(#people-select-all),
+.ux-hide-checkboxes #people-table-card table tbody td:first-child:has(.people-select-chk) {
+    display: none !important;
+}
+
+.ux-multiselect-active .prd-item-row,
+.ux-multiselect-active .inv-table-row,
+.ux-multiselect-active .people-table-row {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.prd-item-row,
+.inv-table-row,
+.people-table-row {
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+    -webkit-touch-callout: none;
+}
+
+.prd-item-row.ux-selected,
+.inv-table-row.ux-selected,
+.people-table-row.ux-selected {
+    background: var(--pl-plat-bg, #F1F4F8) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. BORDERLESS ICON ACTIONS & 3-DOT MENU
+   -------------------------------------------------------------------------- */
+.ux-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+}
+
+.ux-icon-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--pl-plat-text-2, #52525B);
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0 !important;
+    box-shadow: none !important;
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ux-icon-btn:hover {
+    background: var(--pl-plat-bg, #F1F4F8) !important;
+    color: var(--pl-plat-text, #17191D) !important;
+}
+
+.ux-icon-btn:active {
+    transform: scale(0.92);
+    background: var(--pl-plat-bg-hover, #E7ECF2) !important;
+}
+
+.ux-icon-btn.is-danger:hover {
+    color: #dc2626 !important;
+    background: rgba(220, 38, 38, 0.08) !important;
+}
+
+@media (max-width: 768px) {
+    .ux-icon-btn {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        min-height: 38px !important;
+    }
+}
+
+.ux-action-popover {
+    position: fixed;
+    z-index: 25000;
+    min-width: 196px;
+    background: var(--bg-card, #FFFFFF);
+    border: 1px solid var(--pl-plat-border-subtle, #CBD5E1);
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.ux-action-popover.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.ux-menu-item {
+    width: 100%;
+    border: none !important;
+    background: transparent !important;
+    color: var(--pl-plat-text, #17191D);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-height: 36px !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: background-color 0.12s ease;
+}
+
+.ux-menu-item:hover:not(:disabled) {
+    background: var(--pl-plat-bg, #F1F4F8) !important;
+}
+
+.ux-menu-item:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.ux-menu-item.is-danger {
+    color: #dc2626 !important;
+}
+
+.ux-menu-item.is-danger:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.08) !important;
+}
+
+.ux-menu-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    opacity: 0.88;
+    flex-shrink: 0;
+}
+
+.ux-menu-divider {
+    height: 1px;
+    background: var(--pl-plat-border-muted, #E5E7EB);
+    margin: 4px 6px;
+}
+
+/* --------------------------------------------------------------------------
+   3. INTENSIVE KPI RIBBON (PRODUCTS 5-COL · INVOICES & PEOPLE 4-COL)
+   -------------------------------------------------------------------------- */
+.ux-kpi-ribbon {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.ux-kpi-ribbon.cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.ux-kpi-card {
+    background: var(--bg-card, #FFFFFF);
+    border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+    border-radius: 14px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    transition: border-color 0.16s ease;
+}
+
+.ux-kpi-card:hover {
+    border-color: var(--pl-plat-border-subtle, #CBD5E1);
+}
+
+.ux-kpi-card.is-warn {
+    border-color: rgba(217, 119, 6, 0.35);
+    background: color-mix(in srgb, var(--bg-card, #FFFFFF) 94%, #f59e0b 6%);
+}
+
+.ux-kpi-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ux-kpi-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: var(--pl-plat-text-muted, #64748B);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ux-kpi-val-row {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.ux-kpi-val {
+    font-size: 1.28rem;
+    font-weight: 800;
+    color: var(--pl-plat-text, #17191D);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.ux-kpi-pill {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--pl-plat-bg, #F1F4F8);
+    color: var(--pl-plat-text-2, #52525B);
+    white-space: nowrap;
+}
+
+.ux-kpi-pill.is-good { background: rgba(21, 128, 61, 0.1); color: #15803d; }
+.ux-kpi-pill.is-warn { background: rgba(180, 83, 9, 0.12); color: #b45309; }
+.ux-kpi-pill.is-bad  { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
+
+.ux-kpi-sub {
+    font-size: 0.72rem;
+    color: var(--pl-plat-text-muted, #64748B);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ux-kpi-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--pl-plat-bg, #F1F4F8);
+    overflow: hidden;
+    display: flex;
+    margin-top: 2px;
+}
+
+.ux-kpi-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+}
+
+.ux-micro-spark {
+    width: 100%;
+    height: 26px;
+    display: block;
+    margin-top: 2px;
+}
+
+.ux-kpi-callout {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+    border-radius: 8px;
+    padding: 5px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   4. HIDEABLE RIGHT INSIGHTS & OPTIONS PANEL
+   -------------------------------------------------------------------------- */
+.ux-insights-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    min-height: 36px !important;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+    background: var(--bg-card, #FFFFFF);
+    color: var(--pl-plat-text-2, #52525B);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.ux-insights-toggle-btn:hover {
+    background: var(--pl-plat-bg-soft, #F7F8FA);
+    color: var(--pl-plat-text, #17191D);
+}
+
+.ux-insights-toggle-btn.is-active {
+    background: var(--pl-plat-bg, #F1F4F8);
+    border: 1.5px solid var(--pl-plat-border, #52525B);
+    color: var(--pl-plat-text, #17191D);
+}
+
+.ux-split-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 12px;
+    align-items: start;
+}
+
+.ux-split-layout.ux-insights-hidden {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ux-split-layout.ux-insights-hidden .ux-insights-rail {
+    display: none !important;
+}
+
+.ux-insights-rail {
+    background: var(--bg-card, #FFFFFF);
+    border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+    border-radius: 14px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: sticky;
+    top: 12px;
+}
+
+.ux-insights-rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+}
+
+.ux-insights-rail-title {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--pl-plat-text, #17191D);
+}
+
+.ux-insight-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+}
+
+.ux-insight-section:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.ux-insight-sec-lbl {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--pl-plat-text-muted, #64748B);
+}
+
+.ux-donut-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.ux-donut-row .ux-legend-list {
+    width: 100%;
+}
+
+.ux-donut-svg-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.ux-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+}
+
+.ux-donut-val {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--pl-plat-text, #17191D);
+    line-height: 1.1;
+}
+
+.ux-donut-sub {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--pl-plat-text-muted, #64748B);
+}
+
+.ux-legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+
+.ux-legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.74rem;
+    color: var(--pl-plat-text, #17191D);
+}
+
+.ux-legend-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--pl-plat-text-2, #52525B);
+}
+
+.ux-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ux-legend-val {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ux-tier-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    align-items: end;
+    height: 62px;
+}
+
+.ux-tier-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+}
+
+.ux-tier-bar {
+    width: 100%;
+    min-height: 6px;
+    border-radius: 5px 5px 2px 2px;
+    background: var(--pl-plat-border, #52525B);
+    opacity: 0.75;
+}
+
+.ux-tier-lbl {
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: var(--pl-plat-text-muted, #64748B);
+    text-align: center;
+    line-height: 1.15;
+}
+
+.ux-alert-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    background: var(--pl-plat-bg-soft, #F7F8FA);
+    border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+    font-size: 0.74rem;
+}
+
+.ux-quick-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ux-quick-action-btn {
+    width: 100%;
+    min-height: 36px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--pl-plat-text, #17191D);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: background-color 0.14s ease;
+}
+
+.ux-quick-action-btn:hover {
+    background: var(--pl-plat-bg, #F1F4F8) !important;
+}
+
+.ux-hint-bar {
+    font-size: 0.72rem;
+    color: var(--pl-plat-text-muted, #64748B);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   5. PEOPLE DIRECTORY — LIST / COMPACT / CARD LAYOUT MODES
+   -------------------------------------------------------------------------- */
+.ux-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--pl-plat-bg-soft, #F7F8FA);
+    border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+}
+
+.ux-view-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    min-height: 30px !important;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--pl-plat-text-muted, #64748B);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+}
+
+.ux-view-btn.active {
+    background: var(--pl-plat-bg, #F1F4F8);
+    border: 1.5px solid var(--pl-plat-border, #52525B);
+    color: var(--pl-plat-text, #17191D);
+    font-weight: 700;
+}
+
+/* COMPACT MODE */
+#people-table-card.people-mode-compact td {
+    padding: 7px 10px !important;
+    font-size: 0.8rem !important;
+}
+
+#people-table-card.people-mode-compact th {
+    padding: 8px 10px !important;
+    font-size: 0.72rem !important;
+}
+
+#people-table-card.people-mode-compact .people-row-avatar {
+    width: 28px !important;
+    height: 28px !important;
+}
+
+/* CARD MODE — Transforms table rows cleanly into responsive profile cards */
+#people-table-card.people-mode-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+#people-table-card.people-mode-card table {
+    display: block !important;
+    width: 100%;
+}
+
+#people-table-card.people-mode-card tbody {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)) !important;
+    gap: 12px;
+    width: 100%;
+}
+
+#people-table-card.people-mode-card thead {
+    display: none !important;
+}
+
+#people-table-card.people-mode-card tbody tr.people-table-row {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: var(--bg-card, #FFFFFF) !important;
+    border: 1px solid var(--pl-plat-border-muted, #E5E7EB) !important;
+    border-radius: 14px;
+    position: relative;
+}
+
+#people-table-card.people-mode-card tbody tr.people-table-row.ux-selected {
+    border: 1.5px solid var(--pl-plat-border, #52525B) !important;
+    background: var(--pl-plat-bg, #F1F4F8) !important;
+}
+
+#people-table-card.people-mode-card tbody tr.people-table-row > td {
+    display: block !important;
+    padding: 0 !important;
+    border: none !important;
+    max-width: none !important;
+    text-align: left !important;
+}
+
+#people-table-card.people-mode-card tbody tr.people-table-row > td:first-child {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+}
+
+#people-table-card.people-mode-card tbody tr.people-table-row > td:last-child {
+    padding-top: 8px !important;
+    border-top: 1px solid var(--pl-plat-border-muted, #E5E7EB) !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+    .ux-kpi-ribbon.cols-5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1179px) {
+    .ux-split-layout {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .ux-insights-rail {
+        display: none !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .ux-insights-toggle-btn {
+        font-size: 0.76rem;
+    }
+
+    #invoice-list-view .module-header,
+    #people-list-view .module-header,
+    .prd-header-container {
+        align-items: flex-start !important;
+        text-align: left !important;
+    }
+
+    #invoice-list-view .module-header > div:last-child,
+    #people-list-view .module-header > div:last-child,
+    .prd-header-container > div:last-child {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        width: 100% !important;
+        gap: 6px !important;
+        justify-content: flex-start !important;
+    }
+
+    #invoice-list-view .module-header > div:last-child .btn,
+    #people-list-view .module-header > div:last-child .btn {
+        width: auto !important;
+        flex: 0 1 auto !important;
+        font-size: 0.78rem !important;
+        padding: 0 11px !important;
+        min-height: 36px !important;
+        height: 36px !important;
+    }
+
+    .ux-kpi-ribbon,
+    .ux-kpi-ribbon.cols-5 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .ux-kpi-card {
+        padding: 11px 12px !important;
+    }
+
+    .ux-kpi-val {
+        font-size: 1.08rem !important;
+    }
+
+    .ux-view-btn span {
+        display: none;
+    }
+
+    .ux-view-btn {
+        width: 34px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    #people-table-card.people-mode-card table,
+    #people-table-card.people-mode-card tbody {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ux-insights-sheet-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   7. TIGHTER TABLE DENSITY INSIDE SPLIT LAYOUT SO ACTIONS NEVER CLIP
+   -------------------------------------------------------------------------- */
+#prd-ux-split .prd-table-modern th,
+#prd-ux-split .prd-table-modern td {
+    min-width: 0 !important;
+    padding: 0.72rem 0.62rem !important;
+}
+
+#prd-ux-split .prd-table-modern th:last-child,
+#prd-ux-split .prd-table-modern td:last-child {
+    text-align: right !important;
+    padding-right: 0.75rem !important;
+    white-space: nowrap !important;
+    width: 112px;
+}
+
+#inv-ux-split table th,
+#inv-ux-split table td {
+    padding: 0.78rem 0.68rem !important;
+}
+
+#inv-ux-split table td:nth-child(2),
+#inv-ux-split table td:nth-child(2) span,
+#inv-ux-split table td:nth-child(3),
+#inv-ux-split table td:nth-child(6) {
+    white-space: nowrap !important;
+}
+
+#inv-ux-split table th:last-child,
+#inv-ux-split table td:last-child {
+    text-align: right !important;
+    padding-right: 0.85rem !important;
+    white-space: nowrap !important;
+}
+
+#people-ux-split #people-table-card:not(.people-mode-card) th,
+#people-ux-split #people-table-card:not(.people-mode-card) td {
+    padding: 0.78rem 0.58rem !important;
+    font-size: 0.82rem;
+}
+
+#people-ux-split #people-table-card:not(.people-mode-card) td:nth-child(5),
+#people-ux-split #people-table-card:not(.people-mode-card) td:nth-child(6),
+#people-ux-split #people-table-card:not(.people-mode-card) td:last-child {
+    white-space: nowrap !important;
+}
+
+#people-ux-split #people-table-card:not(.people-mode-card) th:last-child,
+#people-ux-split #people-table-card:not(.people-mode-card) td:last-child {
+    text-align: right !important;
+    padding-right: 0.75rem !important;
+    width: 112px;
+}
+
+#people-ux-split #people-table-card:not(.people-mode-card) td:nth-child(4) {
+    max-width: 155px !important;
+}

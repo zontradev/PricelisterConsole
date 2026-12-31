@@ -551,59 +551,150 @@ export const firestoreService = {
             }
             return () => {};
         }
-        
+
+        let stopped = false;
+        let unsubWs = null;
         let unsubMember = null;
         let unsubConn = null;
+        let sbPollTimer = null;
 
-        // Check if Admin
-        const wsRef = doc(db, 'Workspaces', uid);
-        const unsubWs = onSnapshot(wsRef, (snap) => {
-            if (snap.exists()) {
-                onRoleChange('CREATOR_ADMIN', snap.data());
-            } else {
-                // If not admin, listen to Connections doc
-                const connRef = doc(db, 'Connections', uid);
-                if (unsubConn) unsubConn();
-                unsubConn = onSnapshot(connRef, async (connSnap) => {
-                    if (connSnap.exists()) {
-                        const connData = connSnap.data();
-                        const adminUid = connData.adminUid;
-                        let role = connData.role || 'WORKER';
-                        
-                        if (email && adminUid) {
-                            const cleanEmail = email.toLowerCase().trim();
-                            const memberRef = doc(db, `Workspaces/${adminUid}/Members`, cleanEmail);
-                            
-                            if (unsubMember) unsubMember();
-                            unsubMember = onSnapshot(memberRef, (memberSnap) => {
-                                if (!memberSnap.exists()) {
-                                    // Member was removed from workspace
-                                    console.warn("[Realtime Security] Member document removed from workspace");
-                                    onRoleChange(null, null);
-                                } else {
-                                    const mData = memberSnap.data();
-                                    const isBlocked = Boolean(mData.isAccessBlocked || mData.accessRevoked || mData.status === 'revoked' || mData.status === 'blocked');
-                                    onRoleChange(mData.role || role, {
-                                        ...connData,
-                                        ...mData,
-                                        isAccessBlocked: isBlocked
-                                    });
-                                }
-                            }, (mErr) => {
-                                console.warn("Member snapshot error:", mErr);
-                                onRoleChange(role, connData);
-                            });
-                        } else {
-                            onRoleChange(role, connData);
-                        }
-                    } else {
-                        onRoleChange(null, null);
+        const verifySupabaseRole = async () => {
+            try {
+                const ownRow = await supabaseRepository.fetchWorkspace(uid);
+                if (ownRow) {
+                    return {
+                        found: true,
+                        role: 'CREATOR_ADMIN',
+                        data: mapWorkspaceRowToClient(ownRow, 'CREATOR_ADMIN', null)
+                    };
+                }
+                const connRow = await supabaseRepository.fetchConnection(uid);
+                if (connRow?.admin_uid) {
+                    const wsRow = await supabaseRepository.fetchWorkspace(connRow.admin_uid);
+                    if (wsRow) {
+                        const cleanEmail = (email || auth.currentUser?.email || '').toLowerCase().trim();
+                        const memRow = cleanEmail
+                            ? await supabaseRepository.fetchWorkspaceMember(connRow.admin_uid, cleanEmail)
+                            : null;
+                        const role = memRow?.role || connRow.role || 'WORKER';
+                        const mapped = mapWorkspaceRowToClient(wsRow, role, memRow);
+                        const isBlocked = Boolean(
+                            mapped.isAccessBlocked ||
+                            memRow?.is_access_blocked ||
+                            memRow?.access_revoked ||
+                            memRow?.isAccessBlocked ||
+                            memRow?.accessRevoked ||
+                            memRow?.status === 'revoked' ||
+                            memRow?.status === 'blocked'
+                        );
+                        return {
+                            found: true,
+                            role,
+                            data: { ...mapped, isAccessBlocked: isBlocked }
+                        };
                     }
-                }, (err) => console.warn("Conn listen error:", err));
+                }
+                return { found: false, role: null, data: null };
+            } catch (err) {
+                console.warn('[Supabase] listenToUserRole check error:', err?.message);
+                return { found: false, error: err, role: null, data: null };
             }
-        }, (err) => console.warn("Ws listen error:", err));
+        };
+
+        const attachFirestoreFallback = () => {
+            if (stopped) return;
+            const wsRef = doc(db, 'Workspaces', uid);
+            unsubWs = onSnapshot(wsRef, (snap) => {
+                if (stopped) return;
+                if (snap.exists()) {
+                    onRoleChange('CREATOR_ADMIN', snap.data());
+                } else {
+                    const connRef = doc(db, 'Connections', uid);
+                    if (unsubConn) unsubConn();
+                    unsubConn = onSnapshot(connRef, async (connSnap) => {
+                        if (stopped) return;
+                        if (connSnap.exists()) {
+                            const connData = connSnap.data();
+                            const adminUid = connData.adminUid;
+                            const role = connData.role || 'WORKER';
+
+                            if (email && adminUid) {
+                                const cleanEmail = email.toLowerCase().trim();
+                                const memberRef = doc(db, `Workspaces/${adminUid}/Members`, cleanEmail);
+
+                                if (unsubMember) unsubMember();
+                                unsubMember = onSnapshot(memberRef, async (memberSnap) => {
+                                    if (stopped) return;
+                                    if (!memberSnap.exists()) {
+                                        const sbCheck = await verifySupabaseRole();
+                                        if (stopped) return;
+                                        if (sbCheck.found) {
+                                            onRoleChange(sbCheck.role, sbCheck.data);
+                                        } else if (!sbCheck.error) {
+                                            console.warn("[Realtime Security] Member document removed from workspace");
+                                            onRoleChange(null, null);
+                                        }
+                                    } else {
+                                        const mData = memberSnap.data();
+                                        const isBlocked = Boolean(mData.isAccessBlocked || mData.accessRevoked || mData.status === 'revoked' || mData.status === 'blocked');
+                                        onRoleChange(mData.role || role, {
+                                            ...connData,
+                                            ...mData,
+                                            isAccessBlocked: isBlocked
+                                        });
+                                    }
+                                }, (mErr) => {
+                                    console.warn("Member snapshot error:", mErr);
+                                    onRoleChange(role, connData);
+                                });
+                            } else {
+                                onRoleChange(role, connData);
+                            }
+                        } else {
+                            // Double-check Supabase before ejecting a user who has no legacy Firestore doc
+                            const sbCheck = await verifySupabaseRole();
+                            if (stopped) return;
+                            if (sbCheck.found) {
+                                onRoleChange(sbCheck.role, sbCheck.data);
+                            } else if (!sbCheck.error) {
+                                onRoleChange(null, null);
+                            }
+                        }
+                    }, (err) => console.warn("Conn listen error:", err));
+                }
+            }, (err) => console.warn("Ws listen error:", err));
+        };
+
+        // Primary: Check Supabase workspace/connection first so real Supabase users
+        // are never falsely ejected by missing legacy Firestore docs.
+        (async () => {
+            const initial = await verifySupabaseRole();
+            if (stopped) return;
+            if (initial.found) {
+                onRoleChange(initial.role, initial.data);
+                sbPollTimer = setInterval(async () => {
+                    if (stopped) return;
+                    const recheck = await verifySupabaseRole();
+                    if (stopped) return;
+                    if (recheck.found) {
+                        onRoleChange(recheck.role, recheck.data);
+                    } else if (!recheck.error) {
+                        // Also check Firestore before declaring disconnected
+                        attachFirestoreFallback();
+                        if (sbPollTimer) {
+                            clearInterval(sbPollTimer);
+                            sbPollTimer = null;
+                        }
+                    }
+                }, 45000);
+            } else {
+                attachFirestoreFallback();
+            }
+        })();
 
         return () => {
+            stopped = true;
+            if (sbPollTimer) clearInterval(sbPollTimer);
             if (unsubWs) unsubWs();
             if (unsubConn) unsubConn();
             if (unsubMember) unsubMember();
