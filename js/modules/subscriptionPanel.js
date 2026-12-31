@@ -4,6 +4,7 @@ import { authService } from '../../firebase/auth.js';
 import { getRepoCache } from '../../firebase/firestore.js';
 import { playActivationAnimation } from './activationOverlay.js';
 import { getPlanTheme, renderPlanTierIconSvg } from '../utils/planTierTheme.js';
+import { escapeHtml, readValidatedPlanOverride, writeValidatedPlanOverride, clearPlanOverride } from '../utils/security.js';
 
 /**
  * Management — Usage and Limit
@@ -88,13 +89,37 @@ function injectStyles() {
             .pl-ul-summary { grid-template-columns: 1fr; }
         }
         .pl-ul-stat {
+            position: relative;
+            overflow: hidden;
             border: 1px solid var(--border-color, #e4e4e7);
-            border-radius: 12px;
+            border-radius: 14px;
             background: var(--bg-card, #ffffff);
-            padding: 16px 18px;
+            padding: 18px 20px;
             display: flex;
             flex-direction: column;
             gap: 6px;
+            transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pl-ul-stat::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 44%;
+            background: linear-gradient(108deg, transparent 22%, rgba(255, 255, 255, 0.52) 50%, transparent 78%);
+            transform: translateX(-160%) skewX(-18deg);
+            pointer-events: none;
+            opacity: 0;
+        }
+        .pl-ul-stat:hover {
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+        }
+        .pl-ul-stat:hover::after {
+            opacity: 1;
+            animation: plBladeSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .pl-ul-stat-label {
             font-size: 11px;
@@ -164,18 +189,22 @@ function injectStyles() {
         }
         .pl-ul-row-nums strong { color: var(--text-primary, #09090b); }
         .pl-ul-track {
-            height: 6px;
-            border-radius: 999px;
-            background: #e2e8f0;
+            height: 10px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
             overflow: hidden;
         }
         .pl-ul-fill {
             height: 100%;
-            border-radius: 999px;
-            background: #475569;
+            border-radius: 5px;
+            background: #52525b;
+            transform-origin: left center;
+            transition: width 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: plBarGrowX 0.78s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
-        .pl-ul-fill.warn { background: #b45309; }
-        .pl-ul-fill.full { background: #b91c1c; }
+        .pl-ul-fill.warn { background: #3f3f46; }
+        .pl-ul-fill.full { background: #18181b; }
         .pl-ul-badge {
             font-size: 10px;
             font-weight: 700;
@@ -302,14 +331,6 @@ function friendlyLabel(key) {
         .split('.')
         .map((part) => part.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '))
         .join(' ');
-}
-
-function escapeHtml(str) {
-    return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
 }
 
 function formatBytes(bytes) {
@@ -521,7 +542,17 @@ function buildDemoUpgradeData(prevCode, nextCode) {
 export async function renderSubscriptionPanel(container, workspaceId) {
     injectStyles();
     const demoMode = isDemoWorkspace(workspaceId);
-    let demoPlanCode = localStorage.getItem('pl_demo_plan_code') || 'small_business';
+    const getInitialPlanCode = () => {
+        const override = readValidatedPlanOverride();
+        if (override) return override;
+        try {
+            const legacy = String(localStorage.getItem('pl_demo_plan_code') || '').trim().toLowerCase();
+            if (legacy && DEMO_PLANS.some((p) => p.planCode === legacy)) return legacy;
+        } catch (_) {}
+        return 'small_business';
+    };
+    let activePreviewCode = getInitialPlanCode();
+    let lastLiveResult = null;
 
     container.innerHTML = `
         <div class="pl-ul-wrap">
@@ -538,12 +569,18 @@ export async function renderSubscriptionPanel(container, workspaceId) {
 
     const bodyEl = container.querySelector('#pl-ul-body');
 
-    const renderOverview = (overview, { isCached = false, isDemo = false, isPlatformAdmin = false } = {}) => {
+    const renderOverview = (overview, { isCached = false, isDemo = false, isPreview = false, isFallback = false, isPlatformAdmin = false } = {}) => {
         const entitlements = Array.isArray(overview.entitlements) ? overview.entitlements : [];
-        const plans = Array.isArray(overview.catalogPlans) ? overview.catalogPlans : [];
+        const plans = Array.isArray(overview.catalogPlans) && overview.catalogPlans.length > 0
+            ? overview.catalogPlans
+            : DEMO_PLANS.map(({ planCode, displayName, description, currencyCode, priceAmount, billingInterval }) => ({
+                planCode, displayName, description, currencyCode, priceAmount, billingInterval
+            }));
         const reset = resolveResetDate(overview);
         const planName = overview.displayName || 'Free';
         const planStatus = statusBadge(overview.subscriptionStatus || 'active');
+        const activeOverride = readValidatedPlanOverride();
+        const canPreviewSwitch = true;
 
         const findItem = (key) => entitlements.find((e) => e.key === key);
         const prodItem = findItem('products.max_count');
@@ -617,9 +654,9 @@ export async function renderSubscriptionPanel(container, workspaceId) {
                     </div>
                     <div class="pl-ul-plan-price">${priceText}</div>
                     ${p.description ? `<div class="pl-ul-plan-desc">${escapeHtml(p.description)}</div>` : ''}
-                    ${isDemo ? `
+                    ${canPreviewSwitch ? `
                         <div style="margin-top:8px;">
-                            <button type="button" class="pl-ul-btn ${isCurrent ? 'active' : ''}" data-demo-plan="${escapeHtml(p.planCode)}" style="width:100%;height:30px;">
+                            <button type="button" class="pl-ul-btn ${isCurrent ? 'active' : ''}" data-preview-plan="${escapeHtml(p.planCode)}" style="width:100%;height:30px;">
                                 ${isCurrent ? 'Selected' : 'Preview Plan'}
                             </button>
                         </div>
@@ -628,8 +665,8 @@ export async function renderSubscriptionPanel(container, workspaceId) {
             `;
         }).join('');
 
-        // Strictly visible to Platform Admin only in live workspaces
-        const adminSectionHtml = (!isDemo && isPlatformAdmin) ? `
+        // Strictly visible to Platform Admin only in live workspaces (never unlocked by preview mode)
+        const adminSectionHtml = (!isDemo && !isPreview && !activeOverride && isPlatformAdmin) ? `
             <section>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
                     <h3 class="pl-ul-section-title" style="margin:0;">Plan Control</h3>
@@ -649,10 +686,25 @@ export async function renderSubscriptionPanel(container, workspaceId) {
 
         const noticeHtml = isDemo
             ? `<div class="pl-ul-notice">
-                <span>Demo preview mode — sample usage and plan limits shown. Switch plans below to preview each reveal animation.</span>
-                <button type="button" id="btn-demo-preview-ws-reveal" class="pl-ul-btn" style="height:30px;">Preview Workspace Reveal</button>
+                <span>Demo preview mode. Sample usage and plan limits are shown. Switch plans below to preview each reveal animation.</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-preview-ws-reveal" class="pl-ul-btn" style="height:30px;">Preview Workspace Reveal</button>
+                </div>
                </div>`
-            : (isCached ? `<div class="pl-ul-notice"><span>Showing saved usage details while reconnecting.</span></div>` : '');
+            : (activeOverride
+                ? `<div class="pl-ul-notice">
+                    <span>Preview Mode is active for <strong>${escapeHtml(planName)}</strong>. This updates visual themes and animations on this device only. Your live account limits remain unchanged.</span>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" id="btn-preview-ws-reveal" class="pl-ul-btn" style="height:30px;">Preview Workspace Reveal</button>
+                        <button type="button" id="btn-reset-live-plan" class="pl-ul-btn" style="height:30px;">Reset to Live Plan</button>
+                    </div>
+                   </div>`
+                : (isFallback
+                    ? `<div class="pl-ul-notice">
+                        <span>Showing local preview details while offline. You can switch plans below to test visual themes and reveal animations.</span>
+                        <button type="button" id="btn-preview-ws-reveal" class="pl-ul-btn" style="height:30px;">Preview Workspace Reveal</button>
+                       </div>`
+                    : (isCached ? `<div class="pl-ul-notice"><span>Showing saved usage details while reconnecting.</span></div>` : '')));
 
         bodyEl.className = '';
         bodyEl.innerHTML = `
@@ -709,62 +761,86 @@ export async function renderSubscriptionPanel(container, workspaceId) {
             </div>
         `;
 
-        if (isDemo) {
-            const ws = window.__activeWorkspace || {};
-            const wsName = ws.name || 'PriceLister Demo Enterprise';
-            const wsLogo = ws.logoUrl || ws.logo || '';
+        const ws = window.__activeWorkspace || {};
+        const wsName = ws.name || (isDemo ? 'PriceLister Demo Enterprise' : 'My Workspace');
+        const wsLogo = ws.logoUrl || ws.logo || '';
 
-            bodyEl.querySelector('#btn-demo-preview-ws-reveal')?.addEventListener('click', () => {
-                const active = DEMO_PLANS.find((p) => p.planCode === demoPlanCode) || DEMO_PLANS[0];
-                playActivationAnimation({
-                    eventType: 'workspace_created',
-                    toPlanCode: active.planCode,
-                    toPlanName: active.displayName,
-                    workspaceName: wsName,
-                    workspaceLogo: wsLogo
-                });
+        bodyEl.querySelector('#btn-preview-ws-reveal')?.addEventListener('click', () => {
+            const activeCode = readValidatedPlanOverride() || activePreviewCode || overview.planCode || 'small_business';
+            const active = DEMO_PLANS.find((p) => p.planCode === activeCode) || DEMO_PLANS[0];
+            playActivationAnimation({
+                eventType: 'workspace_created',
+                toPlanCode: active.planCode,
+                toPlanName: active.displayName,
+                workspaceName: wsName,
+                workspaceLogo: wsLogo
             });
+        });
 
-            bodyEl.querySelectorAll('[data-demo-plan]').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const prevCode = demoPlanCode;
-                    const nextCode = btn.dataset.demoPlan;
-                    demoPlanCode = nextCode;
-                    try { localStorage.setItem('pl_demo_plan_code', demoPlanCode); } catch (_) {}
-                    renderOverview(buildDemoOverview(workspaceId, demoPlanCode), { isDemo: true });
+        bodyEl.querySelector('#btn-reset-live-plan')?.addEventListener('click', () => {
+            clearPlanOverride();
+            try { localStorage.removeItem('pl_demo_plan_code'); } catch (_) {}
+            load(true);
+        });
 
-                    const prevIdx = DEMO_PLANS.findIndex((p) => p.planCode === prevCode);
-                    const nextIdx = DEMO_PLANS.findIndex((p) => p.planCode === nextCode);
-                    const { benefits, compare, nextPlan } = buildDemoUpgradeData(prevCode, nextCode);
-
-                    if (nextCode === prevCode || nextIdx < prevIdx) {
-                        playActivationAnimation({
-                            eventType: 'workspace_created',
-                            toPlanCode: nextCode,
-                            toPlanName: nextPlan.displayName,
-                            workspaceName: wsName,
-                            workspaceLogo: wsLogo
-                        });
-                    } else {
-                        playActivationAnimation({
-                            eventType: 'subscription_upgrade',
-                            fromPlanCode: prevCode,
-                            toPlanCode: nextCode,
-                            toPlanName: nextPlan.displayName,
-                            workspaceName: wsName,
-                            workspaceLogo: wsLogo,
-                            benefits,
-                            compare
-                        });
-                    }
+        bodyEl.querySelectorAll('[data-preview-plan]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const prevCode = readValidatedPlanOverride() || activePreviewCode || overview.planCode || 'free';
+                const nextCode = btn.dataset.previewPlan;
+                if (!writeValidatedPlanOverride(nextCode)) return;
+                activePreviewCode = nextCode;
+                if (isDemo) {
+                    try { localStorage.setItem('pl_demo_plan_code', nextCode); } catch (_) {}
+                }
+                renderOverview(buildDemoOverview(workspaceId, nextCode), {
+                    isDemo,
+                    isPreview: !isDemo,
+                    isPlatformAdmin: Boolean(lastLiveResult?.isPlatformAdmin)
                 });
+
+                const prevIdx = DEMO_PLANS.findIndex((p) => p.planCode === prevCode);
+                const nextIdx = DEMO_PLANS.findIndex((p) => p.planCode === nextCode);
+                const { benefits, compare, nextPlan } = buildDemoUpgradeData(prevCode, nextCode);
+
+                if (nextCode === prevCode || nextIdx < prevIdx) {
+                    playActivationAnimation({
+                        eventType: 'workspace_created',
+                        toPlanCode: nextCode,
+                        toPlanName: nextPlan.displayName,
+                        workspaceName: wsName,
+                        workspaceLogo: wsLogo
+                    });
+                } else {
+                    playActivationAnimation({
+                        eventType: 'subscription_upgrade',
+                        fromPlanCode: prevCode,
+                        toPlanCode: nextCode,
+                        toPlanName: nextPlan.displayName,
+                        workspaceName: wsName,
+                        workspaceLogo: wsLogo,
+                        benefits,
+                        compare
+                    });
+                }
             });
-        }
+        });
     };
 
     const load = async (force = false) => {
+        const override = readValidatedPlanOverride();
         if (demoMode) {
-            renderOverview(buildDemoOverview(workspaceId, demoPlanCode), { isDemo: true });
+            activePreviewCode = override || activePreviewCode || 'small_business';
+            renderOverview(buildDemoOverview(workspaceId, activePreviewCode), { isDemo: true });
+            return;
+        }
+
+        if (override) {
+            activePreviewCode = override;
+            const isPlatformAdmin = lastLiveResult
+                ? Boolean(lastLiveResult.isPlatformAdmin)
+                : await supabaseRepository.checkIsPlatformAdmin().catch(() => false);
+            lastLiveResult = { ...(lastLiveResult || {}), isPlatformAdmin };
+            renderOverview(buildDemoOverview(workspaceId, override), { isDemo: false, isPreview: true, isPlatformAdmin });
             return;
         }
 
@@ -779,13 +855,20 @@ export async function renderSubscriptionPanel(container, workspaceId) {
             supabaseRepository.checkIsPlatformAdmin().catch(() => false)
         ]);
 
+        lastLiveResult = { overview, isCached, isUnavailable, isPlatformAdmin };
+
         if (isUnavailable || !overview) {
-            bodyEl.className = 'pl-ul-notice';
-            bodyEl.innerHTML = 'Unable to load usage details right now. Please try again in a moment.';
+            renderOverview(buildDemoOverview(workspaceId, activePreviewCode), {
+                isDemo: false,
+                isPreview: false,
+                isFallback: true,
+                isPlatformAdmin
+            });
             return;
         }
 
-        renderOverview(overview, { isCached, isDemo: false, isPlatformAdmin });
+        activePreviewCode = overview.planCode || activePreviewCode;
+        renderOverview(overview, { isCached, isDemo: false, isPreview: false, isPlatformAdmin });
     };
 
     container.querySelector('#btn-refresh-usage-panel')?.addEventListener('click', () => load(true));

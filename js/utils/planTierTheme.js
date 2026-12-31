@@ -1,3 +1,5 @@
+import { readValidatedPlanOverride } from './security.js';
+
 /**
  * Shared Precious-Metal Plan Theme System
  * Single source of truth used by:
@@ -23,6 +25,11 @@ export function normalizePlanTier(code) {
 }
 
 export function getActivePlanTier(wsInfo = null) {
+    // Strictly validated local UI preview override (for testing plans as a real user).
+    // Never modifies authoritative server subscription limits or permissions.
+    const testOverride = readValidatedPlanOverride();
+    if (testOverride) return testOverride;
+
     const explicit =
         wsInfo?.subscriptionPlan ||
         wsInfo?.planTier ||

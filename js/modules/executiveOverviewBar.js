@@ -18,14 +18,33 @@ function injectStyles() {
     style.id = STYLE_ID;
     style.textContent = `
         .pl-an-wrap {
+            position: relative;
+            overflow: hidden;
             border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 14px;
+            border-radius: 16px;
             background: var(--bg-card, #ffffff);
-            padding: 16px 18px;
-            margin-bottom: 16px;
+            padding: 20px 22px;
+            margin-bottom: 4px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 18px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        }
+        .pl-an-wrap::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 30%;
+            background: linear-gradient(108deg, transparent 22%, rgba(255, 255, 255, 0.42) 50%, transparent 78%);
+            transform: translateX(-160%) skewX(-18deg);
+            pointer-events: none;
+            animation: plBladeSweep 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+        .pl-an-wrap > * {
+            position: relative;
+            z-index: 1;
         }
         .pl-an-head {
             display: flex;
@@ -76,25 +95,44 @@ function injectStyles() {
         }
         .pl-an-seg {
             display: inline-flex;
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 8px;
-            padding: 2px;
-            background: var(--surface-50, rgba(128,128,128,0.05));
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: 3px;
+            background: #F4F5F6;
+            gap: 2px;
         }
         .pl-an-seg button {
             height: 26px;
-            padding: 0 9px;
-            border: none;
+            padding: 0 10px;
+            border: 1px solid transparent;
             border-radius: 6px;
             background: transparent;
-            color: var(--text-secondary, #64748b);
+            color: #64748b;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+        .pl-an-seg button:hover {
+            color: #09090b;
         }
         .pl-an-seg button.active {
-            background: var(--text-primary, #09090b);
-            color: var(--bg-card, #ffffff);
+            background: #ffffff;
+            border-color: #cbd5e1;
+            color: #09090b;
+            font-weight: 700;
+        }
+        .pl-an-vel-scroll {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            cursor: default;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+        .pl-an-vel-scroll.is-panning {
+            cursor: grabbing !important;
+            user-select: none;
         }
         .pl-an-btn {
             height: 30px;
@@ -110,17 +148,41 @@ function injectStyles() {
         .pl-an-btn:hover { border-color: var(--text-secondary, #71717a); }
         .pl-an-kpis {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 8px;
+            grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+            gap: 12px;
         }
         .pl-an-kpi {
+            position: relative;
+            overflow: hidden;
             border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 10px;
-            padding: 10px 12px;
-            background: var(--surface-50, rgba(128,128,128,0.03));
+            border-radius: 12px;
+            padding: 13px 15px;
+            background: var(--surface-50, rgba(128,128,128,0.025));
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 4px;
+            transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pl-an-kpi::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 48%;
+            background: linear-gradient(108deg, transparent 22%, rgba(255, 255, 255, 0.56) 50%, transparent 78%);
+            transform: translateX(-160%) skewX(-18deg);
+            pointer-events: none;
+            opacity: 0;
+        }
+        .pl-an-kpi:hover {
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+        }
+        .pl-an-kpi:hover::after {
+            opacity: 1;
+            animation: plBladeSweep 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .pl-an-kpi-lbl {
             font-size: 10px;
@@ -142,20 +204,20 @@ function injectStyles() {
         }
         .pl-an-grid-2 {
             display: grid;
-            grid-template-columns: 1.4fr 1fr;
-            gap: 12px;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 16px;
         }
         @media (max-width: 900px) {
             .pl-an-grid-2 { grid-template-columns: 1fr; }
         }
         .pl-an-card {
             border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 10px;
-            padding: 12px 14px;
+            border-radius: 12px;
+            padding: 15px 17px;
             background: var(--bg-card, #ffffff);
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 11px;
         }
         .pl-an-card-title {
             display: flex;
@@ -168,17 +230,40 @@ function injectStyles() {
             color: var(--text-secondary, #64748b);
         }
         .pl-an-bar-track {
-            height: 7px;
-            border-radius: 999px;
-            background: var(--surface-50, rgba(128,128,128,0.14));
+            height: 11px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
             overflow: hidden;
             display: flex;
+        }
+        .pl-an-bar-fill {
+            height: 100%;
+            transform-origin: left center;
+            transition: width 0.72s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+            animation: plBarGrowX 0.85s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
         .pl-an-bar-row {
             display: flex;
             flex-direction: column;
-            gap: 3px;
-            font-size: 11.5px;
+            gap: 6px;
+            font-size: 12px;
+        }
+        .pl-an-vel-svg .pl-an-vel-bar {
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            cursor: pointer;
+        }
+        .pl-an-vel-svg:hover .pl-an-vel-bar {
+            opacity: 0.42;
+        }
+        .pl-an-vel-svg .pl-an-vel-bar:hover {
+            opacity: 1 !important;
+        }
+        .pl-an-vel-val {
+            font-size: 10px;
+            font-weight: 700;
+            fill: #334155;
+            transition: opacity 0.18s ease;
         }
         .pl-an-bar-labels {
             display: flex;
@@ -196,6 +281,11 @@ function injectStyles() {
             color: var(--text-secondary, #64748b);
             padding-top: 6px;
             border-top: 1px dashed var(--border-color, #e2e8f0);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .pl-an-wrap::after,
+            .pl-an-kpi::after,
+            .pl-an-bar-fill { animation: none !important; }
         }
     `;
     document.head.appendChild(style);
@@ -216,41 +306,61 @@ function timeAgo(ts) {
 
 function renderTrendSvg(trend = []) {
     if (!Array.isArray(trend) || trend.length === 0) {
-        return `<div style="padding:26px 8px; text-align:center; font-size:11.5px; color:var(--text-secondary,#64748b);">No invoice activity recorded for this window yet.</div>`;
+        return `<div style="padding:48px 12px; text-align:center; font-size:12px; color:var(--text-secondary,#64748b);">No invoice activity recorded for this window yet.</div>`;
     }
-    const W = 520;
-    const H = 128;
-    const padX = 10;
-    const padTop = 12;
-    const padBot = 22;
+    const barW = 46;
+    const barGap = 18;
+    const padL = 56;
+    const padR = 24;
+    const padTop = 26;
+    const padBot = 32;
+    const minW = 640;
+    const contentW = padL + padR + trend.length * barW + Math.max(0, trend.length - 1) * barGap;
+    const W = Math.max(minW, contentW);
+    const H = 224;
     const maxVal = Math.max(...trend.map((t) => Number(t.revenue || 0)), 1);
-    const barGap = 4;
-    const plotW = W - padX * 2;
+    const plotW = W - padL - padR;
     const plotH = H - padTop - padBot;
-    const barW = Math.max(4, (plotW - barGap * (trend.length - 1)) / trend.length);
-    const showEvery = Math.max(1, Math.ceil(trend.length / 7));
+    const totalBarsW = trend.length * barW + Math.max(0, trend.length - 1) * barGap;
+    const startX = padL + Math.max(0, (plotW - totalBarsW) / 2);
+    const fmtCompact = (v) => {
+        if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
+        if (v >= 1_000) return `${(v / 1_000).toFixed(v >= 10_000 ? 0 : 1)}k`;
+        return `${Math.round(v)}`;
+    };
 
     const bars = trend.map((t, i) => {
         const rev = Number(t.revenue || 0);
-        const h = Math.max(2, (rev / maxVal) * plotH);
-        const x = padX + i * (barW + barGap);
+        const h = Math.max(4, (rev / maxVal) * plotH);
+        const x = startX + i * (barW + barGap);
         const y = padTop + plotH - h;
-        const lbl = i % showEvery === 0 || i === trend.length - 1
-            ? `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.65">${escapeHtml(t.day || '')}</text>`
-            : '';
+        const isPeak = rev === maxVal && rev > 0;
+        const fillColor = isPeak ? '#3f3f46' : '#64748b';
+        const lbl = `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(t.day || '')}</text>`;
+        const valLbl = `<text class="pl-an-vel-val" x="${(x + barW / 2).toFixed(1)}" y="${Math.max(13, y - 7).toFixed(1)}" text-anchor="middle">${escapeHtml(fmtCompact(rev))}</text>`;
         return `
-            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="currentColor" opacity="0.82">
-                <title>${escapeHtml(t.day)}: ${escapeHtml(formatCurrency(rev))} (${t.orders || 0} orders)</title>
-            </rect>
+            <g class="pl-an-vel-bar" data-day="${escapeHtml(t.day || '')}" data-rev="${rev}" data-orders="${Number(t.orders || 0)}">
+                <rect class="dash-bar-rise" style="animation-delay:${Math.min(i * 32, 420)}ms;" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fillColor}">
+                    <title>${escapeHtml(t.day)}: ${escapeHtml(formatCurrency(rev))} (${t.orders || 0} orders)</title>
+                </rect>
+                ${valLbl}
+            </g>
             ${lbl}
         `;
     }).join('');
 
     return `
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:132px; display:block; color:var(--text-primary,#09090b);">
-            <line x1="${padX}" y1="${padTop + plotH}" x2="${W - padX}" y2="${padTop + plotH}" stroke="currentColor" stroke-opacity="0.14" stroke-width="1"/>
-            ${bars}
-        </svg>
+        <div class="pl-an-vel-scroll" data-vel-scroll="1" title="Scroll horizontally or right-click and drag to pan">
+            <svg class="pl-an-vel-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W > minW ? W + 'px' : '100%'}; min-width:100%; height:228px; display:block;">
+                <line x1="${padL}" y1="${padTop}" x2="${W - padR}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>
+                <line x1="${padL}" y1="${padTop + plotH / 2}" x2="${W - padR}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>
+                <line x1="${padL}" y1="${padTop + plotH}" x2="${W - padR}" y2="${padTop + plotH}" stroke="#cbd5e1" stroke-width="1.2"/>
+                <text x="${padL - 8}" y="${padTop + 4}" text-anchor="end" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(fmtCompact(maxVal))}</text>
+                <text x="${padL - 8}" y="${padTop + plotH / 2 + 4}" text-anchor="end" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(fmtCompact(maxVal / 2))}</text>
+                <text x="${padL - 8}" y="${padTop + plotH + 4}" text-anchor="end" font-size="10" font-weight="600" fill="#64748b">0</text>
+                ${bars}
+            </svg>
+        </div>
     `;
 }
 
@@ -312,39 +422,36 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                                 <button type="button" data-pl-channel="${ch.k}" class="${activeChannel === ch.k ? 'active' : ''}">${ch.l}</button>
                             `).join('')}
                         </div>
-                        <button type="button" class="pl-an-btn" data-pl-recalc="1" ${isLoading ? 'disabled' : ''}>
-                            ${isLoading ? 'Updating…' : 'Refresh'}
-                        </button>
                     </div>
                 </div>
 
                 <div class="pl-an-kpis">
-                    <div class="pl-an-kpi">
+                    <div class="pl-an-kpi is-clickable" data-kpi-key="revenue" role="button" tabindex="0">
                         <div class="pl-an-kpi-lbl">Total Revenue</div>
                         <div class="pl-an-kpi-val">${escapeHtml(formatCurrency(totalRev))}</div>
                         <div class="pl-an-kpi-sub">${Number(d.totalInvoices || 0).toLocaleString()} invoice(s)</div>
                     </div>
-                    <div class="pl-an-kpi">
+                    <div class="pl-an-kpi is-clickable" data-kpi-key="profit" role="button" tabindex="0">
                         <div class="pl-an-kpi-lbl">Net Profit</div>
                         <div class="pl-an-kpi-val">${d.totalProfit === null || d.totalProfit === undefined ? 'Restricted' : escapeHtml(formatCurrency(d.totalProfit))}</div>
                         <div class="pl-an-kpi-sub">${d.grossMarginPct === null || d.grossMarginPct === undefined ? 'Restricted by role' : `${Number(d.grossMarginPct).toFixed(1)}% margin`}</div>
                     </div>
-                    <div class="pl-an-kpi">
+                    <div class="pl-an-kpi is-clickable" data-kpi-key="collected" role="button" tabindex="0">
                         <div class="pl-an-kpi-lbl">Collected</div>
                         <div class="pl-an-kpi-val">${escapeHtml(formatCurrency(d.receivedTotal || 0))}</div>
                         <div class="pl-an-kpi-sub">${Number(d.collectionRatePct || 0).toFixed(1)}% collection rate</div>
                     </div>
-                    <div class="pl-an-kpi">
+                    <div class="pl-an-kpi is-clickable" data-kpi-key="receivables" role="button" tabindex="0">
                         <div class="pl-an-kpi-lbl">Receivables Due</div>
                         <div class="pl-an-kpi-val">${escapeHtml(formatCurrency(d.pendingTotal || 0))}</div>
                         <div class="pl-an-kpi-sub">${Number(d.unpaidInvoices || 0)} unpaid &bull; ${Number(d.partialInvoices || 0)} partial</div>
                     </div>
-                    <div class="pl-an-kpi">
+                    <div class="pl-an-kpi is-clickable" data-kpi-key="aov" role="button" tabindex="0">
                         <div class="pl-an-kpi-lbl">Avg Order Value</div>
                         <div class="pl-an-kpi-val">${escapeHtml(formatCurrency(d.avgOrderValue || 0))}</div>
                         <div class="pl-an-kpi-sub">${Number(d.paidInvoices || 0)} settled</div>
                     </div>
-                    <div class="pl-an-kpi">
+                    <div class="pl-an-kpi is-clickable" data-kpi-key="inventory" role="button" tabindex="0">
                         <div class="pl-an-kpi-lbl">Inventory Value</div>
                         <div class="pl-an-kpi-val">${escapeHtml(formatCurrency(d.retailStockValue || 0))}</div>
                         <div class="pl-an-kpi-sub">${Number(d.totalProducts || 0)} SKUs &bull; ${Number(d.outOfStockCount || 0)} out &bull; ${Number(d.lowStockCount || 0)} low</div>
@@ -355,7 +462,11 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                     <div class="pl-an-card">
                         <div class="pl-an-card-title">
                             <span>Revenue Velocity (${escapeHtml(activePeriod.toUpperCase())})</span>
-                            <span>${Array.isArray(d.trend) ? d.trend.length : 0} day buckets</span>
+                            <span style="text-transform:none; font-weight:600; color:#64748b;">${(() => {
+                                const tr = Array.isArray(d.trend) ? d.trend : [];
+                                const sum = tr.reduce((s, t) => s + Number(t.revenue || 0), 0);
+                                return tr.length === 0 ? 'No activity' : `${tr.length} day${tr.length === 1 ? '' : 's'} &bull; ${escapeHtml(formatCurrency(sum))}`;
+                            })()}</span>
                         </div>
                         ${renderTrendSvg(d.trend)}
                     </div>
@@ -365,23 +476,28 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                             <span>Channel and Top Categories</span>
                             <span>Retail ${retailPct.toFixed(0)}% / B2B ${b2bPct.toFixed(0)}%</span>
                         </div>
-                        <div class="pl-an-bar-track" style="height:9px;">
-                            <div style="width:${retailPct.toFixed(1)}%; background:var(--text-primary,#09090b);"></div>
-                            <div style="width:${b2bPct.toFixed(1)}%; background:var(--text-secondary,#94a3b8);"></div>
+                        <div class="pl-an-bar-track" style="height:13px;">
+                            <div class="pl-an-bar-fill pl-an-ch-seg" data-ch-name="Retail" data-ch-val="${retailRev}" data-ch-pct="${retailPct.toFixed(1)}" style="width:${retailPct.toFixed(1)}%; background:#27272a; cursor:pointer;" title="Retail ${retailPct.toFixed(1)}%"></div>
+                            <div class="pl-an-bar-fill pl-an-ch-seg" data-ch-name="B2B" data-ch-val="${b2bRev}" data-ch-pct="${b2bPct.toFixed(1)}" style="width:${b2bPct.toFixed(1)}%; background:#94a3b8; animation-delay:120ms; cursor:pointer;" title="B2B ${b2bPct.toFixed(1)}%"></div>
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:7px; margin-top:4px;">
+                        <div style="display:flex; align-items:center; gap:14px; font-size:11px; color:#52525b; font-weight:600; margin-top:-2px;">
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:#27272a;"></span>Retail ${retailPct.toFixed(0)}%</span>
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:#94a3b8;"></span>B2B ${b2bPct.toFixed(0)}%</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:12px; margin-top:4px;">
                             ${cats.length === 0
                                 ? `<div style="font-size:11px; color:var(--text-secondary,#64748b);">No category valuation available yet.</div>`
-                                : cats.slice(0, 5).map((c) => {
+                                : cats.slice(0, 5).map((c, idx) => {
                                     const pct = Math.max(4, (Number(c.stockValue || 0) / maxCatVal) * 100);
+                                    const greyPalette = ['#27272a', '#52525b', '#71717a', '#94a3b8', '#cbd5e1'];
                                     return `
-                                        <div class="pl-an-bar-row">
+                                        <div class="pl-an-bar-row pl-an-cat-row" data-cat-name="${escapeHtml(c.category)}" data-cat-val="${Number(c.stockValue || 0)}" data-cat-skus="${Number(c.skuCount || 0)}" style="cursor:pointer;">
                                             <div class="pl-an-bar-labels">
                                                 <span>${escapeHtml(c.category)} <span style="opacity:.6; font-weight:500;">(${c.skuCount} SKUs)</span></span>
                                                 <span>${escapeHtml(formatCurrency(c.stockValue || 0))}</span>
                                             </div>
                                             <div class="pl-an-bar-track">
-                                                <div style="width:${pct.toFixed(1)}%; background:var(--text-primary,#09090b); opacity:0.75;"></div>
+                                                <div class="pl-an-bar-fill" style="width:${pct.toFixed(1)}%; background:${greyPalette[idx % greyPalette.length]}; animation-delay:${idx * 80}ms;"></div>
                                             </div>
                                         </div>
                                     `;
@@ -391,11 +507,172 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                     </div>
                 </div>
 
+                <div class="pl-exact-readout" id="pl-an-exact-readout">
+                    <div class="pl-exact-lead">
+                        <div class="pl-exact-title">Summary Breakdown</div>
+                        <div class="pl-exact-sub">Hover a bar or select a metric to view details</div>
+                    </div>
+                </div>
+
                 <div class="pl-an-foot">
                     <span>Summary updates automatically whenever your workspace changes.</span>
                 </div>
             </div>
         `;
+
+        const readoutEl = mountEl.querySelector('#pl-an-exact-readout');
+        const setReadout = (modeCls, _tag, title, sub, items) => {
+            if (!readoutEl) return;
+            readoutEl.className = `pl-exact-readout ${modeCls}`;
+            readoutEl.innerHTML = `
+                <div class="pl-exact-lead">
+                    <div class="pl-exact-title">${escapeHtml(title)}</div>
+                    <div class="pl-exact-sub">${escapeHtml(sub)}</div>
+                </div>
+                <div class="pl-exact-items">
+                    ${items.map((it) => `
+                        <div class="pl-exact-item">
+                            <span class="pl-exact-k">${escapeHtml(it.k)}</span>
+                            <span class="pl-exact-v">${escapeHtml(it.v)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        };
+
+        const trendArr = Array.isArray(d.trend) ? d.trend : [];
+        const trendSum = trendArr.reduce((s, t) => s + Number(t.revenue || 0), 0);
+        const trendAvg = trendArr.length > 0 ? trendSum / trendArr.length : 0;
+        const catTotalVal = cats.reduce((s, c) => s + Number(c.stockValue || 0), 0);
+
+        const velScroller = mountEl.querySelector('[data-vel-scroll]');
+        if (velScroller) {
+            let isPanning = false;
+            let panStartX = 0;
+            let panStartScroll = 0;
+            let moved = false;
+            const onMove = (ev) => {
+                if (!isPanning) return;
+                const dx = ev.clientX - panStartX;
+                if (Math.abs(dx) > 3) moved = true;
+                velScroller.scrollLeft = panStartScroll - dx;
+            };
+            const onUp = () => {
+                if (!isPanning) return;
+                isPanning = false;
+                velScroller.classList.remove('is-panning');
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+            };
+            velScroller.addEventListener('mousedown', (ev) => {
+                if (ev.button !== 2) return;
+                isPanning = true;
+                moved = false;
+                panStartX = ev.clientX;
+                panStartScroll = velScroller.scrollLeft;
+                velScroller.classList.add('is-panning');
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+                ev.preventDefault();
+            });
+            velScroller.addEventListener('contextmenu', (ev) => {
+                if (moved || ev.button === 2) ev.preventDefault();
+            });
+        }
+
+        mountEl.querySelectorAll('.pl-an-vel-bar').forEach((bar) => {
+            const showBar = () => {
+                const day = bar.getAttribute('data-day') || '';
+                const rev = Number(bar.getAttribute('data-rev') || 0);
+                const orders = Number(bar.getAttribute('data-orders') || 0);
+                const share = trendSum > 0 ? (rev / trendSum) * 100 : 0;
+                const vsAvg = rev - trendAvg;
+                setReadout('is-live', '', day, 'Daily revenue performance', [
+                    { k: 'Revenue', v: formatCurrency(rev) },
+                    { k: 'Orders', v: orders.toLocaleString() },
+                    { k: 'Share', v: `${share.toFixed(2)}%` },
+                    { k: 'Vs Average', v: `${vsAvg >= 0 ? '+' : ''}${formatCurrency(vsAvg)}` }
+                ]);
+            };
+            bar.addEventListener('mouseenter', showBar);
+            bar.addEventListener('mousemove', showBar);
+        });
+
+        mountEl.querySelectorAll('.pl-an-ch-seg').forEach((seg) => {
+            const showCh = () => {
+                const nm = seg.getAttribute('data-ch-name') || '';
+                const val = Number(seg.getAttribute('data-ch-val') || 0);
+                const pct = seg.getAttribute('data-ch-pct') || '0.0';
+                setReadout('is-live', '', `${nm} Channel`, 'Revenue allocation', [
+                    { k: 'Revenue', v: formatCurrency(val) },
+                    { k: 'Share', v: `${pct}%` },
+                    { k: 'Total Scope', v: formatCurrency(totalRev) }
+                ]);
+            };
+            seg.addEventListener('mouseenter', showCh);
+            seg.addEventListener('mousemove', showCh);
+        });
+
+        mountEl.querySelectorAll('.pl-an-cat-row').forEach((row) => {
+            const showCat = () => {
+                const nm = row.getAttribute('data-cat-name') || '';
+                const val = Number(row.getAttribute('data-cat-val') || 0);
+                const skus = Number(row.getAttribute('data-cat-skus') || 0);
+                const share = catTotalVal > 0 ? (val / catTotalVal) * 100 : 0;
+                setReadout('is-live', '', nm, 'Category inventory valuation', [
+                    { k: 'Stock Value', v: formatCurrency(val) },
+                    { k: 'SKUs', v: skus.toLocaleString() },
+                    { k: 'Share', v: `${share.toFixed(2)}%` }
+                ]);
+            };
+            row.addEventListener('mouseenter', showCat);
+            row.addEventListener('mousemove', showCat);
+        });
+
+        const kpiDetails = {
+            revenue: { title: 'Total Revenue', sub: 'Sum of all invoices in active scope', items: [
+                { k: 'Exact Value', v: formatCurrency(totalRev) },
+                { k: 'Retail', v: formatCurrency(retailRev) },
+                { k: 'B2B', v: formatCurrency(b2bRev) },
+                { k: 'Invoices', v: Number(d.totalInvoices || 0).toLocaleString() }
+            ]},
+            profit: { title: 'Net Profit', sub: 'Revenue minus product cost basis', items: [
+                { k: 'Exact Value', v: d.totalProfit === null || d.totalProfit === undefined ? 'Restricted' : formatCurrency(d.totalProfit) },
+                { k: 'Margin', v: d.grossMarginPct === null || d.grossMarginPct === undefined ? 'Restricted' : `${Number(d.grossMarginPct).toFixed(2)}%` },
+                { k: 'Revenue Base', v: formatCurrency(totalRev) }
+            ]},
+            collected: { title: 'Collected Payments', sub: 'Paid amount received across invoices', items: [
+                { k: 'Collected', v: formatCurrency(d.receivedTotal || 0) },
+                { k: 'Collection Rate', v: `${Number(d.collectionRatePct || 0).toFixed(2)}%` },
+                { k: 'Settled Invoices', v: Number(d.paidInvoices || 0).toLocaleString() }
+            ]},
+            receivables: { title: 'Receivables Due', sub: 'Outstanding balance awaiting settlement', items: [
+                { k: 'Pending Total', v: formatCurrency(d.pendingTotal || 0) },
+                { k: 'Unpaid', v: Number(d.unpaidInvoices || 0).toLocaleString() },
+                { k: 'Partial', v: Number(d.partialInvoices || 0).toLocaleString() }
+            ]},
+            aov: { title: 'Average Order Value', sub: 'Total revenue divided by invoice count', items: [
+                { k: 'Exact AOV', v: formatCurrency(d.avgOrderValue || 0) },
+                { k: 'Total Revenue', v: formatCurrency(totalRev) },
+                { k: 'Invoices', v: Number(d.totalInvoices || 0).toLocaleString() }
+            ]},
+            inventory: { title: 'Inventory Valuation', sub: 'Retail value of all active stock units', items: [
+                { k: 'Stock Value', v: formatCurrency(d.retailStockValue || 0) },
+                { k: 'Total SKUs', v: Number(d.totalProducts || 0).toLocaleString() },
+                { k: 'Low Stock', v: Number(d.lowStockCount || 0).toLocaleString() },
+                { k: 'Out of Stock', v: Number(d.outOfStockCount || 0).toLocaleString() }
+            ]}
+        };
+
+        mountEl.querySelectorAll('.pl-an-kpi[data-kpi-key]').forEach((box) => {
+            box.addEventListener('click', () => {
+                mountEl.querySelectorAll('.pl-an-kpi').forEach((el) => el.classList.remove('pl-exact-selected'));
+                box.classList.add('pl-exact-selected');
+                const key = box.getAttribute('data-kpi-key');
+                const info = kpiDetails[key];
+                if (info) setReadout('is-pinned', 'Selected Box', info.title, info.sub, info.items);
+            });
+        });
 
         mountEl.querySelectorAll('[data-pl-period]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -420,7 +697,8 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
             currentData = cached.data;
         }
         isLoading = true;
-        render();
+        const badgeEl = mountEl.querySelector('.pl-an-badge');
+        if (badgeEl && !currentData?.localFallback) badgeEl.textContent = 'Syncing';
 
         const res = await serverAnalyticsService.fetchExecutiveOverview({
             workspaceUuid,
@@ -441,10 +719,14 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
     }
 
     const onSyncUpdate = (e) => {
-        if (workspaceUuid && e?.detail?.workspaceUuid === workspaceUuid && (e.detail.pushed > 0 || e.detail.pulled > 0)) {
+        if (!workspaceUuid || e?.detail?.workspaceUuid === workspaceUuid) {
             refresh(false);
         }
     };
     window.addEventListener('pl:supabase-sync-update', onSyncUpdate);
-    return () => window.removeEventListener('pl:supabase-sync-update', onSyncUpdate);
+    window.addEventListener('pl:workspace-data-changed', onSyncUpdate);
+    return () => {
+        window.removeEventListener('pl:supabase-sync-update', onSyncUpdate);
+        window.removeEventListener('pl:workspace-data-changed', onSyncUpdate);
+    };
 }

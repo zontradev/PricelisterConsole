@@ -9,58 +9,11 @@ import { getSettingsService } from '../services/settingsService.js';
 import { openBannerPickerModal } from './bannerModal.js';
 import { attachCustomDatePicker } from '../utils/customDatePicker.js';
 import { getActivePlanTier, getPlanTheme, getHeroFrameCss, renderPlanTierBadgeHtml, getTierWorkspaceBannerUrl, isPremiumBannerTier, MAX_DESIGNER_WALLPAPERS, saveMaxCustomWallpaper } from '../utils/planTierTheme.js';
+import { ALLOWED_IMAGE_MIME_TYPES as ALLOWED_UPLOAD_MIMES, MAX_IMAGE_UPLOAD_BYTES as MAX_WALLPAPER_BYTES, escapeHtml, sanitizeAssetUrl, safeNavigate } from '../utils/security.js';
 import { getFirestore, doc, collection, getDoc, setDoc, deleteDoc, updateDoc, onSnapshot, query, where, getDocs, increment } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { firebaseApp } from '../../firebase/firebase-config.js';
 
 const db = getFirestore(firebaseApp);
-
-const ALLOWED_UPLOAD_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
-const MAX_WALLPAPER_BYTES = 3.5 * 1024 * 1024;
-
-/**
- * Strict URL sanitizer blocking javascript:, vbscript:, data:text/html, and data:image/svg+xml.
- * @param {string} raw
- * @returns {string}
- */
-const sanitizeAssetUrl = (raw) => {
-    const val = String(raw || '').trim();
-    if (!val) return '';
-    if (val.startsWith('./') || val.startsWith('../') || val.startsWith('/')) {
-        return val.replace(/[\r\n"'<>]/g, '');
-    }
-    if (/^https?:\/\//i.test(val)) {
-        try {
-            const parsed = new URL(val);
-            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
-        } catch (_) {
-            return '';
-        }
-    }
-    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(val)) {
-        return val;
-    }
-    return '';
-};
-
-const safeNavigate = (route) => {
-    const clean = String(route || '').trim();
-    if (!clean.startsWith('/')) return;
-    if (window.navigateToRoute) {
-        window.navigateToRoute(clean);
-    } else {
-        window.location.hash = `#${clean}`;
-    }
-};
-
-const escapeHtml = (str) => {
-    if (str === null || str === undefined) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-};
 
 export const renderWorkers = async (container, workspaceId) => {
     const currentUser = authService.getCurrentUser();
@@ -302,7 +255,15 @@ export const renderWorkers = async (container, workspaceId) => {
         const min = Number(p.lowStockThreshold ?? p.minStock ?? 5);
         return Number.isFinite(qty) && qty <= min;
     }).length;
-    const planSeatLabel = isMaxTier ? '50' : (isGoldTier ? '20' : (isPlatinumTier ? '5' : '1'));
+    const planSeatLimitNum = isMaxTier ? 50 : (isGoldTier ? 20 : (isPlatinumTier ? 5 : 1));
+    const planSeatLabel = String(planSeatLimitNum);
+    const catalogGoal = isMaxTier ? 500 : (isGoldTier ? 250 : (isPlatinumTier ? 100 : 50));
+    const catalogReadinessPct = Math.max(8, Math.min(100, Math.round((activeProductsCount / catalogGoal) * 100)));
+    const categoryBalancePct = Math.max(8, Math.min(100, Math.round((activeCategoriesCount / Math.max(8, isMaxTier ? 16 : 10)) * 100)));
+    const inventoryHealthPct = activeProductsCount > 0
+        ? Math.max(6, Math.min(100, Math.round(((activeProductsCount - lowStockCount) / activeProductsCount) * 100)))
+        : 100;
+    const seatUsagePct = Math.max(10, Math.min(100, Math.round((1 / planSeatLimitNum) * 100)));
 
     container.innerHTML = `
         <style id="ws-pro-styles">
@@ -471,26 +432,132 @@ export const renderWorkers = async (container, workspaceId) => {
                 will-change: transform;
             }
 
-            /* Subtle Sheen Sweep (animated on Max, calm on Large) */
+            /* Strong Diagonal Blade Sweep Across Showcase Tiers */
             .ws-view-pro .ws-hero-sheen {
                 position: absolute;
                 inset: 0;
                 z-index: 2;
                 pointer-events: none;
-                background: linear-gradient(112deg, transparent 34%, rgba(254, 249, 195, 0.12) 49%, rgba(224, 242, 254, 0.08) 54%, transparent 68%);
-                transform: translateX(-110%);
+                background: linear-gradient(112deg, transparent 28%, rgba(254, 249, 195, 0.22) 47%, rgba(255, 255, 255, 0.28) 50%, rgba(224, 242, 254, 0.14) 54%, transparent 72%);
+                transform: translateX(-125%) skewX(-16deg);
             }
             .ws-view-pro.tier-max .ws-hero-sheen {
-                animation: wsHeroSheen 7.2s ease-in-out infinite;
+                animation: wsHeroSheen 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
             }
             .ws-view-pro.tier-large .ws-hero-sheen {
-                background: linear-gradient(112deg, transparent 38%, rgba(254, 243, 199, 0.07) 50%, transparent 62%);
-                animation: wsHeroSheen 12s ease-in-out infinite;
+                background: linear-gradient(112deg, transparent 32%, rgba(254, 243, 199, 0.16) 49%, rgba(255, 255, 255, 0.20) 51%, transparent 68%);
+                animation: wsHeroSheen 9.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
             }
-            .ws-view-pro.tier-small_business .ws-hero-sheen { display: none; }
+            .ws-view-pro.tier-small_business .ws-hero-sheen {
+                display: block;
+                background: linear-gradient(112deg, transparent 34%, rgba(226, 232, 240, 0.14) 50%, transparent 66%);
+                animation: wsHeroSheen 11.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+            }
             @keyframes wsHeroSheen {
-                0% { transform: translateX(-110%); }
-                55%, 100% { transform: translateX(115%); }
+                0% { transform: translateX(-125%) skewX(-16deg); }
+                46%, 100% { transform: translateX(130%) skewX(-16deg); }
+            }
+
+            /* Growth and Capacity Animated Bar Deck */
+            .ws-growth-deck {
+                position: relative;
+                overflow: hidden;
+                background: var(--bg-card);
+                border: 1px solid var(--border-color);
+                border-radius: 14px;
+                padding: 1.15rem 1.35rem;
+                margin-bottom: 1.35rem;
+                display: flex;
+                flex-direction: column;
+                gap: 0.95rem;
+            }
+            .ws-growth-deck::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                width: 34%;
+                background: linear-gradient(108deg, transparent 22%, rgba(255, 255, 255, 0.44) 50%, transparent 78%);
+                transform: translateX(-160%) skewX(-18deg);
+                pointer-events: none;
+                animation: plBladeSweep 8.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+            }
+            .ws-growth-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                flex-wrap: wrap;
+                position: relative;
+                z-index: 1;
+            }
+            .ws-growth-grid {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 1rem;
+                position: relative;
+                z-index: 1;
+            }
+            @media (max-width: 1100px) {
+                .ws-growth-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            }
+            @media (max-width: 640px) {
+                .ws-growth-grid { grid-template-columns: 1fr; }
+            }
+            .ws-growth-item {
+                background: var(--surface-50, rgba(128, 128, 128, 0.035));
+                border: 1px solid var(--border-color);
+                border-radius: 12px;
+                padding: 0.9rem 1rem;
+                display: flex;
+                flex-direction: column;
+                gap: 0.52rem;
+                transition: border-color 0.18s ease, transform 0.18s ease;
+            }
+            .ws-growth-item:hover {
+                border-color: #94a3b8;
+                transform: translateY(-1px);
+            }
+            .ws-growth-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.5rem;
+                font-size: 0.76rem;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+            .ws-growth-pct {
+                font-size: 0.74rem;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+            }
+            .ws-growth-track {
+                height: 11px;
+                border-radius: 6px;
+                background: #f1f5f9;
+                border: 1px solid #e2e8f0;
+                overflow: hidden;
+                position: relative;
+            }
+            .ws-growth-fill {
+                height: 100%;
+                border-radius: 5px;
+                transform-origin: left center;
+                transition: width 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+                animation: plBarGrowX 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+            }
+            .ws-growth-fill.is-slate { background: #27272a; }
+            .ws-growth-fill.is-emerald { background: #3f3f46; }
+            .ws-growth-fill.is-indigo { background: #52525b; }
+            .ws-growth-fill.is-amber { background: #71717a; }
+            .ws-growth-sub {
+                font-size: 0.71rem;
+                color: var(--text-secondary);
+                display: flex;
+                justify-content: space-between;
+                gap: 0.4rem;
             }
 
             .ws-hero-plan-glass {
@@ -1069,7 +1136,9 @@ export const renderWorkers = async (container, workspaceId) => {
                 .ws-view-pro.tier-max .ws-hero-banner,
                 .ws-view-pro.tier-large .ws-hero-banner,
                 .ws-view-pro.tier-max::before,
-                .ws-view-pro .ws-hero-sheen { animation: none !important; }
+                .ws-view-pro .ws-hero-sheen,
+                .ws-growth-deck::after,
+                .ws-growth-fill { animation: none !important; }
                 .ws-view-pro .ws-hero-bg-layer img { transform: none !important; }
             }
         </style>
@@ -1256,6 +1325,74 @@ export const renderWorkers = async (container, workspaceId) => {
                             <span>Invite Member</span>
                         </button>
                     ` : ''}
+                </div>
+            </div>
+
+            <!-- 3B. GROWTH AND CAPACITY PROGRESS BARS -->
+            <div class="ws-growth-deck">
+                <div class="ws-growth-head">
+                    <div>
+                        <div style="font-size:0.9rem; font-weight:800; color:var(--text-primary);">Growth and Capacity</div>
+                        <div style="font-size:0.74rem; color:var(--text-secondary);">Live readiness indicators across catalog, inventory health, and team seats.</div>
+                    </div>
+                    <button type="button" class="ws-opt-btn" data-nav-route="/subscription" style="height:32px; font-size:0.76rem;">View Limits</button>
+                </div>
+                <div class="ws-growth-grid">
+                    <div class="ws-growth-item">
+                        <div class="ws-growth-top">
+                            <span>Catalog Readiness</span>
+                            <span class="ws-growth-pct" style="color:#0284c7;">${catalogReadinessPct}%</span>
+                        </div>
+                        <div class="ws-growth-track">
+                            <div class="ws-growth-fill is-slate" style="width:${catalogReadinessPct}%; animation-delay:40ms;"></div>
+                        </div>
+                        <div class="ws-growth-sub">
+                            <span>${activeProductsCount} active items</span>
+                            <span>Target ${catalogGoal}</span>
+                        </div>
+                    </div>
+
+                    <div class="ws-growth-item">
+                        <div class="ws-growth-top">
+                            <span>Category Balance</span>
+                            <span class="ws-growth-pct" style="color:#4f46e5;">${categoryBalancePct}%</span>
+                        </div>
+                        <div class="ws-growth-track">
+                            <div class="ws-growth-fill is-indigo" style="width:${categoryBalancePct}%; animation-delay:110ms;"></div>
+                        </div>
+                        <div class="ws-growth-sub">
+                            <span>${activeCategoriesCount} groups</span>
+                            <span>Organized</span>
+                        </div>
+                    </div>
+
+                    <div class="ws-growth-item">
+                        <div class="ws-growth-top">
+                            <span>Inventory Health</span>
+                            <span class="ws-growth-pct" style="color:${inventoryHealthPct >= 75 ? '#059669' : '#d97706'};">${inventoryHealthPct}%</span>
+                        </div>
+                        <div class="ws-growth-track">
+                            <div class="ws-growth-fill ${inventoryHealthPct >= 75 ? 'is-emerald' : 'is-amber'}" style="width:${inventoryHealthPct}%; animation-delay:180ms;"></div>
+                        </div>
+                        <div class="ws-growth-sub">
+                            <span>${lowStockCount > 0 ? `${lowStockCount} low stock` : 'Fully stocked'}</span>
+                            <span>${activeProductsCount - lowStockCount} healthy</span>
+                        </div>
+                    </div>
+
+                    <div class="ws-growth-item">
+                        <div class="ws-growth-top">
+                            <span>Team Seat Usage</span>
+                            <span id="ws-growth-seats-pct" class="ws-growth-pct" style="color:#b45309;">${seatUsagePct}%</span>
+                        </div>
+                        <div class="ws-growth-track">
+                            <div id="ws-growth-seats-fill" class="ws-growth-fill is-amber" style="width:${seatUsagePct}%; animation-delay:250ms;"></div>
+                        </div>
+                        <div class="ws-growth-sub">
+                            <span id="ws-growth-seats-val">1 active seat</span>
+                            <span>Up to ${planSeatLabel} seats</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1828,6 +1965,18 @@ export const renderWorkers = async (container, workspaceId) => {
     const membersCountBadge = container.querySelector('#members-count-badge');
     const heroMembersBadgeText = container.querySelector('#hero-members-badge-text');
     const statMembersCount = container.querySelector('#stat-members-count');
+    const growthSeatsPctEl = container.querySelector('#ws-growth-seats-pct');
+    const growthSeatsFillEl = container.querySelector('#ws-growth-seats-fill');
+    const growthSeatsValEl = container.querySelector('#ws-growth-seats-val');
+    const syncMemberSeatMetrics = (count) => {
+        const safeCount = Math.max(1, Number(count || 1));
+        const pct = Math.max(10, Math.min(100, Math.round((safeCount / planSeatLimitNum) * 100)));
+        if (heroMembersBadgeText) heroMembersBadgeText.textContent = `${count} member${count === 1 ? '' : 's'}`;
+        if (statMembersCount) statMembersCount.textContent = `${count}`;
+        if (growthSeatsPctEl) growthSeatsPctEl.textContent = `${pct}%`;
+        if (growthSeatsFillEl) growthSeatsFillEl.style.width = `${pct}%`;
+        if (growthSeatsValEl) growthSeatsValEl.textContent = `${count} active seat${count === 1 ? '' : 's'}`;
+    };
     
     let currentMembersList = [];
 
@@ -3052,8 +3201,7 @@ export const renderWorkers = async (container, workspaceId) => {
 
             currentMembersList = members;
             if (membersCountBadge) membersCountBadge.textContent = `${members.length}`;
-            if (heroMembersBadgeText) heroMembersBadgeText.textContent = `${members.length} member${members.length === 1 ? '' : 's'}`;
-            if (statMembersCount) statMembersCount.textContent = `${members.length}`;
+            syncMemberSeatMetrics(members.length);
             renderMembersCards(members);
         }).catch(err => {
             console.warn("Mock members load warning:", err);
@@ -3082,8 +3230,7 @@ export const renderWorkers = async (container, workspaceId) => {
 
                 // Update Badges & Counters
                 if (membersCountBadge) membersCountBadge.textContent = `${members.length}`;
-                if (heroMembersBadgeText) heroMembersBadgeText.textContent = `${members.length} member${members.length === 1 ? '' : 's'}`;
-                if (statMembersCount) statMembersCount.textContent = `${members.length}`;
+                syncMemberSeatMetrics(members.length);
 
                 renderMembersCards(members);
             }, (error) => {

@@ -179,7 +179,7 @@ function renderTrajectorySvg(currentBuckets = [], priorBuckets = [], dateLabels 
     const colW = currPts.length > 1 ? plotW / (currPts.length - 1) : plotW;
 
     return `
-        <svg class="ci-trend-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" style="width:100%; height:100%; display:block;">
+        <svg class="ci-trend-svg" viewBox="0 0 ${width} ${height}" style="width:100%; height:100%; display:block;">
             <defs>
                 <linearGradient id="ciTrendGradLive" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stop-color="#09090B" stop-opacity="0.12"></stop>
@@ -1643,16 +1643,42 @@ export class CalculativeInsightsWorkspace {
 
         const a = this.currentAnalysis;
 
+        const existingInner = root.querySelector('#ci-workspace-inner');
+        const existingContent = root.querySelector('#ci-tab-content');
+        if (existingInner && existingContent) {
+            root.querySelectorAll('.ci-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-tab') === this.activeTab);
+            });
+            const prevH = existingContent.getBoundingClientRect().height;
+            existingContent.innerHTML = this.renderActiveTabContent(a);
+            existingContent.classList.remove('pl-soft-swap');
+            void existingContent.offsetWidth;
+            existingContent.classList.add('pl-soft-swap');
+            const nextH = existingContent.scrollHeight;
+            if (prevH > 0 && Math.abs(nextH - prevH) > 6) {
+                existingContent.style.height = `${prevH}px`;
+                existingContent.style.overflow = 'hidden';
+                existingContent.style.transition = 'height 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+                requestAnimationFrame(() => {
+                    existingContent.style.height = `${nextH}px`;
+                    setTimeout(() => {
+                        existingContent.style.height = '';
+                        existingContent.style.overflow = '';
+                        existingContent.style.transition = '';
+                    }, 320);
+                });
+            }
+            this.bindEvents(root);
+            return;
+        }
+
         root.innerHTML = `
             <div class="calculative-insights-workspace" id="ci-workspace-inner">
-                <!-- 03. PAGE HEADER -->
-                ${this.renderHeader()}
-
-                <!-- 04. ENGINE NAVIGATION TABS -->
-                ${this.renderNavBar()}
+                <!-- CLEAN SINGLE-ROW NAVIGATION & ACTIONS -->
+                ${this.renderTopBar()}
 
                 <!-- ACTIVE TAB CONTENT -->
-                <div class="ci-tab-content-area" id="ci-tab-content">
+                <div class="ci-tab-content-area pl-soft-swap" id="ci-tab-content">
                     ${this.renderActiveTabContent(a)}
                 </div>
             </div>
@@ -1661,68 +1687,36 @@ export class CalculativeInsightsWorkspace {
         this.bindEvents(root);
     }
 
-    renderHeader() {
+    renderTopBar() {
         return `
-            <div class="ci-header">
-                <div class="ci-header-left">
+            <div class="ci-top-bar">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                     ${typeof this.options?.onBack === 'function' ? `
                         <button type="button" class="ci-btn-back" id="ci-back-hub-btn" title="Back to Analytics Hub">
                             ${ICONS.chevronLeft}
-                            <span>Back to Hub</span>
+                            <span>Back</span>
                         </button>
                     ` : ''}
-                    <div>
-                        <div class="ci-title-row">
-                            <div class="ci-badge-icon">
-                                ${ICONS.brain}
-                            </div>
-                            <h3 class="ci-title">Calculative Business Insights Engine</h3>
-                            <span class="ci-version-badge">Multi-Dataset Brain</span>
-                        </div>
-                        <p class="ci-subtitle">Deterministic mathematical intelligence • Natural language query planner • Cross-module analytics</p>
-                    </div>
+                    <nav class="ci-nav-bar" role="tablist">
+                        <button type="button" class="ci-tab-btn ${this.activeTab === 'query' ? 'active' : ''}" data-tab="query">Ask and Investigate</button>
+                        <button type="button" class="ci-tab-btn ${this.activeTab === 'formula' ? 'active' : ''}" data-tab="formula">Formula Builder</button>
+                        <button type="button" class="ci-tab-btn ${this.activeTab === 'simulator' ? 'active' : ''}" data-tab="simulator">What-If Simulator</button>
+                        <button type="button" class="ci-tab-btn ${this.activeTab === 'history' ? 'active' : ''}" data-tab="history">History (${this.history.length})</button>
+                    </nav>
                 </div>
-
-                <div class="ci-header-right">
-                    <span class="ci-ws-badge">
-                        ${ICONS.database}
-                        <span>${escapeHtml(this.workspaceId || 'Default Workspace')}</span>
-                    </span>
-                    <button type="button" class="ci-btn-secondary" id="ci-docs-btn" title="Engine Documentation & Formulas">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span class="ci-quiet-meta"><span class="ci-quiet-dot"></span><span>Live Sync</span></span>
+                    <button type="button" class="ci-btn-secondary" id="ci-docs-btn" title="Formula Reference">
                         ${ICONS.fileText}
                         <span>Documentation</span>
-                    </button>
-                    <button type="button" class="ci-btn-secondary" id="ci-refresh-btn" title="Refresh Live Data Catalog">
-                        ${ICONS.refresh}
-                        <span>Refresh</span>
                     </button>
                 </div>
             </div>
         `;
     }
 
-    renderNavBar() {
-        return `
-            <nav class="ci-nav-bar">
-                <button type="button" class="ci-tab-btn ${this.activeTab === 'query' ? 'active' : ''}" data-tab="query">
-                    ${ICONS.search}
-                    <span>Ask and Investigate</span>
-                </button>
-                <button type="button" class="ci-tab-btn ${this.activeTab === 'formula' ? 'active' : ''}" data-tab="formula">
-                    ${ICONS.functionSquare}
-                    <span>Formula Builder</span>
-                </button>
-                <button type="button" class="ci-tab-btn ${this.activeTab === 'simulator' ? 'active' : ''}" data-tab="simulator">
-                    ${ICONS.sliders}
-                    <span>What-If Simulator</span>
-                </button>
-                <button type="button" class="ci-tab-btn ${this.activeTab === 'history' ? 'active' : ''}" data-tab="history">
-                    ${ICONS.history}
-                    <span>Analysis History (${this.history.length})</span>
-                </button>
-            </nav>
-        `;
-    }
+    renderHeader() { return ''; }
+    renderNavBar() { return ''; }
 
     renderActiveTabContent(a) {
         if (this.activeTab === 'formula') {
@@ -1852,10 +1846,9 @@ export class CalculativeInsightsWorkspace {
                         </div>
                     </div>
 
-                    <div class="ci-status-badge">
-                        ${ICONS.zap}
-                        <span>Reconciled in ${a?.execTimeMs || 1}ms</span>
-                    </div>
+                    <span class="ci-quiet-meta">
+                        <span>${a?.records?.length || 0} records</span>
+                    </span>
                 </div>
 
                 <div class="ci-scope-toolbar-right">
@@ -1886,15 +1879,14 @@ export class CalculativeInsightsWorkspace {
             <div class="ci-results-section ${isSim ? 'is-simulation' : ''}">
                 
                 <!-- Result Section Top Header -->
-                <div class="ci-result-section-header">
+                <div class="ci-result-section-header" style="margin-bottom:14px;">
                     <div>
-                        <div class="ci-meta-tags">
+                        <div class="ci-meta-tags" style="margin-bottom:6px;">
                             <span class="ci-tag ci-tag-scope">${escapeHtml(a.scopeLabel)}</span>
                             ${(a.datasets || []).map(d => `<span class="ci-tag ci-tag-dataset">${escapeHtml(d)}</span>`).join('')}
-                            <span class="ci-tag ci-tag-status">${ICONS.checkCircle} Verified Grounded</span>
-                            ${isSim ? '<span class="ci-tag ci-tag-sim">Hypothetical Simulation</span>' : ''}
+                            ${isSim ? '<span class="ci-tag ci-tag-sim">Simulation</span>' : ''}
                         </div>
-                        <h4 class="ci-result-title">${escapeHtml(a.title)}</h4>
+                        <h4 class="ci-result-title" style="margin:0; font-size:1.05rem; letter-spacing:-0.015em;">${escapeHtml(a.title)}</h4>
                     </div>
                 </div>
 
@@ -1916,7 +1908,7 @@ export class CalculativeInsightsWorkspace {
                         
                         <!-- Smooth Dynamic Sparkline Wave Curve -->
                         <div class="ci-sparkline-wrap">
-                            ${renderSparklineSvg(a.trendSeries, true)}
+                            ${renderSparklineSvg(a.trendSeries, 280, 52)}
                         </div>
                     </div>
 
@@ -1941,10 +1933,7 @@ export class CalculativeInsightsWorkspace {
                             `).join('')}
                         </div>
                         <div class="ci-insight-footer">
-                            <button type="button" class="ci-link-btn" id="ci-expand-details-btn">
-                                <span>View Analytical Lineage</span>
-                                ${ICONS.arrowRight}
-                            </button>
+                            <button type="button" class="ci-link-btn" id="ci-expand-details-btn">View Analytical Lineage</button>
                         </div>
                     </div>
 
@@ -1972,8 +1961,14 @@ export class CalculativeInsightsWorkspace {
                             <div class="ci-textured-bar-balance" style="width: ${dist.secondaryPct.toFixed(1)}%;"></div>
                         </div>
                         <div class="ci-dist-legend">
-                            <span class="ci-dist-legend-item"><span class="ci-dist-dot ci-dot-black"></span> ${escapeHtml(dist.primaryLabel)} (${dist.primaryPct.toFixed(1)}%)</span>
-                            <span class="ci-dist-legend-item"><span class="ci-dist-dot ci-dot-grey"></span> ${escapeHtml(dist.secondaryLabel)} (${dist.secondaryPct.toFixed(1)}%)</span>
+                            <div class="ci-dist-legend-item">
+                                <span class="ci-dist-legend-label"><span class="ci-dist-dot ci-dot-black"></span><span>${escapeHtml(dist.primaryLabel)}</span></span>
+                                <strong style="color:#09090b;">${dist.primaryPct.toFixed(1)}%</strong>
+                            </div>
+                            <div class="ci-dist-legend-item">
+                                <span class="ci-dist-legend-label"><span class="ci-dist-dot ci-dot-grey"></span><span>${escapeHtml(dist.secondaryLabel)}</span></span>
+                                <strong style="color:#475569;">${dist.secondaryPct.toFixed(1)}%</strong>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1993,8 +1988,14 @@ export class CalculativeInsightsWorkspace {
                             </div>
                         </div>
                         <div class="ci-trend-chart-box" id="ci-trend-chart-box">
-                            ${renderTrajectorySvg(a.trendSeries, a.priorTrendSeries, a.dateLabels, 520, 160)}
+                            ${renderTrajectorySvg(a.trendSeries, a.priorTrendSeries, a.dateLabels, 640, 232)}
                             <div class="ci-svg-tooltip" id="ci-chart-tooltip"></div>
+                        </div>
+                        <div class="pl-exact-readout" id="ci-trend-exact-readout" style="margin-top:10px; margin-bottom:10px;">
+                            <div class="pl-exact-lead">
+                                <div class="pl-exact-title">Period Breakdown</div>
+                                <div class="pl-exact-sub">Hover over the trajectory curve to view figures</div>
+                            </div>
                         </div>
                         ${(() => {
                             const st = computeSeriesStats(a.trendSeries);
@@ -2016,7 +2017,7 @@ export class CalculativeInsightsWorkspace {
                                 <span class="ci-card-icon-badge">${ICONS.package}</span>
                                 <span class="ci-card-title-sm">Top Performing Records</span>
                             </div>
-                            <button type="button" class="ci-link-btn" id="ci-view-all-table-btn">View All →</button>
+                            <button type="button" class="ci-link-btn" id="ci-view-all-table-btn">View All</button>
                         </div>
                         <div class="ci-ranking-mini-list">
                             ${(a.records || []).slice(0, 4).map((rec, idx) => `
@@ -2024,7 +2025,7 @@ export class CalculativeInsightsWorkspace {
                                     <span class="ci-rank-idx">${idx + 1}</span>
                                     <div class="ci-rank-avatar">
                                         ${rec.image ? `
-                                            <img src="${rec.image}" class="ci-img-thumb" />
+                                            <img src="${rec.image}" class="ci-img-thumb" onerror="this.style.display='none';" />
                                         ` : `
                                             <div class="ci-img-fallback">${(rec.name || 'P').charAt(0).toUpperCase()}</div>
                                         `}
@@ -2103,7 +2104,7 @@ export class CalculativeInsightsWorkspace {
                                                     <td style="text-align:${col.align || 'left'}; font-weight:600;">
                                                         <div class="ci-entity-cell">
                                                             ${rec.image ? `
-                                                                <img src="${rec.image}" class="ci-img-thumb" />
+                                                                <img src="${rec.image}" class="ci-img-thumb" onerror="this.style.display='none';" />
                                                             ` : `
                                                                 <div class="ci-img-fallback">
                                                                     ${(val || 'U').charAt(0).toUpperCase()}
@@ -2657,10 +2658,21 @@ export class CalculativeInsightsWorkspace {
             this.render();
         });
 
-        // Dismiss dropdowns when clicking document
-        document.addEventListener('click', () => {
-            this.closeAllDropdowns(root);
-        }, { once: true });
+        // Dismiss dropdowns when clicking outside (cleaned up safely across re-renders)
+        if (window.__ciDocClickHandler) {
+            document.removeEventListener('click', window.__ciDocClickHandler);
+        }
+        window.__ciDocClickHandler = (ev) => {
+            if (!document.body.contains(root)) {
+                document.removeEventListener('click', window.__ciDocClickHandler);
+                window.__ciDocClickHandler = null;
+                return;
+            }
+            if (!ev.target?.closest?.('.ci-dropdown-wrap')) {
+                this.closeAllDropdowns(root);
+            }
+        };
+        document.addEventListener('click', window.__ciDocClickHandler);
 
         // Save to Firestore
         const saveBtn = root.querySelector('#ci-save-to-cloud-btn');
@@ -2718,6 +2730,23 @@ export class CalculativeInsightsWorkspace {
                         guide.style.display = 'block';
                     }
                     const deltaPct = prior > 0 ? ((curr - prior) / prior) * 100 : (curr > 0 ? 100 : 0);
+                    const exactDiff = curr - prior;
+                    const ciReadout = root.querySelector('#ci-trend-exact-readout');
+                    if (ciReadout) {
+                        ciReadout.className = 'pl-exact-readout is-live';
+                        ciReadout.innerHTML = `
+                            <div class="pl-exact-lead">
+                                <div class="pl-exact-title">${escapeHtml(label)}</div>
+                                <div class="pl-exact-sub">Period comparison summary</div>
+                            </div>
+                            <div class="pl-exact-items">
+                                <div class="pl-exact-item"><span class="pl-exact-k">Current Scope</span><span class="pl-exact-v">${formatCurrency(curr)}</span></div>
+                                <div class="pl-exact-item"><span class="pl-exact-k">Previous Period</span><span class="pl-exact-v">${formatCurrency(prior)}</span></div>
+                                <div class="pl-exact-item"><span class="pl-exact-k">Variance</span><span class="pl-exact-v" style="color:${exactDiff >= 0 ? '#059669' : '#DC2626'};">${exactDiff >= 0 ? '+' : ''}${formatCurrency(exactDiff)}</span></div>
+                                <div class="pl-exact-item"><span class="pl-exact-k">Change</span><span class="pl-exact-v" style="color:${deltaPct >= 0 ? '#059669' : '#DC2626'};">${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(2)}%</span></div>
+                            </div>
+                        `;
+                    }
                     tooltip.innerHTML = `
                         <div class="ci-svg-tooltip-title">${escapeHtml(label)}</div>
                         <div class="ci-svg-tooltip-row"><span>Current Scope</span><strong>${formatCurrency(curr)}</strong></div>
@@ -2728,8 +2757,10 @@ export class CalculativeInsightsWorkspace {
                     const rect = chartBox.getBoundingClientRect();
                     const relX = ev.clientX - rect.left;
                     const relY = ev.clientY - rect.top;
-                    const left = Math.min(Math.max(8, relX + 12), Math.max(8, rect.width - 175));
-                    const top = Math.max(6, relY - 54);
+                    const tipW = tooltip.offsetWidth || 170;
+                    const tipH = tooltip.offsetHeight || 72;
+                    const left = Math.min(Math.max(8, relX + 12), Math.max(8, rect.width - tipW - 8));
+                    const top = Math.min(Math.max(6, relY - tipH - 8), Math.max(6, rect.height - tipH - 6));
                     tooltip.style.left = `${left}px`;
                     tooltip.style.top = `${top}px`;
                 });

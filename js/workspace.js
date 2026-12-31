@@ -29,7 +29,7 @@ export const initWorkspace = () => {
     const contextPanel = document.getElementById('context-panel');
     const openSidebarBtn = document.getElementById('open-sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
-    
+
     const isMobile = () => window.innerWidth <= 768;
 
     // Restore desktop mini-sidebar preference
@@ -58,7 +58,7 @@ export const initWorkspace = () => {
             // Desktop: toggle mini mode (icon-only hide / unhide)
             const isMiniNow = shell.classList.toggle('sidebar-mini');
             localStorage.setItem('pricelister_sidebar_mini', isMiniNow ? 'true' : 'false');
-            
+
             // Update button title
             if (toggleBtn) {
                 toggleBtn.setAttribute('title', isMiniNow ? 'Unhide / Expand Sidebar' : 'Collapse Sidebar (Mini Mode)');
@@ -132,7 +132,7 @@ export const toggleContextPanel = (title, contentHTML) => {
     const panel = document.getElementById('context-panel');
     const titleEl = document.getElementById('context-title');
     const contentEl = document.getElementById('context-content');
-    
+
     if (titleEl) titleEl.textContent = title;
     if (contentEl) contentEl.innerHTML = contentHTML;
     if (panel) panel.classList.add('open');
@@ -374,7 +374,7 @@ export const renderOverview = async (container, workspaceId) => {
     if (hasInitialCache) {
         // Instant visual render from cache before remote fetches
         setTimeout(() => {
-            try { computeAndRenderDashboard(); } catch (e) {}
+            try { computeAndRenderDashboard(); } catch (e) { }
         }, 0);
     }
 
@@ -713,7 +713,7 @@ export const renderOverview = async (container, workspaceId) => {
                 const targetId = String(bData.id).trim().toLowerCase();
                 const targetName = String(bData.name || '').trim().toLowerCase();
                 return (bName && targetId && (bName === targetId || bName.includes(targetId) || targetId.includes(bName))) ||
-                       (bName && targetName && (bName === targetName || bName.includes(targetName) || targetName.includes(bName)));
+                    (bName && targetName && (bName === targetName || bName.includes(targetName) || targetName.includes(bName)));
             });
             const img = getEntityImage(matched);
             return {
@@ -1395,9 +1395,9 @@ export const renderOverview = async (container, workspaceId) => {
                             ${userRestrictions.cannotSeeProfit ? '••••' : formatCurr(currentProfit)}
                         </div>
                         <div style="display:flex; align-items:center; gap:0.35rem; font-size:0.75rem; margin-bottom:0.4rem;">
-                            ${userRestrictions.cannotSeeProfit 
-                                ? `<span style="color:var(--text-muted); font-weight:600;">Restricted role</span>`
-                                : `<span style="color:#2563EB; font-weight:700;">${profitDiff.isPositive ? '↑' : '↓'} ${profitDiff.text}</span>
+                            ${userRestrictions.cannotSeeProfit
+                ? `<span style="color:var(--text-muted); font-weight:600;">Restricted role</span>`
+                : `<span style="color:#2563EB; font-weight:700;">${profitDiff.isPositive ? '↑' : '↓'} ${profitDiff.text}</span>
                                    <span style="color:var(--text-muted); font-size:0.72rem;">${comparisonRange?.label || 'vs baseline'}</span>`}
                         </div>
                         <div style="height:32px; margin-top:auto;">
@@ -1419,8 +1419,8 @@ export const renderOverview = async (container, workspaceId) => {
                         </div>
                         <div style="display:flex; align-items:center; gap:0.35rem; font-size:0.75rem; margin-bottom:0.4rem;">
                             ${userRestrictions.cannotSeeProfit
-                                ? `<span style="color:var(--text-muted); font-weight:600;">Restricted role</span>`
-                                : `<span style="color:#16A34A; font-weight:700;">↑ +1.2%</span>
+                ? `<span style="color:var(--text-muted); font-weight:600;">Restricted role</span>`
+                : `<span style="color:#16A34A; font-weight:700;">↑ +1.2%</span>
                                    <span style="color:var(--text-muted); font-size:0.72rem;">vs previous period</span>`}
                         </div>
                         <div style="height:32px; margin-top:auto;">
@@ -1829,7 +1829,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 <span style="color:var(--text-primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>
                                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-primary);">Top Performing Products</h3>
                             </div>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_PRODUCTS')}else{window.location.hash='#/analytics/HIGH_VALUE_PRODUCTS'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View All &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_PRODUCTS')}else{window.location.hash='#/analytics/HIGH_VALUE_PRODUCTS'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View;</button>
                         </div>
                         <p style="margin:0 0 0.85rem 0; font-size:0.8rem; color:var(--text-secondary);">Best selling products in this period (Max 20)</p>
                     </div>
@@ -1838,14 +1838,14 @@ export const renderOverview = async (container, workspaceId) => {
                         ${displayProducts.length === 0 ? `
                             <div style="padding:1.5rem; text-align:center; color:var(--text-muted); font-size:0.84rem;">No product sales recorded in this period.</div>
                         ` : displayProducts.map((p, idx) => {
-                            const matchedProd = cachedProducts.find(cp => cp.id === p.id || cp.name === p.name);
-                            const imgUrl = matchedProd?.imageUrl || matchedProd?.imageUri || '';
-                            const sharePct = currentRevenue > 0 ? ((p.revenue / currentRevenue) * 100).toFixed(1) : '0.0';
-                            const avatarHtml = imgUrl 
-                                ? `<img src="${imgUrl}" alt="${p.name}" style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0;">`
-                                : `<div style="width:34px; height:34px; border-radius:50%; background:var(--surface-100); color:var(--text-primary); font-weight:700; font-size:0.75rem; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-color); flex-shrink:0;">${p.name.substring(0, 2).toUpperCase()}</div>`;
+                    const matchedProd = cachedProducts.find(cp => cp.id === p.id || cp.name === p.name);
+                    const imgUrl = matchedProd?.imageUrl || matchedProd?.imageUri || '';
+                    const sharePct = currentRevenue > 0 ? ((p.revenue / currentRevenue) * 100).toFixed(1) : '0.0';
+                    const avatarHtml = imgUrl
+                        ? `<img src="${imgUrl}" alt="${p.name}" style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0;">`
+                        : `<div style="width:34px; height:34px; border-radius:50%; background:var(--surface-100); color:var(--text-primary); font-weight:700; font-size:0.75rem; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-color); flex-shrink:0;">${p.name.substring(0, 2).toUpperCase()}</div>`;
 
-                            return `
+                    return `
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem; font-size:0.8rem; padding:0.35rem 0.2rem; border-bottom:1px solid var(--border-color);">
                                     <div style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
                                         <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); width:14px; text-align:center;">${idx + 1}</span>
@@ -1861,7 +1861,7 @@ export const renderOverview = async (container, workspaceId) => {
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
+                }).join('')}
                     </div>
                 </div>
 
@@ -1970,7 +1970,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 <span style="color:var(--text-primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-3"></path></svg></span>
                                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-primary);">Top Businesses</h3>
                             </div>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_BUSINESS')}else{window.location.hash='#/analytics/HIGH_VALUE_BUSINESS'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View All &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_BUSINESS')}else{window.location.hash='#/analytics/HIGH_VALUE_BUSINESS'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View;</button>
                         </div>
                         <p style="margin:0 0 0.85rem 0; font-size:0.8rem; color:var(--text-secondary);">Highest billing commercial entities (Max 20)</p>
                     </div>
@@ -1979,9 +1979,9 @@ export const renderOverview = async (container, workspaceId) => {
                         ${topBusinesses.length === 0 ? `
                             <div style="padding:1.5rem; text-align:center; color:var(--text-muted); font-size:0.84rem;">No registered businesses found.</div>
                         ` : topBusinesses.map((b, idx) => {
-                            const bImg = b.imageUrl;
-                            const bInitials = (b.name || 'B').trim().substring(0, 2).toUpperCase();
-                            const bAvatarHtml = bImg ? `
+                    const bImg = b.imageUrl;
+                    const bInitials = (b.name || 'B').trim().substring(0, 2).toUpperCase();
+                    const bAvatarHtml = bImg ? `
                                 <img src="${escapeHtml(bImg)}" alt="${escapeHtml(b.name)}" 
                                     style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0; background:var(--surface-100);" 
                                     onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\\'width:34px; height:34px; border-radius:50%; background:var(--surface-100); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);\\\'>${bInitials}</div>';" />
@@ -1991,7 +1991,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 </div>
                             `;
 
-                            return `
+                    return `
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; font-size:0.8rem; padding:0.35rem 0.2rem; border-bottom:1px solid var(--border-color);">
                                     <div style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
                                         <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); width:14px;">${idx + 1}</span>
@@ -2007,7 +2007,7 @@ export const renderOverview = async (container, workspaceId) => {
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
+                }).join('')}
                     </div>
                 </div>
 
@@ -2019,7 +2019,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 <span style="color:var(--text-primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></span>
                                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-primary);">Top Customers</h3>
                             </div>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_CLIENT')}else{window.location.hash='#/analytics/HIGH_VALUE_CLIENT'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View All &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_CLIENT')}else{window.location.hash='#/analytics/HIGH_VALUE_CLIENT'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View;</button>
                         </div>
                         <p style="margin:0 0 0.85rem 0; font-size:0.8rem; color:var(--text-secondary);">Most valuable purchasing accounts (Max 20)</p>
                     </div>
@@ -2028,9 +2028,9 @@ export const renderOverview = async (container, workspaceId) => {
                         ${topCustomers.length === 0 ? `
                             <div style="padding:1.5rem; text-align:center; color:var(--text-muted); font-size:0.84rem;">No customer records found.</div>
                         ` : topCustomers.map((c, idx) => {
-                            const cImg = c.imageUrl;
-                            const cInitials = (c.name || 'C').trim().substring(0, 2).toUpperCase();
-                            const cAvatarHtml = cImg ? `
+                    const cImg = c.imageUrl;
+                    const cInitials = (c.name || 'C').trim().substring(0, 2).toUpperCase();
+                    const cAvatarHtml = cImg ? `
                                 <img src="${escapeHtml(cImg)}" alt="${escapeHtml(c.name)}" 
                                     style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0; background:var(--surface-100);" 
                                     onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\\'width:34px; height:34px; border-radius:50%; background:var(--surface-100); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);\\\'>${cInitials}</div>';" />
@@ -2040,7 +2040,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 </div>
                             `;
 
-                            return `
+                    return `
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; font-size:0.8rem; padding:0.35rem 0.2rem; border-bottom:1px solid var(--border-color);">
                                     <div style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
                                         <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); width:14px;">${idx + 1}</span>
@@ -2056,7 +2056,7 @@ export const renderOverview = async (container, workspaceId) => {
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
+                }).join('')}
                     </div>
                 </div>
 
@@ -2068,7 +2068,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 <span style="color:var(--text-primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></span>
                                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-primary);">Top Invoices</h3>
                             </div>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_INVOICE')}else{window.location.hash='#/analytics/HIGH_VALUE_INVOICE'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View All &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics/HIGH_VALUE_INVOICE')}else{window.location.hash='#/analytics/HIGH_VALUE_INVOICE'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View;</button>
                         </div>
                         <p style="margin:0 0 0.85rem 0; font-size:0.8rem; color:var(--text-secondary);">Highest valued transactions in period (Max 20)</p>
                     </div>
@@ -2077,25 +2077,25 @@ export const renderOverview = async (container, workspaceId) => {
                         ${topInvoices.length === 0 ? `
                             <div style="padding:1.5rem; text-align:center; color:var(--text-muted); font-size:0.84rem;">No invoice records in period.</div>
                         ` : topInvoices.map((inv, idx) => {
-                            const isPaid = (inv.status || '').toLowerCase() === 'paid';
-                            const invCust = cachedCustomers.find(c => {
-                                if (!c) return false;
-                                if (inv.customerId && (c.id === inv.customerId || c.uniqueId === inv.customerId)) return true;
-                                const cName = (c.name || '').trim().toLowerCase();
-                                const invName = (inv.customerName || '').trim().toLowerCase();
-                                return cName && invName && (cName === invName || cName.includes(invName) || invName.includes(cName));
-                            });
-                            const invBus = cachedBusinesses.find(b => {
-                                if (!b) return false;
-                                if (inv.businessId && (b.id === inv.businessId || b.uniqueId === inv.businessId)) return true;
-                                const bName = (b.name || b.businessName || '').trim().toLowerCase();
-                                const invBName = (inv.businessName || '').trim().toLowerCase();
-                                return bName && invBName && (bName === invBName || bName.includes(invBName) || invBName.includes(bName));
-                            });
-                            const invImg = inv.imageUrl || getEntityImage(invCust) || getEntityImage(invBus);
-                            const invDisplayName = inv.customerName || inv.businessName || inv.clientName || 'Invoice';
-                            const invInitials = (invDisplayName || 'IN').trim().substring(0, 2).toUpperCase();
-                            const invAvatarHtml = invImg ? `
+                    const isPaid = (inv.status || '').toLowerCase() === 'paid';
+                    const invCust = cachedCustomers.find(c => {
+                        if (!c) return false;
+                        if (inv.customerId && (c.id === inv.customerId || c.uniqueId === inv.customerId)) return true;
+                        const cName = (c.name || '').trim().toLowerCase();
+                        const invName = (inv.customerName || '').trim().toLowerCase();
+                        return cName && invName && (cName === invName || cName.includes(invName) || invName.includes(cName));
+                    });
+                    const invBus = cachedBusinesses.find(b => {
+                        if (!b) return false;
+                        if (inv.businessId && (b.id === inv.businessId || b.uniqueId === inv.businessId)) return true;
+                        const bName = (b.name || b.businessName || '').trim().toLowerCase();
+                        const invBName = (inv.businessName || '').trim().toLowerCase();
+                        return bName && invBName && (bName === invBName || bName.includes(invBName) || invBName.includes(bName));
+                    });
+                    const invImg = inv.imageUrl || getEntityImage(invCust) || getEntityImage(invBus);
+                    const invDisplayName = inv.customerName || inv.businessName || inv.clientName || 'Invoice';
+                    const invInitials = (invDisplayName || 'IN').trim().substring(0, 2).toUpperCase();
+                    const invAvatarHtml = invImg ? `
                                 <img src="${escapeHtml(invImg)}" alt="${escapeHtml(invDisplayName)}" 
                                     style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0; background:var(--surface-100);" 
                                     onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\\'width:34px; height:34px; border-radius:50%; background:var(--surface-100); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.72rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);\\\'>${invInitials}</div>';" />
@@ -2105,7 +2105,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 </div>
                             `;
 
-                            return `
+                    return `
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; font-size:0.8rem; padding:0.35rem 0.2rem; border-bottom:1px solid var(--border-color);">
                                     <div style="display:flex; align-items:center; gap:0.55rem; flex:1; min-width:0;">
                                         <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); width:14px;">${idx + 1}</span>
@@ -2128,7 +2128,7 @@ export const renderOverview = async (container, workspaceId) => {
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
+                }).join('')}
                     </div>
                 </div>
             </div>
@@ -2930,9 +2930,9 @@ export const renderOverview = async (container, workspaceId) => {
         if (fullscreenBtn) {
             fullscreenBtn.onclick = () => {
                 if (!document.fullscreenElement) {
-                    root.requestFullscreen?.().catch(() => {});
+                    root.requestFullscreen?.().catch(() => { });
                 } else {
-                    document.exitFullscreen?.().catch(() => {});
+                    document.exitFullscreen?.().catch(() => { });
                 }
             };
         }

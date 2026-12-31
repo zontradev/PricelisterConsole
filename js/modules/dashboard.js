@@ -140,11 +140,25 @@ const generateSvgSparkline = (points, color = '#0284c7', gradId = 'grad-spark') 
     `;
 };
 
+// Rank-based distinct color palette for Geographical Analytics
+const GEO_RANK_COLORS = [
+    '#2563eb', // Rank 1 — Royal Blue
+    '#059669', // Rank 2 — Emerald
+    '#7c3aed', // Rank 3 — Violet
+    '#d97706', // Rank 4 — Amber
+    '#0891b2', // Rank 5 — Cyan
+    '#e11d48', // Rank 6 — Rose
+    '#4f46e5', // Rank 7 — Indigo
+    '#64748b'  // Rank 8+ — Slate
+];
+const getGeoRankColor = (rankIdx) => GEO_RANK_COLORS[rankIdx % GEO_RANK_COLORS.length];
+
 // 4-Form Interactive Dashboard Chart Engine (Progressive · Critical Bar · Connector · Geometry)
 const renderDashMultiChart = (dataPoints, options = {}) => {
-    const height = options.height || 235;
-    const padding = { top: 28, right: 14, bottom: 34, left: 44 };
-    const strokeColor = options.strokeColor || '#0284c7';
+    const cmpMeta = options.compareMeta || null; // { labelA, labelB, colorA, colorB }
+    const height = options.height || (cmpMeta ? 360 : 310);
+    const padding = { top: 34, right: 24, bottom: 42, left: 74 };
+    const strokeColor = options.strokeColor || '#27272a';
     const uid = Math.random().toString(36).substring(2, 9);
     const wrapId = 'dash_chart_' + uid;
     const initialMode = options.mode || 'progressive';
@@ -154,7 +168,6 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
     const isPercent = Boolean(options.isPercent);
     const animate = options.animate !== false;
     const fmt = (v) => isPercent ? `${Number(v || 0).toFixed(1)}%` : (isCount ? Number(v || 0).toLocaleString() : formatCurrency(v));
-    const cmpMeta = options.compareMeta || null; // { labelA, labelB, colorA, colorB }
 
     if (!dataPoints || dataPoints.length === 0) {
         return `<div style="text-align:center; padding:2.5rem 1rem; color:#64748b; font-size:0.86rem;">No data points match the active filters or metric criteria.</div>`;
@@ -201,8 +214,8 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
         const hatchUp = `dhu_${uid}`;
         const hatchDn = `dhd_${uid}`;
         const arrowId = `dar_${uid}`;
-        const colorA = cmpMeta ? (cmpMeta.colorA || '#0284c7') : strokeColor;
-        const colorB = cmpMeta ? (cmpMeta.colorB || '#10b981') : '#10b981';
+        const colorA = cmpMeta ? '#18181b' : '#27272a';
+        const colorB = cmpMeta ? '#71717a' : '#94a3b8';
 
         const coords = pts.map((p, i) => ({
             ...p,
@@ -227,54 +240,51 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
             const midX = ((prev.x + pt.x) / 2).toFixed(1);
             return `${acc} L ${midX} ${prev.yB.toFixed(1)} L ${midX} ${pt.yB.toFixed(1)} L ${pt.x.toFixed(1)} ${pt.yB.toFixed(1)}`;
         }, '') : '';
-        const barW = Math.max(cmpMeta ? 10 : 14, Math.min(cmpMeta ? 20 : 38, (plotWidth / Math.max(n, 1)) * (cmpMeta ? 0.34 : 0.54)));
+        const barW = Math.max(cmpMeta ? 14 : 18, Math.min(cmpMeta ? 28 : 48, (plotWidth / Math.max(n, 1)) * (cmpMeta ? 0.34 : 0.56)));
 
         let bodyMarkup = '';
         if (modeName === 'progressive') {
             bodyMarkup = `
-                <path d="${areaD}" fill="url(#${gradId})" class="${animate ? 'dash-area-fill-up' : ''}"/>
-                <path d="${areaD}" fill="url(#${hatchId})" opacity="0.35" class="${animate ? 'dash-area-fill-up' : ''}"/>
-                <path d="${pathD}" fill="none" stroke="${colorA}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>
-                ${cmpMeta ? `<path d="${pathDB}" fill="none" stroke="${colorB}" stroke-width="2.3" stroke-dasharray="5,3" stroke-linecap="round" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>` : ''}
-                ${coords.map(pt => `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${baselineY.toFixed(1)}" stroke="${colorA}" stroke-dasharray="3,3" stroke-width="1.1" opacity="0.4"/>`).join('')}
+                <path d="${areaD}" fill="#27272a" fill-opacity="0.08" class="${animate ? 'dash-area-fill-up' : ''}"/>
+                <path d="${pathD}" fill="none" stroke="${colorA}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>
+                ${cmpMeta ? `<path d="${pathDB}" fill="none" stroke="${colorB}" stroke-width="2.4" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>` : ''}
+                ${coords.map(pt => `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${baselineY.toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1" opacity="0.45"/>`).join('')}
             `;
         } else if (modeName === 'bar') {
             bodyMarkup = coords.map(pt => {
-                const delayStyle = animate ? `animation-delay:${pt.i * 42}ms;` : '';
+                const delayStyle = animate ? `animation-delay:${Math.min(pt.i * 38, 480)}ms;` : '';
                 if (cmpMeta) {
                     const rawHA = baselineY - pt.y;
                     const rawHB = baselineY - pt.yB;
-                    const bHA = pt.value > 0 ? Math.max(5, rawHA) : 2;
-                    const bHB = pt.valueB > 0 ? Math.max(5, rawHB) : 2;
+                    const bHA = pt.value > 0 ? Math.max(6, rawHA) : 2;
+                    const bHB = pt.valueB > 0 ? Math.max(6, rawHB) : 2;
                     const yA = baselineY - bHA;
                     const yB = baselineY - bHB;
                     return `
-                        <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW - 2).toFixed(1)}" y="${yA.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHA.toFixed(1)}" rx="3.5" fill="${colorA}" fill-opacity="${pt.value > 0 ? '0.9' : '0.35'}" stroke="${colorA}" stroke-width="0.8"/>
-                        <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x + 2).toFixed(1)}" y="${yB.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHB.toFixed(1)}" rx="3.5" fill="${colorB}" fill-opacity="${pt.valueB > 0 ? '0.88' : '0.35'}" stroke="${colorB}" stroke-width="0.8"/>
+                        <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW - 3).toFixed(1)}" y="${yA.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHA.toFixed(1)}" rx="4" fill="#18181b" fill-opacity="${pt.value > 0 ? '0.94' : '0.28'}"/>
+                        <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x + 3).toFixed(1)}" y="${yB.toFixed(1)}" width="${barW.toFixed(1)}" height="${bHB.toFixed(1)}" rx="4" fill="#94a3b8" fill-opacity="${pt.valueB > 0 ? '0.92' : '0.28'}"/>
                     `;
                 }
-                const c = pt.isUp ? '#10b981' : '#ef4444';
-                const pFill = pt.isUp ? hatchUp : hatchDn;
-                const bH = pt.value > 0 ? Math.max(5, baselineY - pt.y) : 2;
+                const isPeak = pt.value === maxValue && pt.value > 0;
+                const c = isPeak ? '#18181b' : '#64748b';
+                const bH = pt.value > 0 ? Math.max(6, baselineY - pt.y) : 2;
                 const yTop = baselineY - bH;
                 return `
-                    ${pt.value > 0 ? `<line x1="${pt.x.toFixed(1)}" y1="${Math.max(padding.top, yTop - 8).toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${baselineY.toFixed(1)}" stroke="${c}" stroke-width="1.5" opacity="0.75"/>` : ''}
-                    <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="3.5" fill="${c}" fill-opacity="${pt.value > 0 ? '0.88' : '0.35'}" stroke="${c}" stroke-width="0.8"/>
-                    ${pt.value > 0 ? `<rect class="${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="3.5" fill="url(#${pFill})" pointer-events="none"/>` : ''}
+                    <rect class="chart-bar-rect ${animate ? 'dash-bar-rise' : ''}" style="${delayStyle}" x="${(pt.x - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bH.toFixed(1)}" rx="4.5" fill="${c}" fill-opacity="${pt.value > 0 ? '0.94' : '0.3'}"/>
                 `;
             }).join('');
         } else if (modeName === 'connector') {
             bodyMarkup = `
-                <path d="${stepD}" fill="none" stroke="${colorA}" stroke-width="2.3" stroke-linejoin="round" marker-mid="url(#${arrowId})" class="${animate ? 'quantum-spark-line' : ''}"/>
-                ${cmpMeta ? `<path d="${stepDB}" fill="none" stroke="${colorB}" stroke-width="2.1" stroke-dasharray="4,3" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>` : ''}
-                ${coords.map(pt => `<rect class="${animate ? 'dash-bar-rise' : ''}" style="${animate ? `animation-delay:${pt.i * 38}ms;` : ''}" x="${(pt.x - 4).toFixed(1)}" y="${pt.y.toFixed(1)}" width="8" height="${Math.max(2, baselineY - pt.y).toFixed(1)}" rx="2" fill="url(#${hatchId})" stroke="${colorA}" stroke-width="0.8" opacity="0.6"/>`).join('')}
+                <path d="${stepD}" fill="none" stroke="${colorA}" stroke-width="2.4" stroke-linejoin="round" marker-mid="url(#${arrowId})" class="${animate ? 'quantum-spark-line' : ''}"/>
+                ${cmpMeta ? `<path d="${stepDB}" fill="none" stroke="${colorB}" stroke-width="2.2" stroke-dasharray="5,3" stroke-linejoin="round" class="${animate ? 'quantum-spark-line' : ''}"/>` : ''}
+                ${coords.map(pt => `<rect class="${animate ? 'dash-bar-rise' : ''}" style="${animate ? `animation-delay:${Math.min(pt.i * 35, 450)}ms;` : ''}" x="${(pt.x - 5).toFixed(1)}" y="${pt.y.toFixed(1)}" width="10" height="${Math.max(2, baselineY - pt.y).toFixed(1)}" rx="2.5" fill="#94a3b8" opacity="0.45"/>`).join('')}
             `;
         }
 
         const colHitW = Math.max(28, plotWidth / Math.max(n, 1));
 
         return `
-            <svg viewBox="0 0 ${svgWidth} ${height}" preserveAspectRatio="none" style="width:100%; height:${height}px; overflow:visible; display:block;">
+            <svg viewBox="0 0 ${svgWidth} ${height}" style="width:100%; height:${height}px; overflow:visible; display:block;">
                 <defs>
                     <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.26"/>
@@ -296,8 +306,9 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                 <line x1="${padding.left}" y1="${padding.top}" x2="${svgWidth - padding.right}" y2="${padding.top}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
                 <line x1="${padding.left}" y1="${(padding.top + plotHeight / 2).toFixed(1)}" x2="${svgWidth - padding.right}" y2="${(padding.top + plotHeight / 2).toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
                 <line x1="${padding.left}" y1="${baselineY}" x2="${svgWidth - padding.right}" y2="${baselineY}" stroke="#cbd5e1"/>
-                <text x="4" y="${padding.top + 4}" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(fmt(maxValue))}</text>
-                <text x="4" y="${baselineY}" font-size="10" font-weight="600" fill="#64748b">0</text>
+                <text x="${padding.left - 8}" y="${padding.top + 4}" font-size="10.5" font-weight="600" fill="#64748b" text-anchor="end">${escapeHtml(fmt(maxValue))}</text>
+                <text x="${padding.left - 8}" y="${(padding.top + plotHeight / 2 + 4).toFixed(1)}" font-size="10" font-weight="600" fill="#94a3b8" text-anchor="end">${escapeHtml(fmt(maxValue / 2))}</text>
+                <text x="${padding.left - 8}" y="${baselineY + 3}" font-size="10.5" font-weight="600" fill="#64748b" text-anchor="end">0</text>
                 ${bodyMarkup}
                 <g class="dash-mean-layer" style="display:${showMeanInit ? 'block' : 'none'};">
                     <line x1="${padding.left}" y1="${meanY.toFixed(1)}" x2="${svgWidth - padding.right}" y2="${meanY.toFixed(1)}" stroke="#475569" stroke-dasharray="5,4" stroke-width="1.3" opacity="0.8"/>
@@ -305,22 +316,24 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                     <text x="${(svgWidth - padding.right - 33).toFixed(1)}" y="${Math.max(15, meanY + 1).toFixed(1)}" font-size="9.5" font-weight="800" fill="#09090b" text-anchor="middle">&mu; ${escapeHtml(fmt(meanVal))}</text>
                 </g>
                 ${coords.map(pt => {
-                    const c = cmpMeta ? (cmpMeta.colorA || '#0284c7') : (modeName === 'bar' ? (pt.isUp ? '#10b981' : '#ef4444') : strokeColor);
-                    const deltaTxt = pt.i > 0 ? `${pt.delta >= 0 ? '+' : ''}${pt.deltaPct.toFixed(1)}%` : 'Base';
-                    const cmpTip = cmpMeta ? `${cmpMeta.labelA}: ${fmt(pt.value)} vs ${cmpMeta.labelB}: ${fmt(pt.valueB)}` : '';
-                    const metaStr = [cmpTip, pt.meta, !cmpMeta ? deltaTxt : ''].filter(Boolean).join(' • ');
-                    const showDots = modeName !== 'bar';
-                    return `
-                        <g class="dash-chart-node" data-label="${escapeHtml(pt.fullLabel)}" data-value="${escapeHtml(cmpMeta ? `${fmt(pt.value)} vs ${fmt(pt.valueB)}` : fmt(pt.value))}" data-meta="${escapeHtml(metaStr)}" style="cursor:pointer;">
+            const c = cmpMeta ? '#18181b' : '#27272a';
+            const deltaTxt = pt.i > 0 ? `${pt.delta >= 0 ? '+' : ''}${pt.deltaPct.toFixed(1)}%` : 'Base';
+            const diffAB = cmpMeta ? (pt.value - pt.valueB) : 0;
+            const ratioAB = cmpMeta && pt.valueB > 0 ? ((pt.value / pt.valueB) * 100).toFixed(1) + '%' : '—';
+            const cmpTip = cmpMeta ? `${cmpMeta.labelA}: ${fmt(pt.value)} vs ${cmpMeta.labelB}: ${fmt(pt.valueB)}` : '';
+            const metaStr = [cmpTip, pt.meta, !cmpMeta ? deltaTxt : ''].filter(Boolean).join(' • ');
+            const showDots = modeName !== 'bar';
+            return `
+                        <g class="dash-chart-node" data-label="${escapeHtml(pt.fullLabel)}" data-value="${escapeHtml(cmpMeta ? `${fmt(pt.value)} vs ${fmt(pt.valueB)}` : fmt(pt.value))}" data-meta="${escapeHtml(metaStr)}" data-val-a="${escapeHtml(fmt(pt.value))}" data-val-b="${cmpMeta ? escapeHtml(fmt(pt.valueB)) : ''}" data-lbl-a="${cmpMeta ? escapeHtml(cmpMeta.labelA) : 'Value'}" data-lbl-b="${cmpMeta ? escapeHtml(cmpMeta.labelB) : ''}" data-spread="${cmpMeta ? escapeHtml(fmt(diffAB)) : ''}" data-ratio="${cmpMeta ? escapeHtml(ratioAB) : ''}" data-delta="${escapeHtml(deltaTxt)}" data-extra="${escapeHtml(pt.meta || '')}" data-is-cmp="${cmpMeta ? '1' : '0'}" style="cursor:pointer;">
                             <line class="dash-hover-crosshair" x1="${pt.x.toFixed(1)}" y1="${padding.top}" x2="${pt.x.toFixed(1)}" y2="${baselineY}" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1.1" opacity="0"/>
-                            ${showDots ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="${c}" stroke-width="2.5" class="dash-point-circle ${animate ? 'dash-node-pop' : ''}" style="${animate ? `animation-delay:${pt.i * 35}ms;` : ''}transition:r 0.16s ease;"/>` : ''}
-                            ${showDots && cmpMeta ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.yB.toFixed(1)}" r="4" fill="#ffffff" stroke="${cmpMeta.colorB || '#10b981'}" stroke-width="2.3" class="${animate ? 'dash-node-pop' : ''}" style="${animate ? `animation-delay:${pt.i * 35}ms;` : ''}"/>` : ''}
+                            ${showDots ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.8" fill="#ffffff" stroke="${c}" stroke-width="2.5" class="dash-point-circle ${animate ? 'dash-node-pop' : ''}" style="${animate ? `animation-delay:${pt.i * 35}ms;` : ''}transition:r 0.16s ease;"/>` : ''}
+                            ${showDots && cmpMeta ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.yB.toFixed(1)}" r="4.2" fill="#ffffff" stroke="#71717a" stroke-width="2.3" class="${animate ? 'dash-node-pop' : ''}" style="${animate ? `animation-delay:${pt.i * 35}ms;` : ''}"/>` : ''}
                             ${pt.i > 0 && !cmpMeta ? `<text class="dash-delta-lbl" x="${pt.x.toFixed(1)}" y="${Math.max(12, pt.y - 10).toFixed(1)}" font-size="9" font-weight="800" fill="${pt.isUp ? '#059669' : '#dc2626'}" text-anchor="middle" style="display:${showDeltaInit ? 'block' : 'none'};">${deltaTxt}</text>` : ''}
                             <rect x="${(pt.x - colHitW / 2).toFixed(1)}" y="${padding.top}" width="${colHitW.toFixed(1)}" height="${(plotHeight + 16).toFixed(1)}" fill="transparent"/>
                         </g>
-                        <text x="${pt.x.toFixed(1)}" y="${height - 10}" font-size="10.5" font-weight="600" fill="#64748b" text-anchor="middle">${escapeHtml(pt.label)}</text>
+                        <text x="${pt.x.toFixed(1)}" y="${height - 12}" font-size="10.5" font-weight="600" fill="#64748b" text-anchor="middle">${escapeHtml(pt.label)}</text>
                     `;
-                }).join('')}
+        }).join('')}
             </svg>
         `;
     };
@@ -349,9 +362,9 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
             <div class="chart-geo-stage">
                 <div class="chart-geo-blocks">
                     ${geoPts.map((p, idx) => {
-                        const share = totalSum > 0 ? ((p.value / totalSum) * 100) : 0;
-                        return `
-                            <div class="chart-geo-tile dash-chart-node" data-label="${escapeHtml(p.fullLabel)}" data-value="${escapeHtml(fmt(p.value))}" data-meta="${share.toFixed(1)}% share${p.meta ? ' • ' + escapeHtml(p.meta) : ''}" style="flex:${Math.max(18, Math.round(share))} 1 120px;">
+            const share = totalSum > 0 ? ((p.value / totalSum) * 100) : 0;
+            return `
+                            <div class="chart-geo-tile dash-geo-tile-click" data-label="${escapeHtml(p.fullLabel)}" data-value="${escapeHtml(fmt(p.value))}" data-share="${share.toFixed(2)}%" data-extra="${escapeHtml(p.meta || '')}" data-delta="${p.i > 0 ? `${p.delta >= 0 ? '+' : ''}${p.deltaPct.toFixed(1)}%` : 'Base'}" style="flex:${Math.max(18, Math.round(share))} 1 130px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:4px;">
                                     <span style="font-size:0.72rem; font-weight:800; color:#09090b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.label)}</span>
                                     <span style="font-size:0.66rem; font-weight:800; color:${p.isUp ? '#059669' : '#dc2626'};">${share.toFixed(1)}%</span>
@@ -362,7 +375,7 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                                 </div>
                             </div>
                         `;
-                    }).join('')}
+        }).join('')}
                 </div>
                 <div class="chart-geo-radar">
                     <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Geometry Vector (&sigma;/&mu; ${cv.toFixed(2)})</div>
@@ -390,17 +403,23 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
 
     return `
         <div id="${wrapId}" class="dash-chart-engine" data-auto-scroll="${n > 12 ? '1' : '0'}" style="position:relative; width:100%;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                 <div class="chart-mode-tabs">
                     ${[
-                        { id: 'progressive', lbl: 'Progressive' },
-                        { id: 'bar', lbl: 'Critical Bar' },
-                        { id: 'connector', lbl: 'Connector' },
-                        { id: 'geometry', lbl: 'Geometry' }
-                    ].map(m => `
+            { id: 'progressive', lbl: 'Progressive' },
+            { id: 'bar', lbl: 'Critical Bar' },
+            { id: 'connector', lbl: 'Connector' },
+            { id: 'geometry', lbl: 'Geometry' }
+        ].map(m => `
                         <button type="button" class="chart-mode-btn dash-chart-mode-btn ${initialMode === m.id ? 'active' : ''}" data-mode="${m.id}">${m.lbl}</button>
                     `).join('')}
                 </div>
+                ${cmpMeta ? `
+                    <div style="display:inline-flex; align-items:center; gap:14px; padding:4px 12px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0; font-size:0.75rem; font-weight:700; color:#09090b;">
+                        <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#18181b;"></span>${escapeHtml(cmpMeta.labelA)} (${escapeHtml(fmt(totalSum))})</span>
+                        <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#94a3b8;"></span>${escapeHtml(cmpMeta.labelB)} (${escapeHtml(fmt(totalSumB))})</span>
+                    </div>
+                ` : ''}
                 <div class="chart-calc-toggles">
                     <button type="button" class="chart-calc-btn dash-mean-toggle ${showMeanInit ? 'active' : ''}" title="Toggle μ Mean Line">&mu; Mean</button>
                     <button type="button" class="chart-calc-btn dash-delta-toggle ${showDeltaInit ? 'active' : ''}" title="Toggle Δ% Labels">&Delta;%</button>
@@ -427,9 +446,9 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
 
             <div class="chart-stats-strip">
                 ${cmpMeta ? `
-                    <div class="chart-stat-pill"><span style="color:${cmpMeta.colorA};">${escapeHtml(cmpMeta.labelA)}</span><strong>${escapeHtml(fmt(totalSum))}</strong></div>
-                    <div class="chart-stat-pill"><span style="color:${cmpMeta.colorB};">${escapeHtml(cmpMeta.labelB)}</span><strong>${escapeHtml(fmt(totalSumB))}</strong></div>
-                    <div class="chart-stat-pill"><span>Spread (A−B)</span><strong style="color:${(totalSum - totalSumB) >= 0 ? '#059669' : '#dc2626'};">${escapeHtml(fmt(totalSum - totalSumB))}</strong></div>
+                    <div class="chart-stat-pill"><span>${escapeHtml(cmpMeta.labelA)}</span><strong>${escapeHtml(fmt(totalSum))}</strong></div>
+                    <div class="chart-stat-pill"><span>${escapeHtml(cmpMeta.labelB)}</span><strong>${escapeHtml(fmt(totalSumB))}</strong></div>
+                    <div class="chart-stat-pill"><span>Spread (A−B)</span><strong>${escapeHtml(fmt(totalSum - totalSumB))}</strong></div>
                     <div class="chart-stat-pill"><span>Ratio (A/B)</span><strong>${totalSumB > 0 ? ((totalSum / totalSumB) * 100).toFixed(1) : '0.0'}%</strong></div>
                     <div class="chart-stat-pill"><span>&mu; ${escapeHtml(cmpMeta.labelA)}</span><strong>${escapeHtml(fmt(meanVal))}</strong></div>
                     <div class="chart-stat-pill"><span>&mu; ${escapeHtml(cmpMeta.labelB)}</span><strong>${escapeHtml(fmt(meanValB))}</strong></div>
@@ -441,6 +460,24 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
                     <div class="chart-stat-pill"><span>Net &Delta;</span><strong style="color:${netDeltaPct >= 0 ? '#059669' : '#dc2626'};">${netDeltaPct >= 0 ? '+' : ''}${netDeltaPct.toFixed(1)}%</strong></div>
                     <div class="chart-stat-pill"><span>&Sigma; Total</span><strong>${escapeHtml(fmt(totalSum))}</strong></div>
                 `}
+            </div>
+
+            <div class="pl-exact-readout dash-chart-exact-readout">
+                <div class="pl-exact-lead">
+                    <div class="pl-exact-title">${cmpMeta ? `${escapeHtml(cmpMeta.labelA)} vs ${escapeHtml(cmpMeta.labelB)}` : 'Period Summary'}</div>
+                    <div class="pl-exact-sub">${initialMode === 'geometry' ? 'Select any segment to view details' : 'Hover over any bar or data point to view figures'}</div>
+                </div>
+                <div class="pl-exact-items">
+                    ${cmpMeta ? `
+                        <div class="pl-exact-item"><span class="pl-exact-k">Total ${escapeHtml(cmpMeta.labelA)}</span><span class="pl-exact-v">${escapeHtml(fmt(totalSum))}</span></div>
+                        <div class="pl-exact-item"><span class="pl-exact-k">Total ${escapeHtml(cmpMeta.labelB)}</span><span class="pl-exact-v">${escapeHtml(fmt(totalSumB))}</span></div>
+                        <div class="pl-exact-item"><span class="pl-exact-k">Net Spread</span><span class="pl-exact-v">${escapeHtml(fmt(totalSum - totalSumB))}</span></div>
+                    ` : `
+                        <div class="pl-exact-item"><span class="pl-exact-k">Total</span><span class="pl-exact-v">${escapeHtml(fmt(totalSum))}</span></div>
+                        <div class="pl-exact-item"><span class="pl-exact-k">Mean</span><span class="pl-exact-v">${escapeHtml(fmt(meanVal))}</span></div>
+                        <div class="pl-exact-item"><span class="pl-exact-k">Points</span><span class="pl-exact-v">${n}</span></div>
+                    `}
+                </div>
             </div>
         </div>
     `;
@@ -565,6 +602,11 @@ const bindDashMultiChart = (root, onModeChange) => {
             };
             window.addEventListener('mousemove', onPanMove);
             window.addEventListener('mouseup', onPanUp);
+            if (!Array.isArray(window.__dashPanCleanups)) window.__dashPanCleanups = [];
+            window.__dashPanCleanups.push(() => {
+                window.removeEventListener('mousemove', onPanMove);
+                window.removeEventListener('mouseup', onPanUp);
+            });
             viewportEl.addEventListener('contextmenu', (e) => {
                 if (panMoved || e.button === 2) {
                     e.preventDefault();
@@ -572,12 +614,63 @@ const bindDashMultiChart = (root, onModeChange) => {
             });
         }
 
+        const chartReadoutEl = wrap.querySelector('.dash-chart-exact-readout');
+        const updateChartReadout = (modeCls, _tag, title, sub, items) => {
+            if (!chartReadoutEl) return;
+            chartReadoutEl.className = `pl-exact-readout dash-chart-exact-readout ${modeCls}`;
+            chartReadoutEl.innerHTML = `
+                <div class="pl-exact-lead">
+                    <div class="pl-exact-title">${escapeHtml(title)}</div>
+                    <div class="pl-exact-sub">${escapeHtml(sub)}</div>
+                </div>
+                <div class="pl-exact-items">
+                    ${items.map(it => `
+                        <div class="pl-exact-item">
+                            <span class="pl-exact-k">${escapeHtml(it.k)}</span>
+                            <span class="pl-exact-v">${escapeHtml(it.v)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        };
+
+        wrap.querySelectorAll('.dash-geo-tile-click').forEach(tile => {
+            tile.addEventListener('click', () => {
+                wrap.querySelectorAll('.dash-geo-tile-click').forEach(t => t.classList.remove('is-exact-active'));
+                tile.classList.add('is-exact-active');
+                updateChartReadout('is-pinned', '', tile.getAttribute('data-label') || '', 'Segment performance summary', [
+                    { k: 'Value', v: tile.getAttribute('data-value') || '0' },
+                    { k: 'Share', v: tile.getAttribute('data-share') || '0%' },
+                    { k: 'Change', v: tile.getAttribute('data-delta') || 'Base' },
+                    { k: 'Details', v: tile.getAttribute('data-extra') || '—' }
+                ]);
+            });
+        });
+
         wrap.querySelectorAll('.dash-chart-node').forEach(node => {
-            node.addEventListener('mouseenter', (ev) => {
+            const onPointerTrack = (ev) => {
+                const label = node.getAttribute('data-label') || '';
+                const isCmp = node.getAttribute('data-is-cmp') === '1';
+                if (isCmp) {
+                    updateChartReadout('is-live', '', label, 'Metric comparison', [
+                        { k: node.getAttribute('data-lbl-a') || 'Metric A', v: node.getAttribute('data-val-a') || '0' },
+                        { k: node.getAttribute('data-lbl-b') || 'Metric B', v: node.getAttribute('data-val-b') || '0' },
+                        { k: 'Spread (A−B)', v: node.getAttribute('data-spread') || '0' },
+                        { k: 'Ratio (A/B)', v: node.getAttribute('data-ratio') || '—' },
+                        { k: 'Context', v: node.getAttribute('data-extra') || '—' }
+                    ]);
+                } else {
+                    updateChartReadout('is-live', '', label, 'Period performance', [
+                        { k: 'Value', v: node.getAttribute('data-value') || '0' },
+                        { k: 'Change', v: node.getAttribute('data-delta') || 'Base' },
+                        { k: 'Context', v: node.getAttribute('data-extra') || '—' }
+                    ]);
+                }
+
                 const bubble = wrap.querySelector('.chart-tooltip-bubble');
                 if (!bubble) return;
                 bubble.querySelector('.tip-val').textContent = node.getAttribute('data-value') || '';
-                bubble.querySelector('.tip-lbl').textContent = node.getAttribute('data-label') || '';
+                bubble.querySelector('.tip-lbl').textContent = label;
                 const meta = node.getAttribute('data-meta') || '';
                 const metaEl = bubble.querySelector('.tip-meta');
                 metaEl.textContent = meta;
@@ -602,7 +695,9 @@ const bindDashMultiChart = (root, onModeChange) => {
 
                 const c = node.querySelector('.dash-point-circle');
                 if (c) c.setAttribute('r', '6.5');
-            });
+            };
+            node.addEventListener('mouseenter', onPointerTrack);
+            node.addEventListener('mousemove', onPointerTrack);
             node.addEventListener('mouseleave', () => {
                 const bubble = wrap.querySelector('.chart-tooltip-bubble');
                 if (bubble) bubble.style.display = 'none';
@@ -633,11 +728,13 @@ export const renderDashboard = async (container, workspaceId) => {
         channelFilter: 'ALL',
         chartMetric: 'REVENUE',
         chartMode: 'progressive',
-        compareMetricA: 'COSTING',
-        compareMetricB: 'REVENUE',
+        compareMetricA: 'REVENUE',
+        compareMetricB: 'PROFIT',
         geoCountry: 'ALL',
         geoRegion: 'ALL',
         geoSubRegion: 'ALL',
+        geoStyle: 'bar',
+        execLens: 'financials',
         customStart: '',
         customEnd: '',
         exactDay: '',
@@ -657,10 +754,10 @@ export const renderDashboard = async (container, workspaceId) => {
                 foldedSections: { ...defaultPrefs.foldedSections, ...(saved.foldedSections || {}) }
             };
         }
-    } catch (e) {}
+    } catch (e) { }
 
     const savePrefs = () => {
-        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { }
     };
 
     let shouldAnimate = true;
@@ -1114,14 +1211,14 @@ export const renderDashboard = async (container, workspaceId) => {
                 const val = q * Number(userRestrictions.cannotSeeCost ? (p.salePrice || p.price || 0) : (p.price || p.unitCost || p.salePrice || 0));
                 return { p, q, sold, turn, val };
             }).filter(x => x.q > 0 && (x.sold === 0 || x.turn < 0.25))
-              .sort((a, b) => b.val - a.val)
-              .slice(0, 12)
-              .map(x => ({
-                  label: (x.p.name || 'Item').slice(0, 11),
-                  fullLabel: x.p.name || 'Item',
-                  value: x.val,
-                  meta: `Stock: ${x.q} • Sold: ${x.sold} (${(x.turn * 100).toFixed(0)}% turnover)`
-              }));
+                .sort((a, b) => b.val - a.val)
+                .slice(0, 12)
+                .map(x => ({
+                    label: (x.p.name || 'Item').slice(0, 11),
+                    fullLabel: x.p.name || 'Item',
+                    value: x.val,
+                    meta: `Stock: ${x.q} • Sold: ${x.sold} (${(x.turn * 100).toFixed(0)}% turnover)`
+                }));
         } else if (prefs.chartMetric === 'EXPIRED_PRODUCTS') {
             const nowMs = Date.now();
             const soonMs = nowMs + 30 * 86400000;
@@ -1247,32 +1344,184 @@ export const renderDashboard = async (container, workspaceId) => {
         const pillStyle = (active) =>
             `padding:4px 11px; border-radius:8px; font-size:0.75rem; font-weight:700; cursor:pointer; background:#ffffff; color:${active ? '#09090b' : '#64748b'}; border:${active ? '1.5px solid #475569' : '1px solid #e2e8f0'}; transition:border-color 0.15s ease;`;
 
-        const renderGeoList = (rows, type) => {
-            if (!rows.length) return `<div style="padding:1rem; text-align:center; color:#64748b; font-size:0.78rem;">No ${type} records match this filter.</div>`;
-            const peak = Math.max(1, ...rows.map(r => r.revenue));
-            return rows.slice(0, 6).map(r => {
-                const wPct = r.revenue > 0 ? Math.max(6, (r.revenue / peak) * 100) : Math.max(8, r.accountCount * 14);
-                const isSelected = (type === 'country' && prefs.geoCountry.toLowerCase() === r.name.toLowerCase()) ||
-                    (type === 'region' && prefs.geoRegion.toLowerCase() === r.name.toLowerCase()) ||
-                    (type === 'subRegion' && prefs.geoSubRegion.toLowerCase() === r.name.toLowerCase());
+        const renderGeoBlock = (rows, type, title) => {
+            const style = prefs.geoStyle || 'bar';
+            if (!rows.length) {
                 return `
-                    <div class="dash-geo-row" data-geo-type="${type}" data-geo-val="${escapeHtml(r.name)}" style="padding:0.55rem 0.65rem; border-radius:8px; border:${isSelected ? '1.5px solid #475569' : '1px solid #f1f5f9'}; background:#ffffff; cursor:pointer; margin-bottom:0.4rem; transition:border-color 0.15s ease;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.8rem;">
-                            <span style="font-weight:700; color:#09090b; display:inline-flex; align-items:center; gap:5px; min-width:0;">
-                                <span>${escapeHtml(r.flag || '')}</span>
-                                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.name)}</span>
-                            </span>
-                            <strong style="color:#09090b; flex-shrink:0;">${formatCurrency(r.revenue)}</strong>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; margin-top:5px;">
-                            <div style="flex:1; height:6px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
-                                <div style="height:100%; width:${wPct.toFixed(1)}%; background:#0284c7; border-radius:999px;"></div>
-                            </div>
-                            <span style="font-size:0.68rem; color:#64748b; white-space:nowrap; font-weight:600;">${r.accountCount} acct &bull; ${r.invoices} inv &bull; ${r.paidPct}% paid</span>
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:1rem;">
+                        <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.65rem;">${escapeHtml(title)} (0)</div>
+                        <div style="padding:1.5rem 0.5rem; text-align:center; color:#64748b; font-size:0.78rem;">No ${type} records match this filter.</div>
+                    </div>
+                `;
+            }
+            const topRows = rows.slice(0, 6);
+            const peak = Math.max(1, ...topRows.map(r => r.revenue));
+            const total = Math.max(1, topRows.reduce((s, r) => s + r.revenue, 0));
+            const isRowSel = (r) =>
+                (type === 'country' && prefs.geoCountry.toLowerCase() === r.name.toLowerCase()) ||
+                (type === 'region' && prefs.geoRegion.toLowerCase() === r.name.toLowerCase()) ||
+                (type === 'subRegion' && prefs.geoSubRegion.toLowerCase() === r.name.toLowerCase());
+
+            let bodyHtml = '';
+
+            const geoItemAttrs = (r, i) => `data-geo-type="${type}" data-geo-val="${escapeHtml(r.name)}" data-geo-rank="${i + 1}" data-geo-rev="${escapeHtml(formatCurrency(r.revenue))}" data-geo-share="${((r.revenue / total) * 100).toFixed(2)}%" data-geo-accts="${r.accountCount}" data-geo-invs="${r.invoices}" data-geo-paid="${r.paidPct}%" data-geo-buyer="${escapeHtml(r.topBuyer || '—')}" data-geo-color="${getGeoRankColor(i)}"`;
+
+            if (style === 'line') {
+                const W = 420, H = 190, pL = 16, pR = 16, pT = 26, pB = 34;
+                const plotW = W - pL - pR;
+                const plotH = H - pT - pB;
+                const coords = topRows.map((r, i) => ({
+                    r, i,
+                    color: getGeoRankColor(i),
+                    x: pL + (topRows.length > 1 ? (i / (topRows.length - 1)) * plotW : plotW / 2),
+                    y: pT + plotH - (r.revenue / peak) * plotH
+                }));
+                const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+                bodyHtml = `
+                    <svg viewBox="0 0 ${W} ${H}" style="width:100%; height:195px; display:block;">
+                        <line x1="${pL}" y1="${pT}" x2="${W - pR}" y2="${pT}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+                        <line x1="${pL}" y1="${(pT + plotH / 2).toFixed(1)}" x2="${W - pR}" y2="${(pT + plotH / 2).toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+                        <line x1="${pL}" y1="${pT + plotH}" x2="${W - pR}" y2="${pT + plotH}" stroke="#cbd5e1"/>
+                        <path d="${lineD}" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="quantum-spark-line"/>
+                        ${coords.map(c => `
+                            <g class="dash-geo-row dash-geo-hover" ${geoItemAttrs(c.r, c.i)} style="cursor:pointer;">
+                                <title>#${c.i + 1} ${escapeHtml(c.r.name)}: ${escapeHtml(formatCurrency(c.r.revenue))} (${c.r.invoices} inv, ${c.r.paidPct}% paid)</title>
+                                <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="6" fill="${c.color}" stroke="#ffffff" stroke-width="2.2" class="dash-node-pop" style="animation-delay:${c.i * 55}ms;"/>
+                                <text x="${c.x.toFixed(1)}" y="${Math.max(12, c.y - 11).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${c.color}">#${c.i + 1}</text>
+                                <text x="${c.x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">${escapeHtml(c.r.name.slice(0, 9))}</text>
+                            </g>
+                        `).join('')}
+                    </svg>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                        ${topRows.map((r, i) => `
+                            <button type="button" class="dash-geo-row dash-geo-hover" ${geoItemAttrs(r, i)} style="display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:999px; border:${isRowSel(r) ? `1.5px solid ${getGeoRankColor(i)}` : '1px solid #e2e8f0'}; background:#ffffff; font-size:0.7rem; font-weight:700; color:#09090b; cursor:pointer;">
+                                <span style="width:8px; height:8px; border-radius:50%; background:${getGeoRankColor(i)};"></span>
+                                <span>${escapeHtml(r.name)}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (style === 'geo') {
+                const sz = 164, cx = sz / 2, cy = sz / 2, rMax = 58;
+                const cnt = Math.max(3, topRows.length);
+                const polyPts = topRows.map((r, i) => {
+                    const ang = (Math.PI * 2 * i) / cnt - Math.PI / 2;
+                    const norm = Math.max(0.18, r.revenue / peak);
+                    return {
+                        x: cx + Math.cos(ang) * rMax * norm,
+                        y: cy + Math.sin(ang) * rMax * norm,
+                        ax: cx + Math.cos(ang) * rMax,
+                        ay: cy + Math.sin(ang) * rMax,
+                        color: getGeoRankColor(i),
+                        r, i
+                    };
+                });
+                bodyHtml = `
+                    <div style="display:flex; flex-direction:column; gap:10px; align-items:center;">
+                        <svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}">
+                            ${[0.35, 0.7, 1].map(f => `<circle cx="${cx}" cy="${cy}" r="${(rMax * f).toFixed(1)}" fill="none" stroke="#cbd5e1" stroke-dasharray="2,2"/>`).join('')}
+                            ${polyPts.map(p => `<line x1="${cx}" y1="${cy}" x2="${p.ax.toFixed(1)}" y2="${p.ay.toFixed(1)}" stroke="#e2e8f0"/>`).join('')}
+                            <polygon class="dash-radar-poly" points="${polyPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="rgba(37,99,235,0.10)" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+                            ${polyPts.map(p => `<circle class="dash-geo-hover" ${geoItemAttrs(p.r, p.i)} cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.color}" stroke="#ffffff" stroke-width="1.8" style="cursor:pointer;"><title>#${p.i + 1} ${escapeHtml(p.r.name)}: ${escapeHtml(formatCurrency(p.r.revenue))}</title></circle>`).join('')}
+                        </svg>
+                        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; width:100%;">
+                            ${topRows.map((r, i) => {
+                    const c = getGeoRankColor(i);
+                    const share = ((r.revenue / total) * 100).toFixed(1);
+                    return `
+                                    <div class="dash-geo-row dash-geo-box-click" ${geoItemAttrs(r, i)} style="padding:6px 8px; border-radius:8px; border:${isRowSel(r) ? `1.5px solid ${c}` : '1px solid #e2e8f0'}; background:#ffffff; cursor:pointer; display:flex; flex-direction:column; gap:2px;">
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                                            <span class="geo-rank-badge" style="background:${c}; width:17px; height:17px; font-size:0.62rem;">${i + 1}</span>
+                                            <span style="font-size:0.68rem; font-weight:800; color:${c};">${share}%</span>
+                                        </div>
+                                        <div style="font-size:0.74rem; font-weight:700; color:#09090b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.flag || '')} ${escapeHtml(r.name)}</div>
+                                        <div style="font-size:0.7rem; color:#64748b; font-weight:600;">${formatCurrency(r.revenue)}</div>
+                                    </div>
+                                `;
+                }).join('')}
                         </div>
                     </div>
                 `;
-            }).join('');
+            } else if (style === 'chart') {
+                const dCirc = 2 * Math.PI * 36;
+                let off = 0;
+                const arcs = topRows.map((r, i) => {
+                    const pct = (r.revenue / total) * 100;
+                    const len = (pct / 100) * dCirc;
+                    const seg = `<circle class="dash-geo-hover" ${geoItemAttrs(r, i)} cx="50" cy="50" r="36" fill="none" stroke="${getGeoRankColor(i)}" stroke-width="14" stroke-dasharray="${len.toFixed(1)} ${dCirc.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" style="cursor:pointer;"/>`;
+                    off += len;
+                    return seg;
+                }).join('');
+                bodyHtml = `
+                    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
+                        <div style="position:relative; width:108px; height:108px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">
+                            <svg viewBox="0 0 100 100" style="width:100%; height:100%; transform:rotate(-90deg);">${arcs}</svg>
+                            <div style="position:absolute; text-align:center;">
+                                <div style="font-size:0.9rem; font-weight:800; color:#09090b;">${topRows.length}</div>
+                                <div style="font-size:0.62rem; color:#64748b; font-weight:700;">Ranked</div>
+                            </div>
+                        </div>
+                        <div style="flex:1; min-width:130px; display:flex; flex-direction:column; gap:4px;">
+                            ${topRows.map((r, i) => `
+                                <div class="dash-geo-row dash-geo-hover" ${geoItemAttrs(r, i)} style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem; padding:2px 4px; border-radius:5px; cursor:pointer;">
+                                    <span style="display:inline-flex; align-items:center; gap:5px; min-width:0;">
+                                        <span style="width:9px; height:9px; border-radius:3px; background:${getGeoRankColor(i)}; flex-shrink:0;"></span>
+                                        <span style="font-weight:700; color:#09090b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.name)}</span>
+                                    </span>
+                                    <strong style="color:${getGeoRankColor(i)}; font-size:0.72rem;">${((r.revenue / total) * 100).toFixed(1)}%</strong>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="geo-col-chart-wrap" style="height:135px;">
+                        ${topRows.map((r, i) => {
+                    const hPct = Math.max(8, Math.round((r.revenue / peak) * 100));
+                    const c = getGeoRankColor(i);
+                    return `
+                                <div class="geo-col-bar-item dash-geo-row dash-geo-hover" ${geoItemAttrs(r, i)} title="#${i + 1} ${escapeHtml(r.name)}: ${escapeHtml(formatCurrency(r.revenue))}">
+                                    <div class="geo-col-bar-fill" style="height:${hPct}%; background:${c}; animation-delay:${i * 55}ms;"></div>
+                                    <span style="font-size:0.65rem; font-weight:700; color:#475569;">#${i + 1}</span>
+                                </div>
+                            `;
+                }).join('')}
+                    </div>
+                `;
+            } else {
+                // Default: Ranked Horizontal Bar Style with distinct color per rank
+                bodyHtml = topRows.map((r, i) => {
+                    const wPct = r.revenue > 0 ? Math.max(8, (r.revenue / peak) * 100) : Math.max(8, r.accountCount * 14);
+                    const rankColor = getGeoRankColor(i);
+                    const share = ((r.revenue / total) * 100).toFixed(1);
+                    return `
+                        <div class="dash-geo-row dash-geo-bar-card dash-geo-hover ${isRowSel(r) ? 'is-rank-selected' : ''}" ${geoItemAttrs(r, i)} style="padding:0.62rem 0.72rem; border-radius:10px; border:1px solid ${isRowSel(r) ? rankColor : '#e2e8f0'}; color:${rankColor}; cursor:pointer; margin-bottom:0.48rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.8rem;">
+                                <span style="font-weight:700; color:#09090b; display:inline-flex; align-items:center; gap:6px; min-width:0;">
+                                    <span class="geo-rank-badge" style="background:${rankColor};">${i + 1}</span>
+                                    <span>${escapeHtml(r.flag || '')}</span>
+                                    <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(r.name)}</span>
+                                </span>
+                                <span style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+                                    <span style="font-size:0.68rem; font-weight:800; color:${rankColor};">${share}%</span>
+                                    <strong style="color:#09090b;">${formatCurrency(r.revenue)}</strong>
+                                </span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+                                <div style="flex:1; height:9px; background:#f1f5f9; border-radius:5px; overflow:hidden;">
+                                    <div class="dash-geo-bar-fill" style="height:100%; width:${wPct.toFixed(1)}%; background:${rankColor}; border-radius:5px; animation-delay:${i * 55}ms;"></div>
+                                </div>
+                                <span style="font-size:0.68rem; color:#64748b; white-space:nowrap; font-weight:600;">${r.accountCount} acct &bull; ${r.invoices} inv &bull; ${r.paidPct}% paid</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            return `
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:1rem; min-width:0; overflow:hidden;">
+                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.72rem; letter-spacing:0.04em;">${escapeHtml(title)} (${rows.length})</div>
+                    ${bodyHtml}
+                </div>
+            `;
         };
 
         const secHeader = (secKey, title, subtitle, extraRight = '') => `
@@ -1288,6 +1537,12 @@ export const renderDashboard = async (container, workspaceId) => {
             </div>
         `;
 
+        // Preserve existing Executive Summary & Insights DOM across filter clicks (zero page flash/shake!)
+        const _prevAnalyzerNode = container.querySelector('#pl-server-exec-analyzer');
+        const _prevInsightsNode = container.querySelector('#calculative-insights-root');
+        const _prevScrollY = window.scrollY;
+        const _prevHasRoot = Boolean(container.querySelector('#quantum-dash-root'));
+
         container.innerHTML = `
             <div class="quantum-dash-container ${shouldAnimate ? 'anim-fade-up' : ''}" id="quantum-dash-root">
                 <!-- 1. EXECUTIVE COMMAND HEADER -->
@@ -1297,7 +1552,7 @@ export const renderDashboard = async (container, workspaceId) => {
                             <h1 class="quantum-brand-title" style="margin:0;">Executive Overview</h1>
                             <button type="button" id="dash-geo-mode-btn" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;" title="Configure Sale Geography in Settings">
                                 ${geoIsMulti ? '<span>&#127760;</span>' : renderCountryFlag(nativeCountry, 16)}
-                                <span>${geoIsMulti ?'Global' : `Country · ${escapeHtml(nativeCountry)}`}</span>
+                                <span>${geoIsMulti ? 'Global' : `Country · ${escapeHtml(nativeCountry)}`}</span>
                             </button>
                         </div>
                         <p class="quantum-brand-subtitle" style="margin:2px 0 0 0;">
@@ -1322,13 +1577,13 @@ export const renderDashboard = async (container, workspaceId) => {
                         <div class="quantum-scope-dialog" id="dash-customize-pop" style="display:${isCustomizeOpen ? 'flex' : 'none'}; width:260px; padding:0.85rem;">
                             <div style="font-size:0.78rem; font-weight:800; color:#09090b; margin-bottom:0.5rem;">Visible Dashboard Modules</div>
                             ${[
-                                { k: 'kpis', lbl: 'Executive KPI Strip' },
-                                { k: 'chart', lbl: '4-Form Analytics Chart' },
-                                { k: 'geography', lbl: 'Geography Flow & Territories' },
-                                { k: 'mixes', lbl: 'Category & Settlement Mix' },
-                                { k: 'entities', lbl: 'Top Products, Partners & Invoices' },
-                                { k: 'insights', lbl: 'Calculative Business Insights' }
-                            ].map(s => `
+                { k: 'kpis', lbl: 'Executive KPI Strip' },
+                { k: 'chart', lbl: '4-Form Analytics Chart' },
+                { k: 'geography', lbl: 'Geography Flow & Territories' },
+                { k: 'mixes', lbl: 'Category & Settlement Mix' },
+                { k: 'entities', lbl: 'Top Products, Partners & Invoices' },
+                { k: 'insights', lbl: 'Calculative Business Insights' }
+            ].map(s => `
                                 <label style="display:flex; align-items:center; justify-content:space-between; padding:0.35rem 0; font-size:0.78rem; font-weight:600; color:#334155; cursor:pointer;">
                                     <span>${s.lbl}</span>
                                     <input type="checkbox" class="dash-vis-chk" data-sec="${s.k}" ${prefs.visibleSections[s.k] ? 'checked' : ''}>
@@ -1348,11 +1603,11 @@ export const renderDashboard = async (container, workspaceId) => {
                         <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; position:relative;">
                             <span style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase; margin-right:2px;">Scope:</span>
                             ${[
-                                { k: 'TODAY', l: 'Today' }, { k: '7D', l: '7D' }, { k: '30D', l: '30D' },
-                                { k: '90D', l: '90D' }, { k: 'THIS_YEAR', l: '1Y' }, { k: 'ALL_TIME', l: 'All' }
-                            ].map(p => `<button type="button" class="dash-period-btn" data-period="${p.k}" style="${pillStyle(prefs.filterKey === p.k)}">${p.l}</button>`).join('')}
-                            <button type="button" id="dash-custom-date-btn" style="${pillStyle(['CUSTOM','EXACT_DAY','MONTH_RANGE'].includes(prefs.filterKey))}">
-                                ${['CUSTOM','EXACT_DAY','MONTH_RANGE'].includes(prefs.filterKey) ? escapeHtml(currentRange.label) : 'Smart Date Board ▾'}
+                { k: 'TODAY', l: 'Today' }, { k: '7D', l: '7D' }, { k: '30D', l: '30D' },
+                { k: '90D', l: '90D' }, { k: 'THIS_YEAR', l: '1Y' }, { k: 'ALL_TIME', l: 'All' }
+            ].map(p => `<button type="button" class="dash-period-btn" data-period="${p.k}" style="${pillStyle(prefs.filterKey === p.k)}">${p.l}</button>`).join('')}
+                            <button type="button" id="dash-custom-date-btn" style="${pillStyle(['CUSTOM', 'EXACT_DAY', 'MONTH_RANGE'].includes(prefs.filterKey))}">
+                                ${['CUSTOM', 'EXACT_DAY', 'MONTH_RANGE'].includes(prefs.filterKey) ? escapeHtml(currentRange.label) : 'Smart Date Board ▾'}
                             </button>
 
                             <div id="dash-custom-date-pop" class="quantum-scope-dialog" style="display:${isCustomDateOpen ? 'flex' : 'none'}; width:min(94vw, 490px); padding:0.9rem; left:0; right:auto; z-index:70;">
@@ -1366,12 +1621,12 @@ export const renderDashboard = async (container, workspaceId) => {
 
                                 <div class="q-scope-nav-tabs" style="margin:0.55rem 0;">
                                     ${[
-                                        { id: 'MONTH_RANGE', l: 'Month Range' },
-                                        { id: 'CUSTOM_RANGE', l: 'Custom Range' },
-                                        { id: 'EXACT_DAY', l: 'Exact Date' },
-                                        { id: 'PRESETS', l: 'Presets' },
-                                        { id: 'TREE', l: 'Tree (Y|M|W|D)' }
-                                    ].map(t => `<button type="button" class="q-scope-tab-btn dash-scope-tab ${prefs.activeScopeTab === t.id ? 'active' : ''}" data-stab="${t.id}">${t.l}</button>`).join('')}
+                { id: 'MONTH_RANGE', l: 'Month Range' },
+                { id: 'CUSTOM_RANGE', l: 'Custom Range' },
+                { id: 'EXACT_DAY', l: 'Exact Date' },
+                { id: 'PRESETS', l: 'Presets' },
+                { id: 'TREE', l: 'Tree (Y|M|W|D)' }
+            ].map(t => `<button type="button" class="q-scope-tab-btn dash-scope-tab ${prefs.activeScopeTab === t.id ? 'active' : ''}" data-stab="${t.id}">${t.l}</button>`).join('')}
                                 </div>
 
                                 <!-- TAB 1: MONTH RANGE -->
@@ -1381,7 +1636,7 @@ export const renderDashboard = async (container, workspaceId) => {
                                             <label style="display:block; font-size:0.69rem; font-weight:700; color:#64748b; margin-bottom:3px;">FROM MONTH</label>
                                             <div style="display:flex; gap:4px;">
                                                 <select id="dash-mfrom-mo" style="flex:1.3; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.74rem; background:#fff;">
-                                                    ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m,i) => `<option value="${i}">${m}</option>`).join('')}
+                                                    ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => `<option value="${i}">${m}</option>`).join('')}
                                                 </select>
                                                 <select id="dash-mfrom-yr" style="flex:1; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.74rem; background:#fff;">
                                                     ${treeYears.map(y => `<option value="${y}">${y}</option>`).join('')}
@@ -1392,7 +1647,7 @@ export const renderDashboard = async (container, workspaceId) => {
                                             <label style="display:block; font-size:0.69rem; font-weight:700; color:#64748b; margin-bottom:3px;">TO MONTH</label>
                                             <div style="display:flex; gap:4px;">
                                                 <select id="dash-mto-mo" style="flex:1.3; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.74rem; background:#fff;">
-                                                    ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m,i) => `<option value="${i}" ${i === new Date().getMonth() ? 'selected' : ''}>${m}</option>`).join('')}
+                                                    ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => `<option value="${i}" ${i === new Date().getMonth() ? 'selected' : ''}>${m}</option>`).join('')}
                                                 </select>
                                                 <select id="dash-mto-yr" style="flex:1; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.74rem; background:#fff;">
                                                     ${treeYears.map(y => `<option value="${y}">${y}</option>`).join('')}
@@ -1434,9 +1689,9 @@ export const renderDashboard = async (container, workspaceId) => {
                                 <div class="dash-scope-panel" data-panel="PRESETS" style="display:${prefs.activeScopeTab === 'PRESETS' ? 'block' : 'none'};">
                                     <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
                                         ${[
-                                            { k: 'TODAY', l: 'Today' }, { k: '7D', l: 'Last 7 Days' }, { k: '30D', l: 'Last 30 Days' },
-                                            { k: '90D', l: 'Last 90 Days' }, { k: 'THIS_YEAR', l: 'This Year' }, { k: 'ALL_TIME', l: 'All Time' }
-                                        ].map(p => `<button type="button" class="quantum-scope-preset-btn dash-period-btn ${prefs.filterKey === p.k ? 'active' : ''}" data-period="${p.k}">${p.l}</button>`).join('')}
+                { k: 'TODAY', l: 'Today' }, { k: '7D', l: 'Last 7 Days' }, { k: '30D', l: 'Last 30 Days' },
+                { k: '90D', l: 'Last 90 Days' }, { k: 'THIS_YEAR', l: 'This Year' }, { k: 'ALL_TIME', l: 'All Time' }
+            ].map(p => `<button type="button" class="quantum-scope-preset-btn dash-period-btn ${prefs.filterKey === p.k ? 'active' : ''}" data-period="${p.k}">${p.l}</button>`).join('')}
                                     </div>
                                 </div>
 
@@ -1468,9 +1723,9 @@ export const renderDashboard = async (container, workspaceId) => {
                         <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
                             <span style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase; margin-right:2px;">Channel:</span>
                             ${[
-                                { k: 'ALL', l: 'All' }, { k: 'BUSINESS', l: 'Business' },
-                                { k: 'CUSTOMER', l: 'Customer' }, { k: 'CLIENT', l: 'Client' }
-                            ].map(c => `<button type="button" class="dash-channel-btn" data-ch="${c.k}" style="${pillStyle(prefs.channelFilter === c.k)}">${c.l}</button>`).join('')}
+                { k: 'ALL', l: 'All' }, { k: 'BUSINESS', l: 'Business' },
+                { k: 'CUSTOMER', l: 'Customer' }, { k: 'CLIENT', l: 'Client' }
+            ].map(c => `<button type="button" class="dash-channel-btn" data-ch="${c.k}" style="${pillStyle(prefs.channelFilter === c.k)}">${c.l}</button>`).join('')}
                         </div>
                     </div>
 
@@ -1502,72 +1757,148 @@ export const renderDashboard = async (container, workspaceId) => {
                     </div>
                 </div>
 
-                <!-- 3. CONSOLIDATED 6-CARD EXECUTIVE KPI STRIP -->
-                ${prefs.visibleSections.kpis ? `
-                    <div class="quantum-card" style="padding:1rem 1.15rem;">
-                        ${secHeader('kpis', 'Executive KPIs', 'Live totals filtered by your active period, channel, and geography')}
-                        <div class="quantum-kpi-grid-6" style="display:${prefs.foldedSections.kpis ? 'none' : 'grid'};">
-                            <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header"><span class="quantum-card-title">Total Revenue</span></div>
-                                <div class="quantum-card-value">${formatCurrency(currentRevenue)}</div>
-                                <div class="quantum-card-sub"><span class="quantum-delta-badge ${revDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${revDiff.text}</span><span>${comparisonRange?.label || 'in scope'}</span></div>
-                                ${generateSvgSparkline(spRev, '#0284c7', 'dk1')}
+                <!-- 3. UNIFIED MULTI-LEVEL EXECUTIVE ANALYSIS AREA -->
+                ${prefs.visibleSections.kpis ? (() => {
+                const lens = prefs.execLens || 'financials';
+                const estCost = Math.max(0, currentRevenue - currentProfit);
+                const costPct = currentRevenue > 0 ? Math.min(100, (estCost / currentRevenue) * 100) : 0;
+                const profPct = currentRevenue > 0 ? Math.max(0, Math.min(100, (currentProfit / currentRevenue) * 100)) : 0;
+                const b2bShare = filteredInvoices.length > 0 ? Math.round((bizOrderCount / filteredInvoices.length) * 100) : 0;
+                const directShare = Math.max(0, 100 - b2bShare);
+                const avgOrdVal = filteredInvoices.length > 0 ? currentRevenue / filteredInvoices.length : 0;
+                const renderExecLensMarkup = (lensKey) => {
+                    if (lensKey === 'operations') {
+                        return `
+                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
+                                <span>Channel Order Distribution (Direct vs B2B)</span>
+                                <span style="color:#64748b;">Direct ${directShare}% &bull; B2B ${b2bShare}%</span>
                             </div>
-                            <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header"><span class="quantum-card-title">Gross Profit</span></div>
-                                <div class="quantum-card-value">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(currentProfit)}</div>
-                                <div class="quantum-card-sub"><span class="quantum-delta-badge ${profitDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}% margin`}</span></div>
-                                ${userRestrictions.cannotSeeProfit ? '' : generateSvgSparkline(spProf, '#059669', 'dk2')}
+                            <div class="exec-ml-decomp-bar">
+                                <div class="exec-ml-decomp-seg" style="width:${directShare}%; background:#27272a;"></div>
+                                <div class="exec-ml-decomp-seg" style="width:${b2bShare}%; background:#94a3b8; animation-delay:90ms;"></div>
                             </div>
-                            <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header"><span class="quantum-card-title">Orders and Invoices</span></div>
-                                <div class="quantum-card-value">${filteredInvoices.length.toLocaleString()}</div>
-                                <div class="quantum-card-sub"><span class="quantum-delta-badge ${ordersDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${ordersDiff.text}</span><span>${bizOrderCount} B2B &bull; ${custOrderCount + clientOrderCount} Direct</span></div>
-                                ${generateSvgSparkline(spOrd, '#6366f1', 'dk3')}
+                            <div class="exec-ml-metrics-row">
+                                <div><div class="exec-ml-cell-label">Average Order Value</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(avgOrdVal)}</div></div>
+                                <div><div class="exec-ml-cell-label">Direct Orders</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${(custOrderCount + clientOrderCount).toLocaleString()}</div></div>
+                                <div><div class="exec-ml-cell-label">B2B Invoices</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${bizOrderCount.toLocaleString()}</div></div>
+                                <div><div class="exec-ml-cell-label">Catalog SKUs</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${cachedProducts.length.toLocaleString()}</div></div>
                             </div>
-                            <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header"><span class="quantum-card-title">Active Partners</span></div>
-                                <div class="quantum-card-value">${(customerMap.size + businessMap.size).toLocaleString()}</div>
-                                <div class="quantum-card-sub"><span class="quantum-delta-badge quantum-delta-neu">${geoCoveragePct}% Geo Mapped</span></div>
-                                ${generateSvgSparkline([3, 4, 5, 6, 7, 7, customerMap.size + businessMap.size], '#0284c7', 'dk4')}
+                        `;
+                    }
+                    if (lensKey === 'margins') {
+                        return `
+                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
+                                <span>Revenue to Profit Decomposition</span>
+                                <span style="color:#64748b;">${userRestrictions.cannotSeeProfit ? 'Hidden by role' : `Cost ${costPct.toFixed(1)}% &bull; Profit ${profPct.toFixed(1)}%`}</span>
                             </div>
-                            <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header"><span class="quantum-card-title">Stock Valuation</span></div>
-                                <div class="quantum-card-value">${userRestrictions.cannotSeeCost ? `${cachedProducts.length} SKUs` : formatCurrency(totalValuation)}</div>
-                                <div class="quantum-card-sub"><span>${totalUnitsSold.toLocaleString()} units sold</span></div>
-                                ${generateSvgSparkline([10, 12, 11, 14, 15, 16, cachedProducts.length || 10], '#10b981', 'dk5')}
+                            <div class="exec-ml-decomp-bar">
+                                <div class="exec-ml-decomp-seg" style="width:${userRestrictions.cannotSeeProfit ? 100 : costPct.toFixed(1)}%; background:#a1a1aa;"></div>
+                                ${userRestrictions.cannotSeeProfit ? '' : `<div class="exec-ml-decomp-seg" style="width:${profPct.toFixed(1)}%; background:#18181b; animation-delay:90ms;"></div>`}
                             </div>
-                            <div class="quantum-card quantum-card-sm">
-                                <div class="quantum-card-header">
-                                    <span class="quantum-card-title" style="color:#b45309;">Receivables and Alerts</span>
+                            <div class="exec-ml-metrics-row">
+                                <div><div class="exec-ml-cell-label">Net Revenue</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(currentRevenue)}</div></div>
+                                <div><div class="exec-ml-cell-label">Estimated Cost</div><div style="font-size:1.05rem; font-weight:800; color:#52525b; margin-top:2px;">${userRestrictions.cannotSeeCost ? '••••' : formatCurrency(estCost)}</div></div>
+                                <div><div class="exec-ml-cell-label">Gross Profit</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(currentProfit)}</div></div>
+                                <div><div class="exec-ml-cell-label">Margin Ratio</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}%`}</div></div>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
+                            <span>Cash Collection Progress</span>
+                            <span style="color:#64748b;">Collected ${collectionPct}% &bull; Outstanding ${Math.max(0, 100 - collectionPct)}%</span>
+                        </div>
+                        <div class="exec-ml-decomp-bar">
+                            <div class="exec-ml-decomp-seg" style="width:${collectionPct}%; background:#27272a;"></div>
+                            <div class="exec-ml-decomp-seg" style="width:${Math.max(0, 100 - collectionPct)}%; background:#d4d4d8; animation-delay:90ms;"></div>
+                        </div>
+                        <div class="exec-ml-metrics-row">
+                            <div><div class="exec-ml-cell-label">Paid Revenue</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(paidRevenue)}</div></div>
+                            <div><div class="exec-ml-cell-label">Pending Balance</div><div style="font-size:1.05rem; font-weight:800; color:#52525b; margin-top:2px;">${formatCurrency(pendingRevenue)}</div></div>
+                            <div><div class="exec-ml-cell-label">Average Order Value</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(avgOrdVal)}</div></div>
+                            <div><div class="exec-ml-cell-label">Profit Margin</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}%`}</div></div>
+                        </div>
+                    `;
+                };
+                window.__plRenderExecLens = renderExecLensMarkup;
+                return `
+                        <div class="quantum-card" style="padding:1.25rem 1.4rem;">
+                            ${secHeader('kpis', 'Multi-Level Executive Analysis', 'Unified performance view across financials, operations, and margins', `
+                                <div class="exec-ml-lens-tabs">
+                                    <button type="button" class="exec-ml-lens-btn dash-lens-btn ${lens === 'financials' ? 'active' : ''}" data-lens="financials">Financials</button>
+                                    <button type="button" class="exec-ml-lens-btn dash-lens-btn ${lens === 'operations' ? 'active' : ''}" data-lens="operations">Operations</button>
+                                    <button type="button" class="exec-ml-lens-btn dash-lens-btn ${lens === 'margins' ? 'active' : ''}" data-lens="margins">Margins</button>
                                 </div>
-                                <div class="quantum-card-value" style="color:${pendingRevenue > 0 ? '#b45309' : '#059669'};">${formatCurrency(pendingRevenue)}</div>
-                                <div class="quantum-card-sub"><span>${lowStockCount} low stock &bull; ${outOfStockCount} out</span></div>
-                                ${generateSvgSparkline([4, 3, 5, 4, 3, 2, lowStockCount], '#f59e0b', 'dk6')}
+                                <button type="button" id="dash-quick-cmp-rev-prof" style="padding:5px 12px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">Compare Revenue vs Profit</button>
+                            `)}
+                            <div class="exec-ml-surface" style="display:${prefs.foldedSections.kpis ? 'none' : 'flex'};">
+                                <div class="exec-ml-ribbon">
+                                    <div class="exec-ml-cell is-clickable" data-exec-box="revenue" data-ex-title="Total Revenue" data-ex-sub="Sum of all invoices matching current filters" data-ex-i1k="Exact Revenue" data-ex-i1v="${escapeHtml(formatCurrency(currentRevenue))}" data-ex-i2k="Change" data-ex-i2v="${escapeHtml(revDiff.text)}" data-ex-i3k="Paid" data-ex-i3v="${escapeHtml(formatCurrency(paidRevenue))}" data-ex-i4k="Pending" data-ex-i4v="${escapeHtml(formatCurrency(pendingRevenue))}" role="button" tabindex="0">
+                                        <span class="exec-ml-cell-label">Total Revenue</span>
+                                        <span class="exec-ml-cell-value">${formatCurrency(currentRevenue)}</span>
+                                        <span class="exec-ml-cell-sub"><span class="quantum-delta-badge ${revDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${revDiff.text}</span><span>${comparisonRange?.label || 'in scope'}</span></span>
+                                    </div>
+                                    <div class="exec-ml-cell is-clickable" data-exec-box="profit" data-ex-title="Gross Profit" data-ex-sub="Total revenue minus cost basis" data-ex-i1k="Exact Profit" data-ex-i1v="${escapeHtml(userRestrictions.cannotSeeProfit ? 'Restricted' : formatCurrency(currentProfit))}" data-ex-i2k="Margin %" data-ex-i2v="${escapeHtml(userRestrictions.cannotSeeProfit ? 'Restricted' : `${profitMarginPct}%`)}" data-ex-i3k="Est. Cost" data-ex-i3v="${escapeHtml(userRestrictions.cannotSeeCost ? 'Restricted' : formatCurrency(estCost))}" data-ex-i4k="Delta" data-ex-i4v="${escapeHtml(profitDiff.text)}" role="button" tabindex="0">
+                                        <span class="exec-ml-cell-label">Gross Profit</span>
+                                        <span class="exec-ml-cell-value">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(currentProfit)}</span>
+                                        <span class="exec-ml-cell-sub"><span class="quantum-delta-badge ${profitDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}% margin`}</span></span>
+                                    </div>
+                                    <div class="exec-ml-cell is-clickable" data-exec-box="orders" data-ex-title="Orders and Invoices" data-ex-sub="Breakdown by sales channel" data-ex-i1k="Total Orders" data-ex-i1v="${filteredInvoices.length.toLocaleString()}" data-ex-i2k="B2B" data-ex-i2v="${bizOrderCount.toLocaleString()}" data-ex-i3k="Direct" data-ex-i3v="${(custOrderCount + clientOrderCount).toLocaleString()}" data-ex-i4k="Avg Order" data-ex-i4v="${escapeHtml(formatCurrency(avgOrdVal))}" role="button" tabindex="0">
+                                        <span class="exec-ml-cell-label">Orders and Invoices</span>
+                                        <span class="exec-ml-cell-value">${filteredInvoices.length.toLocaleString()}</span>
+                                        <span class="exec-ml-cell-sub"><span class="quantum-delta-badge ${ordersDiff.isPositive ? 'quantum-delta-pos' : 'quantum-delta-neg'}">${ordersDiff.text}</span><span>${bizOrderCount} B2B</span></span>
+                                    </div>
+                                    <div class="exec-ml-cell is-clickable" data-exec-box="partners" data-ex-title="Active Partners" data-ex-sub="Mapped customers, clients, and B2B businesses" data-ex-i1k="Total Partners" data-ex-i1v="${(customerMap.size + businessMap.size).toLocaleString()}" data-ex-i2k="Customers" data-ex-i2v="${customerMap.size.toLocaleString()}" data-ex-i3k="Businesses" data-ex-i3v="${businessMap.size.toLocaleString()}" data-ex-i4k="Geo Mapped" data-ex-i4v="${geoCoveragePct}%" role="button" tabindex="0">
+                                        <span class="exec-ml-cell-label">Active Partners</span>
+                                        <span class="exec-ml-cell-value">${(customerMap.size + businessMap.size).toLocaleString()}</span>
+                                        <span class="exec-ml-cell-sub"><span>${geoCoveragePct}% geo mapped</span></span>
+                                    </div>
+                                    <div class="exec-ml-cell is-clickable" data-exec-box="stock" data-ex-title="Stock Valuation" data-ex-sub="Current catalog value and velocity" data-ex-i1k="Valuation" data-ex-i1v="${escapeHtml(userRestrictions.cannotSeeCost ? 'Restricted' : formatCurrency(totalValuation))}" data-ex-i2k="Active SKUs" data-ex-i2v="${cachedProducts.length.toLocaleString()}" data-ex-i3k="Units Sold" data-ex-i3v="${totalUnitsSold.toLocaleString()}" data-ex-i4k="Out of Stock" data-ex-i4v="${outOfStockCount.toLocaleString()}" role="button" tabindex="0">
+                                        <span class="exec-ml-cell-label">Stock Valuation</span>
+                                        <span class="exec-ml-cell-value">${userRestrictions.cannotSeeCost ? `${cachedProducts.length} SKUs` : formatCurrency(totalValuation)}</span>
+                                        <span class="exec-ml-cell-sub"><span>${totalUnitsSold.toLocaleString()} units sold</span></span>
+                                    </div>
+                                    <div class="exec-ml-cell is-clickable" data-exec-box="receivables" data-ex-title="Receivables Due" data-ex-sub="Unpaid balance and inventory warnings" data-ex-i1k="Pending Due" data-ex-i1v="${escapeHtml(formatCurrency(pendingRevenue))}" data-ex-i2k="Collection %" data-ex-i2v="${collectionPct}%" data-ex-i3k="Low Stock" data-ex-i3v="${lowStockCount.toLocaleString()}" data-ex-i4k="Out of Stock" data-ex-i4v="${outOfStockCount.toLocaleString()}" role="button" tabindex="0">
+                                        <span class="exec-ml-cell-label">Receivables Due</span>
+                                        <span class="exec-ml-cell-value" style="color:${pendingRevenue > 0 ? '#b45309' : '#09090b'};">${formatCurrency(pendingRevenue)}</span>
+                                        <span class="exec-ml-cell-sub"><span>${lowStockCount} low &bull; ${outOfStockCount} out</span></span>
+                                    </div>
+                                </div>
+
+                                <div class="exec-ml-body pl-morph-panel" id="dash-exec-lens-body">
+                                    ${renderExecLensMarkup(lens)}
+                                </div>
+                                <div class="pl-exact-readout" id="dash-exec-exact-readout" style="margin:0 1.4rem 1.25rem;">
+                                    <div class="pl-exact-lead">
+                                        <div class="pl-exact-title">Metric Breakdown</div>
+                                        <div class="pl-exact-sub">Select any metric above to view details</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                ` : ''}
+                    `;
+            })() : ''}
 
                 <!-- 4. INTERACTIVE 4-FORM ANALYTICS CHART + METRICS & COMPARE DRAWER -->
                 ${prefs.visibleSections.chart ? `
                     <div class="quantum-card" style="position:relative;">
                         ${secHeader('chart',
-                            prefs.chartMetric === 'COMPARE' && chartCompareMeta
-                                ? `Compare: ${escapeHtml(chartCompareMeta.labelA)} vs ${escapeHtml(chartCompareMeta.labelB)}`
-                                : `Performance: ${escapeHtml(METRIC_META[prefs.chartMetric]?.lbl || 'Revenue')}`,
-                            'Switch metric, compare any two metrics [A] vs [B], or open the Metrics Drawer',
-                            `
+                prefs.chartMetric === 'COMPARE' && chartCompareMeta
+                    ? `Compare: ${escapeHtml(chartCompareMeta.labelA)} vs ${escapeHtml(chartCompareMeta.labelB)}`
+                    : `Performance: ${escapeHtml(METRIC_META[prefs.chartMetric]?.lbl || 'Revenue')}`,
+                'Switch metric, compare any two metrics [A] vs [B], or open the Metrics Drawer',
+                `
                             <div class="chart-mode-tabs">
                                 ${[
-                                    { id: 'REVENUE', lbl: 'Revenue' },
-                                    { id: 'PROFIT', lbl: 'Profit' },
-                                    { id: 'ORDERS', lbl: 'Orders' },
-                                    { id: 'TERRITORY', lbl: 'By Territory' }
-                                ].map(m => `<button type="button" class="chart-mode-btn dash-metric-btn ${prefs.chartMetric === m.id ? 'active' : ''}" data-metric="${m.id}">${m.lbl}</button>`).join('')}
+                    { id: 'REVENUE', lbl: 'Revenue' },
+                    { id: 'PROFIT', lbl: 'Profit' },
+                    { id: 'ORDERS', lbl: 'Orders' },
+                    { id: 'TERRITORY', lbl: 'By Territory' }
+                ].map(m => `<button type="button" class="chart-mode-btn dash-metric-btn ${prefs.chartMetric === m.id ? 'active' : ''}" data-metric="${m.id}">${m.lbl}</button>`).join('')}
+                                <button type="button" class="chart-mode-btn dash-cmp-preset-btn ${prefs.chartMetric === 'COMPARE' && prefs.compareMetricA === 'REVENUE' && prefs.compareMetricB === 'PROFIT' ? 'active' : ''}" data-a="REVENUE" data-b="PROFIT">Revenue vs Profit</button>
                             </div>
-                            <button type="button" id="dash-metric-drawer-btn" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:8px; border:${!['REVENUE','PROFIT','ORDERS','TERRITORY'].includes(prefs.chartMetric) ? '1.5px solid #475569' : '1px solid #cbd5e1'}; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">
-                                <span>${prefs.chartMetric === 'COMPARE' ? `${escapeHtml(METRIC_META[prefs.compareMetricA]?.lbl || '')} vs ${escapeHtml(METRIC_META[prefs.compareMetricB]?.lbl || '')}` : (!['REVENUE','PROFIT','ORDERS','TERRITORY'].includes(prefs.chartMetric) ? escapeHtml(METRIC_META[prefs.chartMetric]?.lbl || 'More') : 'More & Compare')}</span>
+                            <button type="button" id="dash-metric-drawer-btn" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:8px; border:${!['REVENUE', 'PROFIT', 'ORDERS', 'TERRITORY'].includes(prefs.chartMetric) ? '1.5px solid #475569' : '1px solid #cbd5e1'}; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">
+                                <span>${prefs.chartMetric === 'COMPARE' ? `${escapeHtml(METRIC_META[prefs.compareMetricA]?.lbl || '')} vs ${escapeHtml(METRIC_META[prefs.compareMetricB]?.lbl || '')}` : (!['REVENUE', 'PROFIT', 'ORDERS', 'TERRITORY'].includes(prefs.chartMetric) ? escapeHtml(METRIC_META[prefs.chartMetric]?.lbl || 'More') : 'More & Compare')}</span>
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                             </button>
                         `)}
@@ -1580,20 +1911,20 @@ export const renderDashboard = async (container, workspaceId) => {
                             </div>
                             <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.9rem;">
                                 ${[
-                                    { id: 'REVENUE', lbl: 'Revenue' },
-                                    { id: 'PROFIT', lbl: 'Profit' },
-                                    { id: 'COSTING', lbl: 'Costing (COGS)' },
-                                    { id: 'LOSS', lbl: 'Loss / Deficit' },
-                                    { id: 'MARGIN', lbl: 'Margin %' },
-                                    { id: 'ORDERS', lbl: 'Orders' },
-                                    { id: 'UNITS_SOLD', lbl: 'Units Sold' },
-                                    { id: 'PAID', lbl: 'Paid Revenue' },
-                                    { id: 'PENDING', lbl: 'Pending / Unpaid' },
-                                    { id: 'TERRITORY', lbl: 'By Territory' },
-                                    { id: 'TOP_PRODUCTS', lbl: 'Top Products' },
-                                    { id: 'UNHEALTHY_PRODUCTS', lbl: 'Unhealthy Products' },
-                                    { id: 'EXPIRED_PRODUCTS', lbl: 'Expired Products' }
-                                ].map(m => `<button type="button" class="dash-metric-btn" data-metric="${m.id}" style="${pillStyle(prefs.chartMetric === m.id)}">${m.lbl}</button>`).join('')}
+                    { id: 'REVENUE', lbl: 'Revenue' },
+                    { id: 'PROFIT', lbl: 'Profit' },
+                    { id: 'COSTING', lbl: 'Costing (COGS)' },
+                    { id: 'LOSS', lbl: 'Loss / Deficit' },
+                    { id: 'MARGIN', lbl: 'Margin %' },
+                    { id: 'ORDERS', lbl: 'Orders' },
+                    { id: 'UNITS_SOLD', lbl: 'Units Sold' },
+                    { id: 'PAID', lbl: 'Paid Revenue' },
+                    { id: 'PENDING', lbl: 'Pending / Unpaid' },
+                    { id: 'TERRITORY', lbl: 'By Territory' },
+                    { id: 'TOP_PRODUCTS', lbl: 'Top Products' },
+                    { id: 'UNHEALTHY_PRODUCTS', lbl: 'Unhealthy Products' },
+                    { id: 'EXPIRED_PRODUCTS', lbl: 'Expired Products' }
+                ].map(m => `<button type="button" class="dash-metric-btn" data-metric="${m.id}" style="${pillStyle(prefs.chartMetric === m.id)}">${m.lbl}</button>`).join('')}
                             </div>
 
                             <!-- COMPARE SYSTEM: [ A ] vs [ B ] -->
@@ -1601,12 +1932,12 @@ export const renderDashboard = async (container, workspaceId) => {
                                 <div style="font-size:0.76rem; font-weight:800; color:#09090b; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.5rem;">Compare System &mdash; [ Metric A ] vs [ Metric B ]</div>
                                 <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.65rem;">
                                     ${[
-                                        { a: 'COSTING', b: 'REVENUE', lbl: 'Costing vs Revenue' },
-                                        { a: 'REVENUE', b: 'PROFIT', lbl: 'Revenue vs Profit' },
-                                        { a: 'PAID', b: 'PENDING', lbl: 'Paid vs Pending' },
-                                        { a: 'LOSS', b: 'PROFIT', lbl: 'Loss vs Profit' },
-                                        { a: 'ORDERS', b: 'UNITS_SOLD', lbl: 'Orders vs Units' }
-                                    ].map(p => `<button type="button" class="dash-cmp-preset-btn" data-a="${p.a}" data-b="${p.b}" style="${pillStyle(prefs.chartMetric === 'COMPARE' && prefs.compareMetricA === p.a && prefs.compareMetricB === p.b)}">${p.lbl}</button>`).join('')}
+                    { a: 'COSTING', b: 'REVENUE', lbl: 'Costing vs Revenue' },
+                    { a: 'REVENUE', b: 'PROFIT', lbl: 'Revenue vs Profit' },
+                    { a: 'PAID', b: 'PENDING', lbl: 'Paid vs Pending' },
+                    { a: 'LOSS', b: 'PROFIT', lbl: 'Loss vs Profit' },
+                    { a: 'ORDERS', b: 'UNITS_SOLD', lbl: 'Orders vs Units' }
+                ].map(p => `<button type="button" class="dash-cmp-preset-btn" data-a="${p.a}" data-b="${p.b}" style="${pillStyle(prefs.chartMetric === 'COMPARE' && prefs.compareMetricA === p.a && prefs.compareMetricB === p.b)}">${p.lbl}</button>`).join('')}
                                 </div>
                                 <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                                     <select id="dash-cmp-a" style="flex:1; min-width:130px; padding:6px 8px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700;">
@@ -1623,38 +1954,41 @@ export const renderDashboard = async (container, workspaceId) => {
 
                         <div style="display:${prefs.foldedSections.chart ? 'none' : 'block'};">
                             ${renderDashMultiChart(chartPoints, {
-                                mode: prefs.chartMode,
-                                strokeColor: chartStroke,
-                                isCount: chartIsCount,
-                                isPercent: chartIsPercent,
-                                compareMeta: chartCompareMeta,
-                                animate: shouldAnimate || shouldAnimateChart,
-                                height: 240
-                            })}
+                    mode: prefs.chartMode,
+                    strokeColor: chartStroke,
+                    isCount: chartIsCount,
+                    isPercent: chartIsPercent,
+                    compareMeta: chartCompareMeta,
+                    animate: shouldAnimate || shouldAnimateChart,
+                    height: chartCompareMeta ? 380 : 320
+                })}
                         </div>
                     </div>
                 ` : ''}
 
-                <!-- 5. GEOGRAPHICAL OPTION-BASED ANALYTICS -->
+                <!-- 5. GEOGRAPHICAL OPTION-BASED ANALYTICS (RANK COLORS + STYLE SWITCHER) -->
                 ${prefs.visibleSections.geography ? `
                     <div class="quantum-card">
-                        ${secHeader('geography', 'Geographical Analytics & Customer Origin', `${geoIsMulti ? 'Global Mode' : `Single Country (${escapeHtml(nativeCountry)})`} — click any row below to filter dashboard`, `
+                        ${secHeader('geography', 'Geographical Analytics and Customer Origin', `${geoIsMulti ? 'Global Mode' : `Single Country (${escapeHtml(nativeCountry)})`} — distinct color per rank, click any item to filter`, `
+                            <div class="geo-style-tabs" role="group" aria-label="Geography view style">
+                                ${[
+                        { id: 'bar', lbl: 'Bar' },
+                        { id: 'line', lbl: 'Line' },
+                        { id: 'geo', lbl: 'Geo' },
+                        { id: 'chart', lbl: 'Chart' }
+                    ].map(s => `<button type="button" class="geo-style-btn dash-geo-style-btn ${(prefs.geoStyle || 'bar') === s.id ? 'active' : ''}" data-gstyle="${s.id}">${s.lbl}</button>`).join('')}
+                            </div>
                             <a href="#/analytics/GEO_BREAKDOWN" style="font-size:0.75rem; font-weight:700; color:#09090b; text-decoration:none;">Full Geo Report &gt;</a>
                         `)}
-                        <div style="display:${prefs.foldedSections.geography ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:1rem;">
-                            ${geoIsMulti ? `
-                                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.85rem;">
-                                    <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.5rem;">Country Breakdown (${geoCountries.length})</div>
-                                    ${renderGeoList(geoCountries, 'country')}
-                                </div>
-                            ` : ''}
-                            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.85rem;">
-                                <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.5rem;">Region Performance (${geoRegions.length})</div>
-                                ${renderGeoList(geoRegions, 'region')}
-                            </div>
-                            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.85rem;">
-                                <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:0.5rem;">Sub-Region Origin (${geoSubRegions.length})</div>
-                                ${renderGeoList(geoSubRegions, 'subRegion')}
+                        <div class="pl-morph-panel" id="dash-geo-grid" style="display:${prefs.foldedSections.geography ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1.15rem;">
+                            ${geoIsMulti ? renderGeoBlock(geoCountries, 'country', 'Country Breakdown') : ''}
+                            ${renderGeoBlock(geoRegions, 'region', 'Region Performance')}
+                            ${renderGeoBlock(geoSubRegions, 'subRegion', 'Sub-Region Origin')}
+                        </div>
+                        <div class="pl-exact-readout" id="dash-geo-exact-readout" style="display:${prefs.foldedSections.geography ? 'none' : 'flex'};">
+                            <div class="pl-exact-lead">
+                                <div class="pl-exact-title">Territory Breakdown</div>
+                                <div class="pl-exact-sub">${(prefs.geoStyle || 'bar') === 'geo' ? 'Select a territory to view details' : 'Hover a territory to view details'}</div>
                             </div>
                         </div>
                     </div>
@@ -1695,8 +2029,8 @@ export const renderDashboard = async (container, workspaceId) => {
                                         <span style="color:#059669;">Paid: ${formatCurrency(paidRevenue)}</span>
                                         <span style="color:#09090b;">${collectionPct}%</span>
                                     </div>
-                                    <div style="width:100%; height:8px; background:#fef3c7; border-radius:999px; overflow:hidden; margin-bottom:0.75rem;">
-                                        <div style="width:${collectionPct}%; height:100%; background:#10b981; border-radius:999px;"></div>
+                                    <div style="width:100%; height:11px; background:#e2e8f0; border-radius:6px; overflow:hidden; margin-bottom:0.75rem;">
+                                        <div class="dash-geo-bar-fill" style="width:${collectionPct}%; height:100%; background:#3f3f46; border-radius:5px;"></div>
                                     </div>
                                     <div style="font-size:0.75rem; color:#64748b; font-weight:600;">Pending Balance: <strong style="color:#b45309;">${formatCurrency(pendingRevenue)}</strong></div>
                                 </div>
@@ -1788,8 +2122,8 @@ export const renderDashboard = async (container, workspaceId) => {
                                     <a href="#/analytics/HIGH_VALUE_INVOICE" style="font-size:0.72rem; font-weight:700; color:#09090b; text-decoration:none;">View All &gt;</a>
                                 </div>
                                 ${topInvoices.length === 0 ? '<div style="font-size:0.78rem; color:#64748b; padding:1rem 0;">No invoices in filter.</div>' : topInvoices.map(inv => {
-                                    const isPaid = String(inv.status || '').toUpperCase() === 'PAID';
-                                    return `
+                        const isPaid = String(inv.status || '').toUpperCase() === 'PAID';
+                        return `
                                         <div class="q-invoice-row" data-id="${escapeHtml(inv.id)}" data-isbus="${inv.isBusinessInvoice ? '1' : '0'}" style="display:flex; justify-content:space-between; align-items:center; padding:0.42rem 0; border-bottom:1px solid #f1f5f9; font-size:0.78rem; cursor:pointer; gap:8px;">
                                             <div style="display:flex; align-items:center; gap:8px; min-width:0;">
                                                 ${renderIconBox('', INV_SVG)}
@@ -1804,7 +2138,7 @@ export const renderDashboard = async (container, workspaceId) => {
                                             </div>
                                         </div>
                                     `;
-                                }).join('')}
+                    }).join('')}
                             </div>
                         </div>
                     </div>
@@ -1820,24 +2154,223 @@ export const renderDashboard = async (container, workspaceId) => {
             </div>
         `;
 
-        wireEventListeners(currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices);
+        window.__plDashGeoRenderer = { geoCountries, geoRegions, geoSubRegions, geoIsMulti, renderGeoBlock };
+        wireEventListeners(currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices, {
+            prevAnalyzerNode: _prevAnalyzerNode,
+            prevInsightsNode: _prevInsightsNode,
+            prevScrollY: _prevScrollY,
+            prevHasRoot: _prevHasRoot
+        });
     };
 
-    const wireEventListeners = (currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices) => {
+    const wireEventListeners = (currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices, preserved = {}) => {
+        const {
+            prevAnalyzerNode: _prevAnalyzerNode = null,
+            prevInsightsNode: _prevInsightsNode = null,
+            prevScrollY: _prevScrollY = 0,
+            prevHasRoot: _prevHasRoot = false
+        } = preserved;
         const root = container.querySelector('#quantum-dash-root');
         if (!root) return;
+
+        if (Array.isArray(window.__dashPanCleanups) && window.__dashPanCleanups.length > 0) {
+            window.__dashPanCleanups.forEach(fn => { try { fn(); } catch (_) { } });
+            window.__dashPanCleanups = [];
+        }
 
         bindDashMultiChart(root, (newMode) => {
             prefs.chartMode = newMode;
             savePrefs();
         });
 
+        const morphPanelUpdate = (el, html, afterFn) => {
+            if (!el) return;
+            const prevH = el.getBoundingClientRect().height;
+            el.style.minHeight = prevH > 0 ? `${Math.round(prevH)}px` : '';
+            el.style.opacity = '0.6';
+            el.innerHTML = html;
+            if (typeof afterFn === 'function') afterFn();
+            requestAnimationFrame(() => {
+                el.style.transition = 'opacity 0.2s ease';
+                el.style.opacity = '1';
+                setTimeout(() => {
+                    el.style.minHeight = '';
+                    el.style.transition = '';
+                }, 240);
+            });
+        };
+
+        root.querySelectorAll('.dash-lens-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const nextLens = btn.getAttribute('data-lens') || 'financials';
+                if (nextLens === prefs.execLens) return;
+                prefs.execLens = nextLens;
+                savePrefs();
+                root.querySelectorAll('.dash-lens-btn').forEach(b => b.classList.toggle('active', b === btn));
+                const bodyEl = root.querySelector('#dash-exec-lens-body');
+                if (bodyEl && typeof window.__plRenderExecLens === 'function') {
+                    morphPanelUpdate(bodyEl, window.__plRenderExecLens(nextLens));
+                }
+            });
+        });
+
+        root.querySelector('#dash-quick-cmp-rev-prof')?.addEventListener('click', () => {
+            prefs.compareMetricA = 'REVENUE';
+            prefs.compareMetricB = 'PROFIT';
+            prefs.chartMetric = 'COMPARE';
+            prefs.chartMode = 'bar';
+            prefs.visibleSections.chart = true;
+            prefs.foldedSections.chart = false;
+            shouldAnimateChart = true;
+            savePrefs();
+            computeAndRender();
+            const chartEl = container.querySelector('.dash-chart-engine');
+            if (chartEl) chartEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        const bindGeoInteractive = () => {
+            root.querySelectorAll('.dash-geo-hover').forEach(el => {
+                el.addEventListener('mouseenter', () => showGeoExact(el, false));
+                el.addEventListener('mousemove', () => showGeoExact(el, false));
+            });
+            root.querySelectorAll('.dash-geo-box-click').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    root.querySelectorAll('.dash-geo-box-click').forEach(b => b.classList.remove('is-exact-active'));
+                    el.classList.add('is-exact-active');
+                    showGeoExact(el, true);
+                });
+            });
+            root.querySelectorAll('.dash-geo-row:not(.dash-geo-box-click)').forEach(row => {
+                row.addEventListener('click', () => {
+                    const t = row.getAttribute('data-geo-type');
+                    const v = row.getAttribute('data-geo-val');
+                    if (t === 'country' && geoIsMulti) {
+                        prefs.geoCountry = prefs.geoCountry.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
+                        prefs.geoRegion = 'ALL';
+                        prefs.geoSubRegion = 'ALL';
+                    } else if (t === 'region') {
+                        prefs.geoRegion = prefs.geoRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
+                        prefs.geoSubRegion = 'ALL';
+                    } else if (t === 'subRegion') {
+                        prefs.geoSubRegion = prefs.geoSubRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
+                    }
+                    savePrefs();
+                    computeAndRender();
+                });
+            });
+        };
+
+        root.querySelectorAll('.dash-geo-style-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const nextStyle = btn.getAttribute('data-gstyle') || 'bar';
+                if (nextStyle === prefs.geoStyle) return;
+                prefs.geoStyle = nextStyle;
+                savePrefs();
+                root.querySelectorAll('.dash-geo-style-btn').forEach(b => b.classList.toggle('active', b === btn));
+                const geoGrid = root.querySelector('#dash-geo-grid');
+                const geoCtx = window.__plDashGeoRenderer;
+                if (geoGrid && geoCtx) {
+                    const nextHtml = `${geoCtx.geoIsMulti ? geoCtx.renderGeoBlock(geoCtx.geoCountries, 'country', 'Country Breakdown') : ''}${geoCtx.renderGeoBlock(geoCtx.geoRegions, 'region', 'Region Performance')}${geoCtx.renderGeoBlock(geoCtx.geoSubRegions, 'subRegion', 'Sub-Region Origin')}`;
+                    const subEl = root.querySelector('#dash-geo-exact-readout .pl-exact-sub');
+                    if (subEl) subEl.textContent = nextStyle === 'geo' ? 'Select a territory to view details' : 'Hover a territory to view details';
+                    morphPanelUpdate(geoGrid, nextHtml, bindGeoInteractive);
+                }
+            });
+        });
+
+        // Multi-Level Executive Analysis: Click any box to inspect exact breakdown
+        const execReadoutEl = root.querySelector('#dash-exec-exact-readout');
+        root.querySelectorAll('.exec-ml-cell.is-clickable').forEach(cell => {
+            cell.addEventListener('click', () => {
+                root.querySelectorAll('.exec-ml-cell').forEach(c => c.classList.remove('pl-exact-selected'));
+                cell.classList.add('pl-exact-selected');
+                if (!execReadoutEl) return;
+                const pairs = [
+                    { k: cell.getAttribute('data-ex-i1k'), v: cell.getAttribute('data-ex-i1v') },
+                    { k: cell.getAttribute('data-ex-i2k'), v: cell.getAttribute('data-ex-i2v') },
+                    { k: cell.getAttribute('data-ex-i3k'), v: cell.getAttribute('data-ex-i3v') },
+                    { k: cell.getAttribute('data-ex-i4k'), v: cell.getAttribute('data-ex-i4v') }
+                ].filter(p => p.k);
+                execReadoutEl.className = 'pl-exact-readout is-pinned';
+                execReadoutEl.innerHTML = `
+                    <div class="pl-exact-lead">
+                        <div class="pl-exact-title">${escapeHtml(cell.getAttribute('data-ex-title') || '')}</div>
+                        <div class="pl-exact-sub">${escapeHtml(cell.getAttribute('data-ex-sub') || '')}</div>
+                    </div>
+                    <div class="pl-exact-items">
+                        ${pairs.map(p => `
+                            <div class="pl-exact-item">
+                                <span class="pl-exact-k">${escapeHtml(p.k)}</span>
+                                <span class="pl-exact-v">${escapeHtml(p.v || '0')}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            });
+        });
+
+        // Geographical Analytics: Live hover for Bar/Line/Chart, click-to-inspect for Geo tiles
+        const geoReadoutEl = root.querySelector('#dash-geo-exact-readout');
+        const showGeoExact = (el, isPinned = false) => {
+            if (!geoReadoutEl || !el) return;
+            const gType = el.getAttribute('data-geo-type') || '';
+            const gVal = el.getAttribute('data-geo-val') || '';
+            const gRank = el.getAttribute('data-geo-rank') || '';
+            const gColor = el.getAttribute('data-geo-color') || '#18181b';
+            geoReadoutEl.className = `pl-exact-readout ${isPinned ? 'is-pinned' : 'is-live'}`;
+            geoReadoutEl.innerHTML = `
+                <div class="pl-exact-lead" style="flex-direction:row; align-items:center; gap:0.65rem;">
+                    <span class="geo-rank-badge" style="background:${escapeHtml(gColor)};">#${escapeHtml(gRank)}</span>
+                    <div style="display:flex; flex-direction:column; gap:1px;">
+                        <div class="pl-exact-title">${escapeHtml(gVal)}</div>
+                        <div class="pl-exact-sub">${isPinned ? 'Selected territory' : 'Territory performance'}</div>
+                    </div>
+                </div>
+                <div class="pl-exact-items">
+                    <div class="pl-exact-item"><span class="pl-exact-k">Exact Revenue</span><span class="pl-exact-v">${escapeHtml(el.getAttribute('data-geo-rev') || '0')}</span></div>
+                    <div class="pl-exact-item"><span class="pl-exact-k">Rank Share</span><span class="pl-exact-v" style="color:${escapeHtml(gColor)};">${escapeHtml(el.getAttribute('data-geo-share') || '0%')}</span></div>
+                    <div class="pl-exact-item"><span class="pl-exact-k">Accounts</span><span class="pl-exact-v">${escapeHtml(el.getAttribute('data-geo-accts') || '0')}</span></div>
+                    <div class="pl-exact-item"><span class="pl-exact-k">Invoices</span><span class="pl-exact-v">${escapeHtml(el.getAttribute('data-geo-invs') || '0')}</span></div>
+                    <div class="pl-exact-item"><span class="pl-exact-k">Paid Rate</span><span class="pl-exact-v">${escapeHtml(el.getAttribute('data-geo-paid') || '0%')}</span></div>
+                    <div class="pl-exact-item"><span class="pl-exact-k">Top Buyer</span><span class="pl-exact-v">${escapeHtml(el.getAttribute('data-geo-buyer') || '—')}</span></div>
+                    <button type="button" class="pl-exact-action" id="dash-geo-apply-filter-btn">Filter View</button>
+                </div>
+            `;
+            geoReadoutEl.querySelector('#dash-geo-apply-filter-btn')?.addEventListener('click', () => {
+                if (gType === 'country' && geoIsMulti) {
+                    prefs.geoCountry = prefs.geoCountry.toLowerCase() === gVal.toLowerCase() ? 'ALL' : gVal;
+                    prefs.geoRegion = 'ALL';
+                    prefs.geoSubRegion = 'ALL';
+                } else if (gType === 'region') {
+                    prefs.geoRegion = prefs.geoRegion.toLowerCase() === gVal.toLowerCase() ? 'ALL' : gVal;
+                    prefs.geoSubRegion = 'ALL';
+                } else if (gType === 'subRegion') {
+                    prefs.geoSubRegion = prefs.geoSubRegion.toLowerCase() === gVal.toLowerCase() ? 'ALL' : gVal;
+                }
+                savePrefs();
+                computeAndRender();
+            });
+        };
+
+        bindGeoInteractive();
+
         root.querySelectorAll('.dash-fold-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const sec = btn.getAttribute('data-sec');
-                prefs.foldedSections[sec] = !prefs.foldedSections[sec];
+                const isFolded = !prefs.foldedSections[sec];
+                prefs.foldedSections[sec] = isFolded;
                 savePrefs();
-                computeAndRender();
+                btn.setAttribute('aria-expanded', String(!isFolded));
+                const chev = btn.querySelector('svg');
+                if (chev) chev.style.transform = isFolded ? 'rotate(-90deg)' : '';
+                const card = btn.closest('.quantum-card');
+                if (card) {
+                    Array.from(card.children).forEach((child, idx) => {
+                        if (idx === 0) return;
+                        child.style.display = isFolded ? 'none' : '';
+                    });
+                }
             });
         });
 
@@ -2043,25 +2576,6 @@ export const renderDashboard = async (container, workspaceId) => {
             computeAndRender();
         });
 
-        root.querySelectorAll('.dash-geo-row').forEach(row => {
-            row.addEventListener('click', () => {
-                const t = row.getAttribute('data-geo-type');
-                const v = row.getAttribute('data-geo-val');
-                if (t === 'country' && geoIsMulti) {
-                    prefs.geoCountry = prefs.geoCountry.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
-                    prefs.geoRegion = 'ALL';
-                    prefs.geoSubRegion = 'ALL';
-                } else if (t === 'region') {
-                    prefs.geoRegion = prefs.geoRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
-                    prefs.geoSubRegion = 'ALL';
-                } else if (t === 'subRegion') {
-                    prefs.geoSubRegion = prefs.geoSubRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
-                }
-                savePrefs();
-                computeAndRender();
-            });
-        });
-
         root.querySelector('#dash-clear-all-filters')?.addEventListener('click', () => {
             if (geoIsMulti) prefs.geoCountry = 'ALL';
             prefs.geoRegion = 'ALL';
@@ -2093,40 +2607,52 @@ export const renderDashboard = async (container, workspaceId) => {
 
         const analyzerMount = root.querySelector('#pl-server-exec-analyzer');
         if (analyzerMount) {
-            if (typeof container._execAnalyzerCleanup === 'function') {
-                try { container._execAnalyzerCleanup(); } catch (_) {}
+            if (_prevAnalyzerNode && _prevAnalyzerNode.childElementCount > 0) {
+                analyzerMount.replaceWith(_prevAnalyzerNode);
+            } else {
+                if (typeof container._execAnalyzerCleanup === 'function') {
+                    try { container._execAnalyzerCleanup(); } catch (_) { }
+                }
+                container._execAnalyzerCleanup = mountExecutiveOverviewAnalyzer(analyzerMount, {
+                    workspaceUuid: window.__activeWorkspace?.workspaceUuid || null,
+                    fallbackProducts: cachedProducts,
+                    fallbackInvoices: allInvoices
+                });
             }
-            container._execAnalyzerCleanup = mountExecutiveOverviewAnalyzer(analyzerMount, {
-                workspaceUuid: window.__activeWorkspace?.workspaceUuid || null,
-                fallbackProducts: cachedProducts,
-                fallbackInvoices: allInvoices
-            });
         }
 
         const ciContainer = root.querySelector('#calculative-insights-root');
         if (ciContainer && prefs.visibleSections.insights && !prefs.foldedSections.insights) {
-            try {
-                const insightsWorkspace = new CalculativeInsightsWorkspace({
-                    containerId: 'calculative-insights-root',
-                    workspaceId,
-                    data: {
-                        products: cachedProducts,
-                        categories: cachedCategories,
-                        invoices: filteredInvoices,
-                        customers: cachedCustomers,
-                        businesses: cachedBusinesses,
-                        restrictions: userRestrictions
-                    },
-                    currentScope: {
-                        startMs: currentRange.start,
-                        endMs: currentRange.end,
-                        label: currentRange.label
-                    }
-                });
-                insightsWorkspace.render();
-            } catch (e) {
-                console.error('[Dashboard] Insights mount warning:', e);
+            if (_prevInsightsNode && _prevInsightsNode.childElementCount > 0 && !shouldAnimate) {
+                ciContainer.replaceWith(_prevInsightsNode);
+            } else {
+                try {
+                    const insightsWorkspace = new CalculativeInsightsWorkspace({
+                        containerId: 'calculative-insights-root',
+                        workspaceId,
+                        data: {
+                            products: cachedProducts,
+                            categories: cachedCategories,
+                            invoices: filteredInvoices,
+                            customers: cachedCustomers,
+                            businesses: cachedBusinesses,
+                            restrictions: userRestrictions
+                        },
+                        currentScope: {
+                            startMs: currentRange.start,
+                            endMs: currentRange.end,
+                            label: currentRange.label
+                        }
+                    });
+                    insightsWorkspace.render();
+                } catch (e) {
+                    console.error('[Dashboard] Insights mount warning:', e);
+                }
             }
+        }
+
+        if (_prevHasRoot && Math.abs(window.scrollY - _prevScrollY) > 2) {
+            window.scrollTo({ top: _prevScrollY, behavior: 'instant' });
         }
 
         if (container._dashOutsideHandler) {
@@ -2203,6 +2729,26 @@ export const renderDashboard = async (container, workspaceId) => {
 
     computeAndRender();
     await fetchLiveData(false);
+
+    // Real-time automatic server/worker activity updates (no manual refresh required)
+    if (container._dashRealtimeCleanup) {
+        try { container._dashRealtimeCleanup(); } catch (_) {}
+    }
+    let rtTimer = null;
+    const onRealtimeChange = () => {
+        if (!document.body.contains(container)) return;
+        clearTimeout(rtTimer);
+        rtTimer = setTimeout(() => {
+            if (document.body.contains(container)) fetchLiveData(false);
+        }, 450);
+    };
+    window.addEventListener('pl:supabase-sync-update', onRealtimeChange);
+    window.addEventListener('pl:workspace-data-changed', onRealtimeChange);
+    container._dashRealtimeCleanup = () => {
+        clearTimeout(rtTimer);
+        window.removeEventListener('pl:supabase-sync-update', onRealtimeChange);
+        window.removeEventListener('pl:workspace-data-changed', onRealtimeChange);
+    };
 };
 
 export const renderOverview = renderDashboard;
