@@ -95,31 +95,31 @@ function injectStyles() {
         }
         .pl-an-seg {
             display: inline-flex;
-            border: 1px solid #e2e8f0;
-            border-radius: 9px;
+            border: 1px solid var(--border-color, #e2e8f0);
+            border-radius: 10px;
             padding: 3px;
-            background: #F4F5F6;
+            background: var(--surface-secondary, #F1F4F8);
             gap: 2px;
         }
         .pl-an-seg button {
-            height: 26px;
+            height: 28px;
             padding: 0 10px;
             border: 1px solid transparent;
-            border-radius: 6px;
+            border-radius: 7px;
             background: transparent;
-            color: #64748b;
+            color: var(--text-secondary, #64748b);
             font-size: 11px;
             font-weight: 600;
             cursor: pointer;
             transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
         }
         .pl-an-seg button:hover {
-            color: #09090b;
+            color: var(--text-primary, #17191d);
         }
         .pl-an-seg button.active {
-            background: #ffffff;
-            border-color: #cbd5e1;
-            color: #09090b;
+            background: var(--bg-card, #ffffff);
+            border-color: var(--border-color, #cbd5e1);
+            color: var(--text-primary, #17191d);
             font-weight: 700;
         }
         .pl-an-vel-scroll {
@@ -232,16 +232,16 @@ function injectStyles() {
         .pl-an-bar-track {
             height: 11px;
             border-radius: 6px;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
+            background: var(--surface-secondary, #f1f4f8);
+            border: 1px solid var(--border-color, #e5e7eb);
             overflow: hidden;
             display: flex;
         }
         .pl-an-bar-fill {
             height: 100%;
             transform-origin: left center;
-            transition: width 0.72s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-            animation: plBarGrowX 0.85s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+            transition: width 0.52s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+            animation: plBarGrowX 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         }
         .pl-an-bar-row {
             display: flex;
@@ -252,19 +252,46 @@ function injectStyles() {
         .pl-an-vel-svg .pl-an-vel-bar {
             transition: opacity 0.18s ease, transform 0.18s ease;
             cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
         .pl-an-vel-svg:hover .pl-an-vel-bar {
-            opacity: 0.42;
+            opacity: 0.45;
         }
-        .pl-an-vel-svg .pl-an-vel-bar:hover {
+        .pl-an-vel-svg .pl-an-vel-bar:hover,
+        .pl-an-vel-svg .pl-an-vel-bar.is-selected {
             opacity: 1 !important;
         }
+        .pl-an-vel-svg .pl-an-vel-bar.is-selected rect {
+            stroke: var(--text-primary, #17191d);
+            stroke-width: 1.5;
+        }
         .pl-an-vel-val {
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
-            fill: #334155;
+            fill: var(--text-primary, #17191d);
             transition: opacity 0.18s ease;
         }
+        .pl-an-vel-axis {
+            font-size: 10px;
+            font-weight: 600;
+            fill: var(--text-secondary, #64748b);
+        }
+        .pl-an-vel-grid {
+            stroke: var(--border-color, #e5e7eb);
+        }
+        .pl-an-vel-base {
+            stroke: var(--border-strong, #cbd5e1);
+        }
+        @media (max-width: 1024px) {
+            .pl-an-wrap::after,
+            .pl-an-kpi::after { display: none !important; animation: none !important; }
+            .pl-an-kpi:hover { transform: none; box-shadow: none; }
+            .pl-an-vel-svg:hover .pl-an-vel-bar { opacity: 1; }
+            .pl-an-vel-svg.has-selection .pl-an-vel-bar:not(.is-selected) { opacity: 0.42; }
+        }
+        [data-pl-reduced-motion="true"] .pl-an-wrap::after,
+        [data-pl-reduced-motion="true"] .pl-an-kpi::after,
+        [data-pl-reduced-motion="true"] .pl-an-bar-fill { animation: none !important; transition: none !important; }
         .pl-an-bar-labels {
             display: flex;
             justify-content: space-between;
@@ -306,23 +333,27 @@ function timeAgo(ts) {
 
 function renderTrendSvg(trend = []) {
     if (!Array.isArray(trend) || trend.length === 0) {
-        return `<div style="padding:48px 12px; text-align:center; font-size:12px; color:var(--text-secondary,#64748b);">No invoice activity recorded for this window yet.</div>`;
+        return `<div style="padding:36px 12px; text-align:center; font-size:12px; color:var(--text-secondary,#64748b);">No invoice activity recorded for this window yet.</div>`;
     }
-    const barW = 46;
-    const barGap = 18;
-    const padL = 56;
-    const padR = 24;
-    const padTop = 26;
-    const padBot = 32;
-    const minW = 640;
-    const contentW = padL + padR + trend.length * barW + Math.max(0, trend.length - 1) * barGap;
+    const isMobile = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 1024px)').matches;
+    const count = trend.length;
+    const barW = isMobile ? (count <= 4 ? 38 : (count <= 7 ? 28 : 30)) : 46;
+    const barGap = isMobile ? (count <= 4 ? 22 : 12) : 18;
+    const padL = isMobile ? 42 : 56;
+    const padR = isMobile ? 12 : 24;
+    const padTop = isMobile ? 22 : 26;
+    const padBot = isMobile ? 26 : 32;
+    const minW = isMobile ? Math.min(340, Math.max(280, window.innerWidth - 78)) : 640;
+    const contentW = padL + padR + count * barW + Math.max(0, count - 1) * barGap;
+    const needsScroll = isMobile && count > 7 && contentW > minW;
     const W = Math.max(minW, contentW);
-    const H = 224;
+    const H = isMobile ? 174 : 224;
     const maxVal = Math.max(...trend.map((t) => Number(t.revenue || 0)), 1);
     const plotW = W - padL - padR;
     const plotH = H - padTop - padBot;
-    const totalBarsW = trend.length * barW + Math.max(0, trend.length - 1) * barGap;
+    const totalBarsW = count * barW + Math.max(0, count - 1) * barGap;
     const startX = padL + Math.max(0, (plotW - totalBarsW) / 2);
+    const labelStep = isMobile && count > 10 ? 2 : 1;
     const fmtCompact = (v) => {
         if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
         if (v >= 1_000) return `${(v / 1_000).toFixed(v >= 10_000 ? 0 : 1)}k`;
@@ -335,12 +366,19 @@ function renderTrendSvg(trend = []) {
         const x = startX + i * (barW + barGap);
         const y = padTop + plotH - h;
         const isPeak = rev === maxVal && rev > 0;
-        const fillColor = isPeak ? '#3f3f46' : '#64748b';
-        const lbl = `<text x="${(x + barW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(t.day || '')}</text>`;
-        const valLbl = `<text class="pl-an-vel-val" x="${(x + barW / 2).toFixed(1)}" y="${Math.max(13, y - 7).toFixed(1)}" text-anchor="middle">${escapeHtml(fmtCompact(rev))}</text>`;
+        const fillColor = isPeak ? 'var(--pl-chart-peak, #17191d)' : 'var(--pl-chart-bar, #64748b)';
+        const showAxisLbl = (i % labelStep === 0) || i === count - 1;
+        const lbl = showAxisLbl
+            ? `<text class="pl-an-vel-axis" x="${(x + barW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${escapeHtml(t.day || '')}</text>`
+            : '';
+        const showValLbl = !isMobile || count <= 8 || isPeak;
+        const valLbl = showValLbl
+            ? `<text class="pl-an-vel-val" x="${(x + barW / 2).toFixed(1)}" y="${Math.max(12, y - 6).toFixed(1)}" text-anchor="middle">${escapeHtml(fmtCompact(rev))}</text>`
+            : '';
         return `
-            <g class="pl-an-vel-bar" data-day="${escapeHtml(t.day || '')}" data-rev="${rev}" data-orders="${Number(t.orders || 0)}">
-                <rect class="dash-bar-rise" style="animation-delay:${Math.min(i * 32, 420)}ms;" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fillColor}">
+            <g class="pl-an-vel-bar" role="button" tabindex="0" aria-label="${escapeHtml(t.day || '')}: ${escapeHtml(formatCurrency(rev))}" data-day="${escapeHtml(t.day || '')}" data-rev="${rev}" data-orders="${Number(t.orders || 0)}">
+                <rect x="${(x - 6).toFixed(1)}" y="${padTop}" width="${(barW + 12).toFixed(1)}" height="${plotH + padBot}" fill="transparent"></rect>
+                <rect class="dash-bar-rise" style="animation-delay:${Math.min(i * 28, 360)}ms;" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fillColor}">
                     <title>${escapeHtml(t.day)}: ${escapeHtml(formatCurrency(rev))} (${t.orders || 0} orders)</title>
                 </rect>
                 ${valLbl}
@@ -349,15 +387,19 @@ function renderTrendSvg(trend = []) {
         `;
     }).join('');
 
+    const svgStyle = needsScroll
+        ? `width:${W}px; height:${H}px; display:block;`
+        : `width:100%; height:${H}px; display:block;`;
+
     return `
-        <div class="pl-an-vel-scroll" data-vel-scroll="1" title="Scroll horizontally or right-click and drag to pan">
-            <svg class="pl-an-vel-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="width:${W > minW ? W + 'px' : '100%'}; min-width:100%; height:228px; display:block;">
-                <line x1="${padL}" y1="${padTop}" x2="${W - padR}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>
-                <line x1="${padL}" y1="${padTop + plotH / 2}" x2="${W - padR}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>
-                <line x1="${padL}" y1="${padTop + plotH}" x2="${W - padR}" y2="${padTop + plotH}" stroke="#cbd5e1" stroke-width="1.2"/>
-                <text x="${padL - 8}" y="${padTop + 4}" text-anchor="end" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(fmtCompact(maxVal))}</text>
-                <text x="${padL - 8}" y="${padTop + plotH / 2 + 4}" text-anchor="end" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(fmtCompact(maxVal / 2))}</text>
-                <text x="${padL - 8}" y="${padTop + plotH + 4}" text-anchor="end" font-size="10" font-weight="600" fill="#64748b">0</text>
+        <div class="pl-an-vel-scroll" data-vel-scroll="1" title="${isMobile ? 'Tap a bar to view details' : 'Scroll horizontally or right-click and drag to pan'}">
+            <svg class="pl-an-vel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="${svgStyle}">
+                <line class="pl-an-vel-grid" x1="${padL}" y1="${padTop}" x2="${W - padR}" y2="${padTop}" stroke-dasharray="3,3" stroke-width="1"/>
+                <line class="pl-an-vel-grid" x1="${padL}" y1="${padTop + plotH / 2}" x2="${W - padR}" y2="${padTop + plotH / 2}" stroke-dasharray="3,3" stroke-width="1"/>
+                <line class="pl-an-vel-base" x1="${padL}" y1="${padTop + plotH}" x2="${W - padR}" y2="${padTop + plotH}" stroke-width="1.2"/>
+                <text class="pl-an-vel-axis" x="${padL - 7}" y="${padTop + 4}" text-anchor="end">${escapeHtml(fmtCompact(maxVal))}</text>
+                <text class="pl-an-vel-axis" x="${padL - 7}" y="${padTop + plotH / 2 + 4}" text-anchor="end">${escapeHtml(fmtCompact(maxVal / 2))}</text>
+                <text class="pl-an-vel-axis" x="${padL - 7}" y="${padTop + plotH + 4}" text-anchor="end">0</text>
                 ${bars}
             </svg>
         </div>
@@ -462,7 +504,7 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                     <div class="pl-an-card">
                         <div class="pl-an-card-title">
                             <span>Revenue Velocity (${escapeHtml(activePeriod.toUpperCase())})</span>
-                            <span style="text-transform:none; font-weight:600; color:#64748b;">${(() => {
+                            <span style="text-transform:none; font-weight:600; color:var(--text-secondary, #64748b);">${(() => {
                                 const tr = Array.isArray(d.trend) ? d.trend : [];
                                 const sum = tr.reduce((s, t) => s + Number(t.revenue || 0), 0);
                                 return tr.length === 0 ? 'No activity' : `${tr.length} day${tr.length === 1 ? '' : 's'} &bull; ${escapeHtml(formatCurrency(sum))}`;
@@ -477,12 +519,12 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                             <span>Retail ${retailPct.toFixed(0)}% / B2B ${b2bPct.toFixed(0)}%</span>
                         </div>
                         <div class="pl-an-bar-track" style="height:13px;">
-                            <div class="pl-an-bar-fill pl-an-ch-seg" data-ch-name="Retail" data-ch-val="${retailRev}" data-ch-pct="${retailPct.toFixed(1)}" style="width:${retailPct.toFixed(1)}%; background:#27272a; cursor:pointer;" title="Retail ${retailPct.toFixed(1)}%"></div>
-                            <div class="pl-an-bar-fill pl-an-ch-seg" data-ch-name="B2B" data-ch-val="${b2bRev}" data-ch-pct="${b2bPct.toFixed(1)}" style="width:${b2bPct.toFixed(1)}%; background:#94a3b8; animation-delay:120ms; cursor:pointer;" title="B2B ${b2bPct.toFixed(1)}%"></div>
+                            <div class="pl-an-bar-fill pl-an-ch-seg" role="button" tabindex="0" data-ch-name="Retail" data-ch-val="${retailRev}" data-ch-pct="${retailPct.toFixed(1)}" style="width:${retailPct.toFixed(1)}%; background:var(--pl-chart-peak, #17191d); cursor:pointer;" title="Retail ${retailPct.toFixed(1)}%"></div>
+                            <div class="pl-an-bar-fill pl-an-ch-seg" role="button" tabindex="0" data-ch-name="B2B" data-ch-val="${b2bRev}" data-ch-pct="${b2bPct.toFixed(1)}" style="width:${b2bPct.toFixed(1)}%; background:var(--pl-chart-bar, #64748b); animation-delay:120ms; cursor:pointer;" title="B2B ${b2bPct.toFixed(1)}%"></div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:14px; font-size:11px; color:#52525b; font-weight:600; margin-top:-2px;">
-                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:#27272a;"></span>Retail ${retailPct.toFixed(0)}%</span>
-                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:#94a3b8;"></span>B2B ${b2bPct.toFixed(0)}%</span>
+                        <div style="display:flex; align-items:center; gap:14px; font-size:11px; color:var(--text-secondary, #64748b); font-weight:600; margin-top:-2px;">
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:var(--pl-chart-peak, #17191d);"></span>Retail ${retailPct.toFixed(0)}%</span>
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:var(--pl-chart-bar, #64748b);"></span>B2B ${b2bPct.toFixed(0)}%</span>
                         </div>
                         <div style="display:flex; flex-direction:column; gap:12px; margin-top:4px;">
                             ${cats.length === 0
@@ -510,7 +552,7 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
                 <div class="pl-exact-readout" id="pl-an-exact-readout">
                     <div class="pl-exact-lead">
                         <div class="pl-exact-title">Summary Breakdown</div>
-                        <div class="pl-exact-sub">Hover a bar or select a metric to view details</div>
+                        <div class="pl-exact-sub">Tap a bar or select a metric to view details</div>
                     </div>
                 </div>
 
@@ -580,53 +622,69 @@ export function mountExecutiveOverviewAnalyzer(mountEl, { workspaceUuid, fallbac
             });
         }
 
+        const velSvg = mountEl.querySelector('.pl-an-vel-svg');
         mountEl.querySelectorAll('.pl-an-vel-bar').forEach((bar) => {
-            const showBar = () => {
+            const showBar = (pin = false) => {
                 const day = bar.getAttribute('data-day') || '';
                 const rev = Number(bar.getAttribute('data-rev') || 0);
                 const orders = Number(bar.getAttribute('data-orders') || 0);
                 const share = trendSum > 0 ? (rev / trendSum) * 100 : 0;
                 const vsAvg = rev - trendAvg;
-                setReadout('is-live', '', day, 'Daily revenue performance', [
+                if (pin && velSvg) {
+                    mountEl.querySelectorAll('.pl-an-vel-bar').forEach((el) => el.classList.remove('is-selected'));
+                    mountEl.querySelectorAll('.pl-an-kpi').forEach((el) => el.classList.remove('pl-exact-selected'));
+                    bar.classList.add('is-selected');
+                    velSvg.classList.add('has-selection');
+                }
+                setReadout(pin ? 'is-pinned' : 'is-live', '', day, 'Daily revenue performance', [
                     { k: 'Revenue', v: formatCurrency(rev) },
                     { k: 'Orders', v: orders.toLocaleString() },
                     { k: 'Share', v: `${share.toFixed(2)}%` },
                     { k: 'Vs Average', v: `${vsAvg >= 0 ? '+' : ''}${formatCurrency(vsAvg)}` }
                 ]);
             };
-            bar.addEventListener('mouseenter', showBar);
-            bar.addEventListener('mousemove', showBar);
+            bar.addEventListener('mouseenter', () => showBar(false));
+            bar.addEventListener('mousemove', () => showBar(false));
+            bar.addEventListener('click', () => showBar(true));
+            bar.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    showBar(true);
+                }
+            });
         });
 
         mountEl.querySelectorAll('.pl-an-ch-seg').forEach((seg) => {
-            const showCh = () => {
+            const showCh = (pin = false) => {
                 const nm = seg.getAttribute('data-ch-name') || '';
                 const val = Number(seg.getAttribute('data-ch-val') || 0);
                 const pct = seg.getAttribute('data-ch-pct') || '0.0';
-                setReadout('is-live', '', `${nm} Channel`, 'Revenue allocation', [
+                setReadout(pin ? 'is-pinned' : 'is-live', '', `${nm} Channel`, 'Revenue allocation', [
                     { k: 'Revenue', v: formatCurrency(val) },
                     { k: 'Share', v: `${pct}%` },
                     { k: 'Total Scope', v: formatCurrency(totalRev) }
                 ]);
             };
-            seg.addEventListener('mouseenter', showCh);
-            seg.addEventListener('mousemove', showCh);
+            seg.addEventListener('mouseenter', () => showCh(false));
+            seg.addEventListener('mousemove', () => showCh(false));
+            seg.addEventListener('click', () => showCh(true));
         });
 
         mountEl.querySelectorAll('.pl-an-cat-row').forEach((row) => {
-            const showCat = () => {
+            const showCat = (pin = false) => {
                 const nm = row.getAttribute('data-cat-name') || '';
                 const val = Number(row.getAttribute('data-cat-val') || 0);
                 const skus = Number(row.getAttribute('data-cat-skus') || 0);
                 const share = catTotalVal > 0 ? (val / catTotalVal) * 100 : 0;
-                setReadout('is-live', '', nm, 'Category inventory valuation', [
+                setReadout(pin ? 'is-pinned' : 'is-live', '', nm, 'Category inventory valuation', [
                     { k: 'Stock Value', v: formatCurrency(val) },
                     { k: 'SKUs', v: skus.toLocaleString() },
                     { k: 'Share', v: `${share.toFixed(2)}%` }
                 ]);
             };
-            row.addEventListener('mouseenter', showCat);
-            row.addEventListener('mousemove', showCat);
+            row.addEventListener('mouseenter', () => showCat(false));
+            row.addEventListener('mousemove', () => showCat(false));
+            row.addEventListener('click', () => showCat(true));
         });
 
         const kpiDetails = {

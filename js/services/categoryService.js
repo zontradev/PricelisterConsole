@@ -1,7 +1,7 @@
 import { createRepository, firestoreService } from '../../firebase/firestore.js';
 import { generateUniqueId } from '../utils/idGenerator.js';
 import { Category } from '../../DataModel.js';
-import { validateCategory } from '../schemas/categorySchema.js';
+import { validateCategory } from '../schemas/schemas.js';
 
 export const getCategoryService = (workspaceId) => {
     const repo = createRepository('Categories', workspaceId);

@@ -11,7 +11,7 @@ import { getSettingsService } from '../services/settingsService.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { showAlert } from '../alert-handler.js';
 import { getAppCurrencySymbol } from '../utilities.js';
-import { VALID_DEPLOY_COUNTRIES, VALID_BRANDING_MODES } from '../schemas/customerPanelSchema.js';
+import { VALID_DEPLOY_COUNTRIES, VALID_BRANDING_MODES } from '../schemas/schemas.js';
 import { draftManager } from '../services/draftManager.js';
 
 export const BENCHMARK_EXCHANGE_RATES = {

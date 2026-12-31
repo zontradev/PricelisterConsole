@@ -8,6 +8,8 @@ import { storageService } from '../../supabase/storage.js';
 import { draftManager } from '../services/draftManager.js';
 import { getUserRestrictions } from '../auth-handler.js';
 import { getFinanceService } from '../services/financeService.js';
+import { enhancePeopleModule } from '../services/mainServicesEnhancer.js';
+import { syncMultiSelectClass } from '../services/workspaceUxEngine.js';
 import { renderPeopleInitialEmptyState, renderPeopleSearchEmptyState } from '../utils/emptyStateHelper.js';
 import { saveScrollPosition, restoreScrollPosition, resetScrollToTop } from '../utils/scrollMemory.js';
 import { getRegionService, getWorkspaceGeoContext, findCountryMeta } from '../services/regionService.js';
@@ -22,7 +24,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
     const currentUser = authService.getCurrentUser();
     const userRestrictions = getUserRestrictions();
     const canSetPrimary = Boolean(userRestrictions?.isCreator || userRestrictions?.isCoAdmin || userRestrictions?.isPrivileged);
-    
+
     let currentTab = defaultTab; // 'customers', 'clients', or 'businesses'
     try {
         const storedNav = sessionStorage.getItem('pricelister_target_person_detail');
@@ -32,7 +34,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                 currentTab = parsedNav.mode;
             }
         }
-    } catch(e) {}
+    } catch (e) { }
     let dataList = [];
     let allInvoices = [];
     let activePersonDetail = null; // When non-null, shows dedicated large informative detail view
@@ -40,7 +42,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
     let detailInvoiceStatusFilter = 'ALL'; // 'ALL', 'PAID', 'UNPAID'
     let salesOverviewFilter = '6_MONTHS'; // 'TODAY', 'THIS_WEEK', 'THIS_MONTH', '6_MONTHS', '1_YEAR', 'ALL_TIME', 'CUSTOM'
     let customSalesDate = '';
-    
+
     // Directory Search, Filter, Sort & Selection States
     let peopleSearchTerm = '';
     let peopleFilterQuery = 'all'; // 'all', 'unused', 'custom_count', 'count_range', 'spent_range', 'high_spent'
@@ -51,7 +53,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
     let peopleSpentMax = '';
     let peopleSortQuery = 'newest'; // 'newest', 'oldest', 'spent_high', 'spent_low', 'invoices_high', 'name_asc', 'name_desc'
     const selectedPeopleIds = new Set();
-    
+
     const isBusinessMode = defaultTab === 'businesses';
 
     // SVG Icons
@@ -285,19 +287,19 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             renderDedicatedDetailView();
         } else {
             regionService.ensureNativeCountryPreset(currentUser?.uid)
-            .then(() => regionService.getAllRegions())
-            .then(regs => {
-                allRegions = regs || [];
-                if (container.querySelector('#person-geo-steps-mount')) {
-                    const curC = container.querySelector('#person-country')?.value || '';
-                    const curR = container.querySelector('#person-region-select')?.value || '';
-                    const curRN = container.querySelector('#person-region')?.value || '';
-                    const curSN = container.querySelector('#person-subregion')?.value || '';
-                    renderPersonGeoCards(curC, curR, curRN, curSN);
-                }
-                if (dataList.length > 0 && !activePersonDetail) renderRealtimeList(dataList);
-            }).catch(() => {});
-        renderListView();
+                .then(() => regionService.getAllRegions())
+                .then(regs => {
+                    allRegions = regs || [];
+                    if (container.querySelector('#person-geo-steps-mount')) {
+                        const curC = container.querySelector('#person-country')?.value || '';
+                        const curR = container.querySelector('#person-region-select')?.value || '';
+                        const curRN = container.querySelector('#person-region')?.value || '';
+                        const curSN = container.querySelector('#person-subregion')?.value || '';
+                        renderPersonGeoCards(curC, curR, curRN, curSN);
+                    }
+                    if (dataList.length > 0 && !activePersonDetail) renderRealtimeList(dataList);
+                }).catch(() => { });
+            renderListView();
             renderRealtimeList(dataList);
         }
     }
@@ -528,8 +530,8 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
     function renderListView() {
         const typeTitle = isBusinessMode ? 'Businesses & Issuers' : (currentTab === 'clients' ? 'Client Directory' : 'Customer Directory');
         const count = dataList.length;
-        const countLabel = isBusinessMode 
-            ? (count === 1 ? 'Business' : 'Businesses') 
+        const countLabel = isBusinessMode
+            ? (count === 1 ? 'Business' : 'Businesses')
             : (currentTab === 'clients' ? (count === 1 ? 'Client' : 'Clients') : (count === 1 ? 'Customer' : 'Customers'));
 
         container.innerHTML = `
@@ -755,13 +757,13 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
         try {
             const raw = sessionStorage.getItem('pricelister_return_invoice');
             if (raw) returnInvoiceNav = JSON.parse(raw);
-        } catch(e) {}
+        } catch (e) { }
 
         let returnOverviewNav = null;
         try {
             const rawO = sessionStorage.getItem('pricelister_return_overview');
             if (rawO) returnOverviewNav = JSON.parse(rawO);
-        } catch(e) {}
+        } catch (e) { }
 
         container.innerHTML = `
             <div class="dedicated-detail-container" style="animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
@@ -974,8 +976,8 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     <span style="color:var(--text-muted); font-size:0.75rem; font-weight:600; text-transform:uppercase; display:block;">Country and Region</span>
                                     <span style="color:var(--text-primary); font-weight:600;">
                                         ${p.country || p.region
-                                            ? `${escapeHtml(findCountryMeta(p.country).flag || '')} ${escapeHtml(p.country || '—')}${p.region ? ` • ${escapeHtml(p.region)}` : ''}${p.subRegion ? ` / ${escapeHtml(p.subRegion)}` : ''}`
-                                            : 'Unassigned'}
+                ? `${escapeHtml(findCountryMeta(p.country).flag || '')} ${escapeHtml(p.country || '—')}${p.region ? ` • ${escapeHtml(p.region)}` : ''}${p.subRegion ? ` / ${escapeHtml(p.subRegion)}` : ''}`
+                : 'Unassigned'}
                                     </span>
                                 </div>
                                 <div>
@@ -1064,13 +1066,13 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                     </button>
 
                                     ${activeDetailTab === 'invoices' ? (() => {
-                                        const paidCount = stats.invoices.filter(i => {
-                                            const s = String(i.status || '').toLowerCase();
-                                            return s === 'paid' || s === 'completed';
-                                        }).length;
-                                        const unpaidCount = stats.invoices.length - paidCount;
+                const paidCount = stats.invoices.filter(i => {
+                    const s = String(i.status || '').toLowerCase();
+                    return s === 'paid' || s === 'completed';
+                }).length;
+                const unpaidCount = stats.invoices.length - paidCount;
 
-                                        return `
+                return `
                                             <div style="display:inline-flex; align-items:center; gap:0.35rem; margin-left:0.5rem; background:#F4F4F5; padding:3px 5px; border-radius:999px; border:1px solid #E4E4E7;">
                                                 <button type="button" class="btn-detail-inv-filter ${detailInvoiceStatusFilter === 'ALL' ? 'active-filter-pill' : ''}" data-inv-status="ALL" style="font-size:0.72rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; border:none; cursor:pointer; ${detailInvoiceStatusFilter === 'ALL' ? 'background:#ffffff; color:#09090b; border:1px solid #cbd5e1;' : 'background:transparent; color:#71717A;'}">
                                                     All (${stats.invoices.length})
@@ -1083,23 +1085,23 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                 </button>
                                             </div>
                                         `;
-                                    })() : ''}
+            })() : ''}
                                 </div>
 
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="window.location.hash='#/${isBusinessMode ? 'invoices/business' : 'invoices/customer'}'" style="font-size:0.78rem; padding:0.3rem 0.75rem; font-weight:600;">
-                                    View All Invoices &rarr;
+                                    View All Invoices ;
                                 </button>
                             </div>
 
                             ${activeDetailTab === 'invoices' ? (() => {
-                                const displayedInvoices = stats.invoices.filter(inv => {
-                                    if (detailInvoiceStatusFilter === 'ALL') return true;
-                                    const s = String(inv.status || '').toLowerCase();
-                                    const isPaid = s === 'paid' || s === 'completed';
-                                    return detailInvoiceStatusFilter === 'PAID' ? isPaid : !isPaid;
-                                });
+                const displayedInvoices = stats.invoices.filter(inv => {
+                    if (detailInvoiceStatusFilter === 'ALL') return true;
+                    const s = String(inv.status || '').toLowerCase();
+                    const isPaid = s === 'paid' || s === 'completed';
+                    return detailInvoiceStatusFilter === 'PAID' ? isPaid : !isPaid;
+                });
 
-                                return `
+                return `
                                 <div style="overflow-x:auto;">
                                     <table style="width:100%; border-collapse:collapse; text-align:left;">
                                         <thead>
@@ -1122,15 +1124,15 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                     </td>
                                                 </tr>
                                             ` : displayedInvoices.map(inv => {
-                                                const invId = inv.id;
-                                                const invNum = inv.invoiceNumber || inv.busInvNumber || inv.uniqueId || 'INV-DRAFT';
-                                                const dateStr = inv.timestamp ? new Date(inv.timestamp).toLocaleDateString() : 'Recent';
-                                                const itemsCount = (inv.items || []).length;
-                                                const amount = Number(inv.totalPrice || inv.total || 0);
-                                                const st = String(inv.status || 'Paid');
-                                                const isPaid = st.toLowerCase() === 'paid' || st.toLowerCase() === 'completed';
+                    const invId = inv.id;
+                    const invNum = inv.invoiceNumber || inv.busInvNumber || inv.uniqueId || 'INV-DRAFT';
+                    const dateStr = inv.timestamp ? new Date(inv.timestamp).toLocaleDateString() : 'Recent';
+                    const itemsCount = (inv.items || []).length;
+                    const amount = Number(inv.totalPrice || inv.total || 0);
+                    const st = String(inv.status || 'Paid');
+                    const isPaid = st.toLowerCase() === 'paid' || st.toLowerCase() === 'completed';
 
-                                                return `
+                    return `
                                                     <tr style="border-bottom:1px solid var(--border-color);" class="detail-inv-row">
                                                         <td style="padding:0.85rem 0.75rem; font-weight:700; color:var(--text-primary); font-family:monospace;">
                                                             ${escapeHtml(invNum)}
@@ -1156,12 +1158,12 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                         </td>
                                                     </tr>
                                                 `;
-                                            }).join('')}
+                }).join('')}
                                         </tbody>
                                     </table>
                                 </div>
                                 `;
-                            })() : activeDetailTab === 'emi' ? `
+            })() : activeDetailTab === 'emi' ? `
                                 <div style="padding:0.5rem 0;">
                                     <div id="customer-emi-container">
                                         <div style="padding:1.5rem; text-align:center; color:#71717A;">Loading customer EMI accounts...</div>
@@ -1222,25 +1224,25 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                         <line x1="0" y1="130" x2="500" y2="130" stroke="#f1f5f9" stroke-width="1"/>
 
                                         ${(() => {
-                                            if (monthlyData.length === 0) return '';
-                                            const pts = monthlyData.map((m, idx) => {
-                                                const x = monthlyData.length === 1 ? 250 : (idx / (monthlyData.length - 1)) * 480 + 10;
-                                                const y = 130 - (m.amount / maxVal) * 100;
-                                                return { x, y, ...m };
-                                            });
+                if (monthlyData.length === 0) return '';
+                const pts = monthlyData.map((m, idx) => {
+                    const x = monthlyData.length === 1 ? 250 : (idx / (monthlyData.length - 1)) * 480 + 10;
+                    const y = 130 - (m.amount / maxVal) * 100;
+                    return { x, y, ...m };
+                });
 
-                                            let pathD = `M ${pts[0].x} ${pts[0].y}`;
-                                            for (let i = 1; i < pts.length; i++) {
-                                                const prev = pts[i - 1];
-                                                const curr = pts[i];
-                                                const cx1 = prev.x + (curr.x - prev.x) / 2;
-                                                const cx2 = cx1;
-                                                pathD += ` C ${cx1} ${prev.y}, ${cx2} ${curr.y}, ${curr.x} ${curr.y}`;
-                                            }
+                let pathD = `M ${pts[0].x} ${pts[0].y}`;
+                for (let i = 1; i < pts.length; i++) {
+                    const prev = pts[i - 1];
+                    const curr = pts[i];
+                    const cx1 = prev.x + (curr.x - prev.x) / 2;
+                    const cx2 = cx1;
+                    pathD += ` C ${cx1} ${prev.y}, ${cx2} ${curr.y}, ${curr.x} ${curr.y}`;
+                }
 
-                                            const areaD = `${pathD} L ${pts[pts.length - 1].x} 130 L ${pts[0].x} 130 Z`;
+                const areaD = `${pathD} L ${pts[pts.length - 1].x} 130 L ${pts[0].x} 130 Z`;
 
-                                            return `
+                return `
                                                 <path d="${areaD}" fill="url(#detailGrad)"/>
                                                 <path d="${pathD}" fill="none" stroke="#18181B" stroke-width="3" stroke-linecap="round"/>
                                                 ${pts.map(p => `
@@ -1249,7 +1251,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                     </circle>
                                                 `).join('')}
                                             `;
-                                        })()}
+            })()}
                                     </svg>
                                 </div>
 
@@ -1266,12 +1268,12 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
 
                                 <div style="display:flex; flex-direction:column; gap:0.6rem;">
                                     ${stats.invoices.slice(0, 4).map(inv => {
-                                        const num = inv.invoiceNumber || inv.busInvNumber || 'INV';
-                                        const dt = inv.timestamp ? new Date(inv.timestamp).toLocaleDateString() : 'Recent';
-                                        const amt = Number(inv.totalPrice || inv.total || 0);
-                                        const isPaid = String(inv.status || 'Paid').toLowerCase() === 'paid';
+                const num = inv.invoiceNumber || inv.busInvNumber || 'INV';
+                const dt = inv.timestamp ? new Date(inv.timestamp).toLocaleDateString() : 'Recent';
+                const amt = Number(inv.totalPrice || inv.total || 0);
+                const isPaid = String(inv.status || 'Paid').toLowerCase() === 'paid';
 
-                                        return `
+                return `
                                             <div style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 0.75rem; background:var(--surface-50); border-radius:8px; border:1px solid var(--border-color);">
                                                 <div>
                                                     <strong style="font-size:0.85rem; font-family:monospace; color:var(--text-primary); display:block;">${escapeHtml(num)}</strong>
@@ -1283,7 +1285,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                 </div>
                                             </div>
                                         `;
-                                    }).join('')}
+            }).join('')}
                                     ${stats.invoices.length === 0 ? `
                                         <div style="text-align:center; padding:1.5rem 0; font-size:0.85rem; color:var(--text-muted);">
                                             No recent transactions logged
@@ -1604,16 +1606,16 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                             <span>${escapeHtml(targetCountry)}</span>
                         </div>
                     ` : visibleCountryPresets.map(cp => {
-                        const isSel = cp.country.toLowerCase() === targetCountry.toLowerCase();
-                        const meta = findCountryMeta(cp.country);
-                        return `
+            const isSel = cp.country.toLowerCase() === targetCountry.toLowerCase();
+            const meta = findCountryMeta(cp.country);
+            return `
                             <button type="button" class="person-geo-country-card" data-country="${escapeHtml(cp.country)}" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; cursor:${isMulti ? 'pointer' : 'default'}; transition:border-color 0.15s ease;">
                                 <span>${escapeHtml(meta.flag || '')}</span>
                                 <span>${escapeHtml(cp.country)}</span>
                                 <span style="font-size:0.68rem; color:#64748b; font-weight:600;">(${(cp.regions || []).length})</span>
                             </button>
                         `;
-                    }).join('')}
+        }).join('')}
                 </div>
             </div>
 
@@ -1631,14 +1633,14 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     ${regList.length === 0 ? `
                         <div style="font-size:0.76rem; color:#64748b; padding:4px 0;">No regions in ${escapeHtml(targetCountry)} yet. Type a region name above and click <strong>+ Add</strong>.</div>
                     ` : regList.map(r => {
-                        const isSel = activeReg && r.regionId === activeReg.regionId;
-                        return `
+            const isSel = activeReg && r.regionId === activeReg.regionId;
+            return `
                             <button type="button" class="person-geo-region-card" data-rid="${escapeHtml(r.regionId)}" data-region="${escapeHtml(r.name)}" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.78rem; font-weight:700; cursor:pointer; transition:border-color 0.15s ease;">
                                 <span>${escapeHtml(r.name)}</span>
                                 <span style="font-size:0.68rem; color:#64748b; font-weight:600;">(${(r.subRegions || []).length} sub)</span>
                             </button>
                         `;
-                    }).join('')}
+        }).join('')}
                 </div>
             </div>
 
@@ -1660,13 +1662,13 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     ` : (subList.length === 0 ? `
                         <div style="font-size:0.76rem; color:#64748b; padding:4px 0;">No sub-regions in <strong>${escapeHtml(activeReg.name)}</strong> yet. Add one above!</div>
                     ` : subList.map(sr => {
-                        const isSel = activeSub && sr.subRegionId === activeSub.subRegionId;
-                        return `
+            const isSel = activeSub && sr.subRegionId === activeSub.subRegionId;
+            return `
                             <button type="button" class="person-geo-sub-card" data-sub="${escapeHtml(sr.name)}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 11px; border-radius:10px; border:${isSel ? '1.5px solid #475569' : '1px solid #e2e8f0'}; background:#ffffff; color:#09090b; font-size:0.77rem; font-weight:700; cursor:pointer; transition:border-color 0.15s ease;">
                                 <span>${escapeHtml(sr.name)}</span>
                             </button>
                         `;
-                    }).join(''))}
+        }).join(''))}
                 </div>
             </div>
         `;
@@ -1824,7 +1826,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     allRegions = regs;
                     renderPersonGeoCards(person.country || wsGeoCtxEdit.country, person.regionId || '', person.region || '', person.subRegion || '');
                 }
-            }).catch(() => {});
+            }).catch(() => { });
             if (container.querySelector('#person-contact-liaison')) container.querySelector('#person-contact-liaison').value = person.contactPerson || '';
             if (container.querySelector('#person-tags')) {
                 const rawTags = Array.isArray(person.tags) ? person.tags : (person.tags ? String(person.tags).split(',') : []);
@@ -1888,7 +1890,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     allRegions = regs;
                     renderPersonGeoCards(wsGeoCtxNew.country, '', '', '');
                 }
-            }).catch(() => {});
+            }).catch(() => { });
 
             restorePersonDraftIfAny('new');
         }
@@ -2140,7 +2142,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
 
                     if (payload.isPrimary) {
                         if (canSetPrimary) {
-                            await peopleService.setPrimaryBusiness(id).catch(() => {});
+                            await peopleService.setPrimaryBusiness(id).catch(() => { });
                         } else {
                             payload.isPrimary = false;
                         }
@@ -2154,7 +2156,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
 
                     if (payload.isPrimary && newId) {
                         if (canSetPrimary) {
-                            await peopleService.setPrimaryBusiness(newId).catch(() => {});
+                            await peopleService.setPrimaryBusiness(newId).catch(() => { });
                         } else {
                             payload.isPrimary = false;
                         }
@@ -2226,14 +2228,14 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                 try {
                     const raw = sessionStorage.getItem('pricelister_return_invoice');
                     if (raw) returnInvoiceNav = JSON.parse(raw);
-                } catch(e) {}
+                } catch (e) { }
                 if (returnInvoiceNav && (returnInvoiceNav.invoiceId || returnInvoiceNav.uniqueId || returnInvoiceNav.invoiceNumber)) {
                     try {
                         const reopenKey = returnInvoiceNav.invoiceId || returnInvoiceNav.uniqueId || returnInvoiceNav.invoiceNumber;
                         sessionStorage.setItem('pricelister_reopen_invoice_id', reopenKey);
                         sessionStorage.setItem('pricelister_reopen_invoice_meta', JSON.stringify(returnInvoiceNav));
                         sessionStorage.removeItem('pricelister_return_invoice');
-                    } catch(e) {}
+                    } catch (e) { }
                     const retRoute = returnInvoiceNav.returnRoute || (returnInvoiceNav.isBusinessInvoice ? '/invoices/business' : '/invoices/customer');
                     if (window.navigateToRoute) {
                         window.navigateToRoute(retRoute);
@@ -2249,7 +2251,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             btnBackOverview.addEventListener('click', () => {
                 try {
                     sessionStorage.removeItem('pricelister_return_overview');
-                } catch(e) {}
+                } catch (e) { }
                 if (activePersonDetail) {
                     saveScrollPosition('subview:people:detail:' + activePersonDetail.id);
                 }
@@ -2267,7 +2269,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                 try {
                     sessionStorage.removeItem('pricelister_return_invoice');
                     sessionStorage.removeItem('pricelister_return_overview');
-                } catch(e) {}
+                } catch (e) { }
                 if (activePersonDetail) {
                     saveScrollPosition('subview:people:detail:' + activePersonDetail.id);
                 }
@@ -2282,9 +2284,9 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             if (!container || !container.isConnected || !activePersonDetail) return;
             const tag = document.activeElement?.tagName;
             const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable;
-            
-            const isBackKey = e.key === 'Escape' || 
-                              ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowLeft')) && !isTyping);
+
+            const isBackKey = e.key === 'Escape' ||
+                ((e.key === 'Backspace' || (e.altKey && e.key === 'ArrowLeft')) && !isTyping);
 
             if (isBackKey) {
                 e.preventDefault();
@@ -2351,7 +2353,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     activePersonDetail.isPrimary = true;
                     showAlert.success(`"${activePersonDetail.name}" set as Primary Business (saved to server).`);
                     renderDedicatedDetailView();
-                } catch(err) {
+                } catch (err) {
                     showAlert.error(err.message || 'Failed to set primary business');
                 }
             });
@@ -2373,7 +2375,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             const isBus = isBusinessMode || currentTab === 'businesses';
             const targetMode = currentTab === 'clients' ? 'client' : (currentTab === 'businesses' ? 'business' : 'customer');
             const targetRoute = isBus ? '/invoices/customer' : (targetMode === 'client' ? '/invoices/business' : '/invoices/customer');
-            
+
             const preselectedPayload = {
                 mode: targetMode,
                 id: p.id,
@@ -2425,7 +2427,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                             uniqueId: inv.uniqueId,
                             invoiceNumber: inv.busInvNumber || inv.invoiceNumber || inv.uniqueId
                         }));
-                    } catch(e) {}
+                    } catch (e) { }
 
                     const targetRoute = inv.isBusinessInvoice ? '/invoices/business' : '/invoices/customer';
                     const invQuery = encodeURIComponent(inv.uniqueId || inv.id || inv.invoiceNumber);
@@ -2450,7 +2452,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     if (currentTab === 'customers') await peopleService.updateCustomer(id, { notes });
                     else if (currentTab === 'businesses') await peopleService.updateBusiness(id, { notes });
                     else if (currentTab === 'clients') await peopleService.updateClient(id, { notes });
-                    
+
                     activePersonDetail.notes = notes;
                     showAlert.success("Notes saved successfully!");
                 } catch (err) {
@@ -2467,7 +2469,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             if (emiContainer) {
                 const finSvc = getFinanceService(workspaceId);
                 finSvc.getAllEmiAccounts({ customerId: activePersonDetail.id }).then(emiList => {
-                    const matched = (emiList || []).filter(e => 
+                    const matched = (emiList || []).filter(e =>
                         e.customerId === activePersonDetail.id ||
                         (e.customerName && activePersonDetail.name && e.customerName.toLowerCase() === activePersonDetail.name.toLowerCase())
                     );
@@ -2505,7 +2507,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                                                 </td>
                                                 <td style="padding:0.6rem 0.8rem; text-align:right;">
                                                     <a href="#/finance-tracker" class="btn btn-secondary btn-sm" style="font-size:0.75rem; font-weight:700; text-decoration:none; display:inline-block;">
-                                                        Manage in Finance &rarr;
+                                                        Manage in Finance ;
                                                     </a>
                                                 </td>
                                             </tr>
@@ -2642,12 +2644,12 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
 
         container.querySelectorAll('.people-table-row').forEach(row => {
             const id = row.getAttribute('data-id');
-            if (selectedPeopleIds.has(id)) {
-                row.style.backgroundColor = '#F4F4F5';
-            } else {
-                row.style.backgroundColor = '';
-            }
+            const isSel = selectedPeopleIds.has(id);
+            row.classList.toggle('ux-selected', isSel);
+            row.style.backgroundColor = isSel ? 'var(--pl-plat-bg, #F1F4F8)' : '';
         });
+        const pplViewWrap = container.querySelector('#people-list-view');
+        if (pplViewWrap) syncMultiSelectClass(pplViewWrap, count);
 
         const headerChk = container.querySelector('#people-select-all');
         if (headerChk) {
@@ -2675,7 +2677,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
         try {
             const storedTarget = sessionStorage.getItem('pricelister_target_person_detail');
             if (storedTarget) targetPersonNav = JSON.parse(storedTarget);
-        } catch(e) {}
+        } catch (e) { }
         if (targetPersonNav) {
             const targetId = (targetPersonNav.id || '').trim().toLowerCase();
             const targetName = (targetPersonNav.name || '').trim().toLowerCase();
@@ -2696,7 +2698,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             });
             if (found) {
                 activePersonDetail = found;
-                try { sessionStorage.removeItem('pricelister_target_person_detail'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_target_person_detail'); } catch (e) { }
                 renderDedicatedDetailView();
                 return;
             } else if (targetName) {
@@ -2709,7 +2711,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     tags: [isBusinessMode ? 'Business' : (currentTab === 'clients' ? 'Client' : 'Customer')],
                     isSynthetic: true
                 };
-                try { sessionStorage.removeItem('pricelister_target_person_detail'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_target_person_detail'); } catch (e) { }
                 renderDedicatedDetailView();
                 return;
             }
@@ -2811,13 +2813,13 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             }
             return 0;
         });
-        
+
         // Update header count badge dynamically
         const countBadge = container.querySelector('#people-count-badge');
         if (countBadge) {
             const count = filtered.length;
-            const label = isBusinessMode 
-                ? (count === 1 ? 'Business' : 'Businesses') 
+            const label = isBusinessMode
+                ? (count === 1 ? 'Business' : 'Businesses')
                 : (currentTab === 'clients' ? (count === 1 ? 'Client' : 'Clients') : (count === 1 ? 'Customer' : 'Customers'));
             countBadge.textContent = `${count} ${label}`;
         }
@@ -2865,8 +2867,8 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
             const img = person.imageUrl || person.imageUri;
             const isSelected = selectedPeopleIds.has(person.id);
 
-            const avatarFallback = currentTab === 'clients' 
-                ? ICONS.client 
+            const avatarFallback = currentTab === 'clients'
+                ? ICONS.client
                 : (isBusinessMode ? ICONS.business : ICONS.person);
 
             return `
@@ -3083,7 +3085,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                     showAlert.success(`"${p?.name || 'Business'}" is now the Primary Business (saved to server).`);
                     const refreshed = await peopleService.getAllBusinesses();
                     renderRealtimeList(refreshed);
-                } catch(err) {
+                } catch (err) {
                     showAlert.error(err.message || 'Failed to update primary business');
                 }
             });
@@ -3327,6 +3329,25 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
         window.addEventListener('keydown', handleKeyDown);
 
         updatePeopleBatchBar(filtered);
+        enhancePeopleModule({
+            container,
+            list: filtered,
+            selectedIds: selectedPeopleIds,
+            getStats: getPersonStats,
+            onToggleSelect: (id) => {
+                if (selectedPeopleIds.has(id)) selectedPeopleIds.delete(id);
+                else selectedPeopleIds.add(id);
+                updatePeopleBatchBar(filtered);
+            },
+            onCopy: async (val, msg) => {
+                try {
+                    await navigator.clipboard.writeText(String(val));
+                    showAlert.success(msg || 'Copied');
+                } catch {
+                    showAlert.info(String(val));
+                }
+            }
+        });
 
         container.querySelectorAll('.edit-person').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -3368,7 +3389,7 @@ export const renderPeople = async (container, workspaceId, defaultTab = 'custome
                         if (currentTab === 'customers') await peopleService.deleteCustomer(id);
                         else if (currentTab === 'businesses') await peopleService.deleteBusiness(id);
                         else if (currentTab === 'clients') await peopleService.deleteClient(id);
-                        
+
                         showAlert.success(`${typeCap} deleted successfully`);
                     } catch (err) {
                         showAlert.error(err.message);

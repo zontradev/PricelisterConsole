@@ -188,7 +188,7 @@ const renderDirectoryView = async (target) => {
 
     if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        suppliers = suppliers.filter(s => 
+        suppliers = suppliers.filter(s =>
             (s.name || '').toLowerCase().includes(q) ||
             (s.contactPerson || '').toLowerCase().includes(q) ||
             (s.email || '').toLowerCase().includes(q) ||
@@ -224,9 +224,9 @@ const renderDirectoryView = async (target) => {
         ` : `
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.25rem;">
                 ${suppliers.map(sup => {
-                    const statusBg = sup.status === 'Active' ? '#F4F4F5' : (sup.status === 'Restricted' ? '#F4F4F5' : '#FAFAFA');
-                    const statusColor = sup.status === 'Restricted' ? '#71717A' : '#18181B';
-                    return `
+        const statusBg = sup.status === 'Active' ? '#F4F4F5' : (sup.status === 'Restricted' ? '#F4F4F5' : '#FAFAFA');
+        const statusColor = sup.status === 'Restricted' ? '#71717A' : '#18181B';
+        return `
                         <div class="card" style="padding: 1.5rem; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between;">
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
@@ -264,7 +264,7 @@ const renderDirectoryView = async (target) => {
                             </div>
                         </div>
                     `;
-                }).join('')}
+    }).join('')}
             </div>
         `}
     `;
@@ -392,7 +392,7 @@ const renderPricingView = async (target) => {
                                         ${q.leadTimeDays || 7} days
                                     </td>
                                     <td style="padding:0.85rem 1rem; font-size:0.78rem; color:#71717A;">
-                                        ${q.validFrom ? String(q.validFrom).slice(0, 10) : 'Current'} ${q.validTo ? `&rarr; ${String(q.validTo).slice(0, 10)}` : '(Open)'}
+                                        ${q.validFrom ? String(q.validFrom).slice(0, 10) : 'Current'} ${q.validTo ? `; ${String(q.validTo).slice(0, 10)}` : '(Open)'}
                                     </td>
                                     <td style="padding:0.85rem 1rem; font-size:0.78rem; color:#71717A;">
                                         ${q.lastUpdated ? new Date(q.lastUpdated).toLocaleDateString() : 'N/A'}
@@ -466,20 +466,20 @@ const renderComparisonView = async (target) => {
                         </thead>
                         <tbody>
                             ${products.slice(0, 15).map(p => {
-                                const cost = Number(p.costPrice || p.price || 0);
-                                const sale = Number(p.salePrice || p.basePrice || 0);
-                                const profit = sale - cost;
-                                const marginPct = sale > 0 ? ((profit / sale) * 100).toFixed(1) : 0;
-                                const markupPct = cost > 0 ? ((profit / cost) * 100).toFixed(1) : 0;
+        const cost = Number(p.costPrice || p.price || 0);
+        const sale = Number(p.salePrice || p.basePrice || 0);
+        const profit = sale - cost;
+        const marginPct = sale > 0 ? ((profit / sale) * 100).toFixed(1) : 0;
+        const markupPct = cost > 0 ? ((profit / cost) * 100).toFixed(1) : 0;
 
-                                let healthBadge = `<span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:700;">Healthy (>25%)</span>`;
-                                if (profit < 0) {
-                                    healthBadge = `<span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #18181B; font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:800;">Negative Loss</span>`;
-                                } else if (marginPct < 20) {
-                                    healthBadge = `<span class="badge" style="background:#F4F4F5; color:#71717A; border:1px solid #E4E4E7; font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:600;">Low Margin</span>`;
-                                }
+        let healthBadge = `<span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:700;">Healthy (>25%)</span>`;
+        if (profit < 0) {
+            healthBadge = `<span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #18181B; font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:800;">Negative Loss</span>`;
+        } else if (marginPct < 20) {
+            healthBadge = `<span class="badge" style="background:#F4F4F5; color:#71717A; border:1px solid #E4E4E7; font-size:0.72rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:600;">Low Margin</span>`;
+        }
 
-                                return `
+        return `
                                     <tr style="border-bottom:1px solid #E4E4E7;">
                                         <td style="padding:0.85rem 1rem;">
                                             <div style="font-weight:700; color:#18181B;">${escapeHtml(p.name)}</div>
@@ -493,7 +493,7 @@ const renderComparisonView = async (target) => {
                                         <td style="padding:0.85rem 1rem; text-align:right;">${healthBadge}</td>
                                     </tr>
                                 `;
-                            }).join('')}
+    }).join('')}
                         </tbody>
                     </table>
                 </div>
@@ -534,12 +534,12 @@ const renderComparisonView = async (target) => {
                             </thead>
                             <tbody>
                                 ${competitors.map(c => {
-                                    const prod = products.find(p => p.id === c.productId || p.uniqueId === c.productId) || { salePrice: 0 };
-                                    const ourPrice = Number(prod.salePrice || 0);
-                                    const compPrice = Number(c.competitorPrice || 0);
-                                    const delta = compPrice - ourPrice;
-                                    const deltaPct = ourPrice > 0 ? ((delta / ourPrice) * 100).toFixed(1) : 0;
-                                    return `
+        const prod = products.find(p => p.id === c.productId || p.uniqueId === c.productId) || { salePrice: 0 };
+        const ourPrice = Number(prod.salePrice || 0);
+        const compPrice = Number(c.competitorPrice || 0);
+        const delta = compPrice - ourPrice;
+        const deltaPct = ourPrice > 0 ? ((delta / ourPrice) * 100).toFixed(1) : 0;
+        return `
                                         <tr style="border-bottom:1px solid #E4E4E7;">
                                             <td style="padding:0.85rem 1rem; font-family:monospace; color:#71717A;">${c.observationDate}</td>
                                             <td style="padding:0.85rem 1rem;">
@@ -561,7 +561,7 @@ const renderComparisonView = async (target) => {
                                             </td>
                                         </tr>
                                     `;
-                                }).join('')}
+    }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -601,8 +601,8 @@ const renderPerformanceView = async (target) => {
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem;">
             ${await Promise.all(suppliers.map(async (sup) => {
-                const metrics = await supService.getSupplierPerformanceMetrics(sup.id);
-                return `
+        const metrics = await supService.getSupplierPerformanceMetrics(sup.id);
+        return `
                     <div class="card" style="padding: 1.5rem; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; display:flex; flex-direction:column; justify-content:space-between;">
                         <div>
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
@@ -646,7 +646,7 @@ const renderPerformanceView = async (target) => {
                         </div>
                     </div>
                 `;
-            }))}
+    }))}
         </div>
     `;
 
@@ -709,9 +709,9 @@ const renderHistoryView = async (target) => {
                         </thead>
                         <tbody>
                             ${history.map(h => {
-                                const deltaAmt = Number(h.diffAmount || 0);
-                                const deltaPct = Number(h.diffPercent || 0);
-                                return `
+        const deltaAmt = Number(h.diffAmount || 0);
+        const deltaPct = Number(h.diffPercent || 0);
+        return `
                                     <tr style="border-bottom:1px solid #E4E4E7;">
                                         <td style="padding:0.85rem 1rem; font-family:monospace; font-size:0.78rem; color:#71717A;">
                                             ${new Date(h.timestamp || Date.now()).toLocaleString()}
@@ -738,7 +738,7 @@ const renderHistoryView = async (target) => {
                                         </td>
                                     </tr>
                                 `;
-                            }).join('')}
+    }).join('')}
                         </tbody>
                     </table>
                 </div>

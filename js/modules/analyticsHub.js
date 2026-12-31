@@ -30,7 +30,7 @@ const isSectionCollapsed = (key) => {
     try { return localStorage.getItem(AH_COLLAPSE_PREFIX + key) === '1'; } catch (e) { return false; }
 };
 const setSectionCollapsed = (key, collapsed) => {
-    try { localStorage.setItem(AH_COLLAPSE_PREFIX + key, collapsed ? '1' : '0'); } catch (e) {}
+    try { localStorage.setItem(AH_COLLAPSE_PREFIX + key, collapsed ? '1' : '0'); } catch (e) { }
 };
 const renderCollapsibleBlock = ({ key, eyebrow = '', title = '', rightMetaHtml = '', bodyHtml = '', noBodyPadding = false }) => {
     const collapsed = isSectionCollapsed(key);
@@ -91,7 +91,7 @@ const animateCounters = (root = document) => {
         const suffix = counter.getAttribute('data-suffix') || '';
         const isDecimal = counter.getAttribute('data-decimal') === 'true';
         const isCurr = counter.getAttribute('data-currency') === 'true';
-        
+
         const duration = 1000; // 1s smooth animation
         const startTime = performance.now();
 
@@ -218,16 +218,16 @@ const renderAnimatedLineChart = (dataPoints, options = {}) => {
         } else if (modeName === 'bar') {
             bodyMarkup = `
                 ${coords.map(pt => {
-                    const barColor = pt.isUp ? '#10b981' : '#ef4444';
-                    const patFill = pt.isUp ? hatchUpId : hatchDnId;
-                    const barH = Math.max(4, baselineY - pt.y);
-                    const wickTop = Math.max(padding.top, pt.y - 9);
-                    return `
+                const barColor = pt.isUp ? '#10b981' : '#ef4444';
+                const patFill = pt.isUp ? hatchUpId : hatchDnId;
+                const barH = Math.max(4, baselineY - pt.y);
+                const wickTop = Math.max(padding.top, pt.y - 9);
+                return `
                         <line x1="${pt.x.toFixed(1)}" y1="${wickTop.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${baselineY.toFixed(1)}" stroke="${barColor}" stroke-width="1.6" opacity="0.8"/>
                         <rect class="chart-bar-rect" x="${(pt.x - barW / 2).toFixed(1)}" y="${pt.y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${barColor}" fill-opacity="0.82" stroke="${barColor}" stroke-width="1"/>
                         <rect x="${(pt.x - barW / 2).toFixed(1)}" y="${pt.y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="url(#${patFill})" pointer-events="none"/>
                     `;
-                }).join('')}
+            }).join('')}
             `;
         } else if (modeName === 'connector') {
             bodyMarkup = `
@@ -319,9 +319,9 @@ const renderAnimatedLineChart = (dataPoints, options = {}) => {
             <div class="chart-geo-stage">
                 <div class="chart-geo-blocks">
                     ${geoPts.map(p => {
-                        const share = totalSum > 0 ? ((p.value / totalSum) * 100) : 0;
-                        const flexGrow = Math.max(18, Math.round(share));
-                        return `
+            const share = totalSum > 0 ? ((p.value / totalSum) * 100) : 0;
+            const flexGrow = Math.max(18, Math.round(share));
+            return `
                             <div class="chart-geo-tile chart-node-target" data-label="${escapeHtml(p.fullLabel)}" data-value="${escapeHtml(fmtVal(p.value))}" data-meta="${share.toFixed(1)}% share${p.meta ? ' • ' + escapeHtml(p.meta) : ''}" style="flex: ${flexGrow} 1 115px;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:4px;">
                                     <span style="font-size:0.72rem; font-weight:800; color:#09090b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.label)}</span>
@@ -333,7 +333,7 @@ const renderAnimatedLineChart = (dataPoints, options = {}) => {
                                 </div>
                             </div>
                         `;
-                    }).join('')}
+        }).join('')}
                 </div>
                 <div class="chart-geo-radar">
                     <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Geometry Vector (&sigma;/${'&mu;'} ${cv.toFixed(2)})</div>
@@ -365,11 +365,11 @@ const renderAnimatedLineChart = (dataPoints, options = {}) => {
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
                 <div class="chart-mode-tabs">
                     ${[
-                        { id: 'progressive', lbl: 'Progressive' },
-                        { id: 'bar', lbl: 'Critical Bar' },
-                        { id: 'connector', lbl: 'Connector' },
-                        { id: 'geometry', lbl: 'Geometry' }
-                    ].map((m, i) => `
+            { id: 'progressive', lbl: 'Progressive' },
+            { id: 'bar', lbl: 'Critical Bar' },
+            { id: 'connector', lbl: 'Connector' },
+            { id: 'geometry', lbl: 'Geometry' }
+        ].map((m, i) => `
                         <button type="button" class="chart-mode-btn ah-chart-mode-btn ${i === 0 ? 'active' : ''}" data-mode="${m.id}">${m.lbl}</button>
                     `).join('')}
                 </div>
@@ -440,14 +440,14 @@ const renderAnimatedCircleChart = (segments, options = {}) => {
                     <circle cx="${size / 2}" cy="${size / 2}" r="${radius}" fill="none" stroke="rgba(226, 232, 240, 0.7)" stroke-width="${strokeWidth}" />
                     
                     ${segments.map(s => {
-                        const val = Number(s.value) || 0;
-                        if (val <= 0 || total <= 0) return '';
-                        const percent = val / total;
-                        const dashOffset = circumference * (1 - percent);
-                        const rotation = (cumulativePercent * 360) - 90;
-                        cumulativePercent += percent;
+        const val = Number(s.value) || 0;
+        if (val <= 0 || total <= 0) return '';
+        const percent = val / total;
+        const dashOffset = circumference * (1 - percent);
+        const rotation = (cumulativePercent * 360) - 90;
+        cumulativePercent += percent;
 
-                        return `
+        return `
                             <!-- Base Colored Segment -->
                             <circle cx="${size / 2}" cy="${size / 2}" r="${radius}" fill="none" stroke="${s.color}" stroke-width="${strokeWidth}"
                                 stroke-dasharray="${circumference}"
@@ -470,7 +470,7 @@ const renderAnimatedCircleChart = (segments, options = {}) => {
                                 style="--target-dashoffset: ${dashOffset};">
                             </circle>
                         `;
-                    }).join('')}
+    }).join('')}
                 </svg>
                 <!-- Center Typography -->
                 <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none;">
@@ -482,9 +482,9 @@ const renderAnimatedCircleChart = (segments, options = {}) => {
             <!-- Legend Pills with Colored Dots -->
             <div style="display:flex; flex-direction:column; gap:0.65rem; min-width:130px;">
                 ${segments.map(s => {
-                    const val = Number(s.value) || 0;
-                    const pct = total > 0 ? ((val / total) * 100).toFixed(0) : '0';
-                    return `
+        const val = Number(s.value) || 0;
+        const pct = total > 0 ? ((val / total) * 100).toFixed(0) : '0';
+        return `
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; font-size:0.85rem;">
                             <div style="display:flex; align-items:center; gap:0.5rem;">
                                 <span style="width:10px; height:10px; border-radius:50%; background:${s.color}; display:inline-block; flex-shrink:0;"></span>
@@ -493,7 +493,7 @@ const renderAnimatedCircleChart = (segments, options = {}) => {
                             <strong style="color:var(--text-primary);">${pct}%</strong>
                         </div>
                     `;
-                }).join('')}
+    }).join('')}
             </div>
         </div>
     `;
@@ -675,13 +675,13 @@ const renderLayeredAreaChart = (categories, seriesList, options = {}) => {
 
                 <!-- Layer Areas and Paths -->
                 ${seriesList.slice().reverse().map((s, revIdx) => {
-                    const originalIdx = seriesList.length - 1 - revIdx;
-                    const pts = s.values.map((v, i) => ({ x: getX(i), y: getY(v) }));
-                    const pathD = pts.reduce((acc, pt, i) => i === 0 ? `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}` : `${acc} L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`, '');
-                    const areaD = pts.length > 0
-                        ? `${pathD} L ${pts[pts.length - 1].x.toFixed(1)} ${(padding.top + plotHeight).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padding.top + plotHeight).toFixed(1)} Z`
-                        : '';
-                    return `
+        const originalIdx = seriesList.length - 1 - revIdx;
+        const pts = s.values.map((v, i) => ({ x: getX(i), y: getY(v) }));
+        const pathD = pts.reduce((acc, pt, i) => i === 0 ? `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}` : `${acc} L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`, '');
+        const areaD = pts.length > 0
+            ? `${pathD} L ${pts[pts.length - 1].x.toFixed(1)} ${(padding.top + plotHeight).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padding.top + plotHeight).toFixed(1)} Z`
+            : '';
+        return `
                         <path d="${areaD}" fill="url(#layer_grad_${originalIdx})"/>
                         <path d="${pathD}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="chart-svg-line"/>
                         ${pts.map((pt, i) => `
@@ -690,7 +690,7 @@ const renderLayeredAreaChart = (categories, seriesList, options = {}) => {
                             </circle>
                         `).join('')}
                     `;
-                }).join('')}
+    }).join('')}
 
                 <!-- X Axis Category Labels -->
                 ${categories.map((cat, i) => `
@@ -738,48 +738,48 @@ const renderRadarChart = (axes, seriesList, options = {}) => {
             <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="overflow:visible;">
                 <!-- Web Concentric Polygons -->
                 ${Array(levels).fill(0).map((_, lvlIdx) => {
-                    const factor = (lvlIdx + 1) / levels;
-                    const pts = Array(numAxes).fill(0).map((_, aIdx) => {
-                        const pt = getAxisCoord(aIdx, factor);
-                        return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
-                    }).join(' ');
-                    return `
+        const factor = (lvlIdx + 1) / levels;
+        const pts = Array(numAxes).fill(0).map((_, aIdx) => {
+            const pt = getAxisCoord(aIdx, factor);
+            return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+        }).join(' ');
+        return `
                         <polygon points="${pts}" fill="none" stroke="var(--border-color)" stroke-dasharray="2,2" opacity="0.75"/>
                         <text x="${center}" y="${(center - radius * factor + 4).toFixed(1)}" font-size="8" fill="var(--text-muted)" text-anchor="middle">${Math.round(factor * 100)}%</text>
                     `;
-                }).join('')}
+    }).join('')}
 
                 <!-- Radial Axis Spoke Lines & Labels -->
                 ${axes.map((ax, aIdx) => {
-                    const spokeEnd = getAxisCoord(aIdx, 1);
-                    const labelPos = getAxisCoord(aIdx, 1.25);
-                    return `
+        const spokeEnd = getAxisCoord(aIdx, 1);
+        const labelPos = getAxisCoord(aIdx, 1.25);
+        return `
                         <line x1="${center}" y1="${center}" x2="${spokeEnd.x.toFixed(1)}" y2="${spokeEnd.y.toFixed(1)}" stroke="var(--border-color)" opacity="0.8"/>
                         <text x="${labelPos.x.toFixed(1)}" y="${labelPos.y.toFixed(1) + 4}" font-size="10" font-weight="700" fill="var(--text-secondary)" text-anchor="middle">${ax}</text>
                     `;
-                }).join('')}
+    }).join('')}
 
                 <!-- Series Polygons & Area Fills -->
                 ${seriesList.map(s => {
-                    const pts = s.values.map((val, aIdx) => {
-                        const normalized = Math.min(Math.max(val / 100, 0.05), 1);
-                        const pt = getAxisCoord(aIdx, normalized);
-                        return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
-                    }).join(' ');
+        const pts = s.values.map((val, aIdx) => {
+            const normalized = Math.min(Math.max(val / 100, 0.05), 1);
+            const pt = getAxisCoord(aIdx, normalized);
+            return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+        }).join(' ');
 
-                    return `
+        return `
                         <polygon points="${pts}" fill="${s.color}" fill-opacity="0.22" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round"/>
                         ${s.values.map((val, aIdx) => {
-                            const normalized = Math.min(Math.max(val / 100, 0.05), 1);
-                            const pt = getAxisCoord(aIdx, normalized);
-                            return `
+            const normalized = Math.min(Math.max(val / 100, 0.05), 1);
+            const pt = getAxisCoord(aIdx, normalized);
+            return `
                                 <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.5" fill="#ffffff" stroke="${s.color}" stroke-width="2">
                                     <title>${axes[aIdx]}: ${val}%</title>
                                 </circle>
                             `;
-                        }).join('')}
+        }).join('')}
                     `;
-                }).join('')}
+    }).join('')}
             </svg>
         </div>
     `;
@@ -1079,7 +1079,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
         // ---------------------------------------------------------------------
         const renderHierarchyDialogHtml = (config) => {
             const { type, selectedYear, selectedMonth, selectedWeek, selectedDay, availableYears, availableMonths, availableWeeks, availableDays, isOpen } = config;
-            
+
             let summaryParts = [];
             if (type !== 'MONTHLY' || (availableYears && availableYears.length > 1)) {
                 if (selectedYear !== 'ALL') summaryParts.push(String(selectedYear));
@@ -1324,7 +1324,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
             `;
         };
 
-                let weeklyDurationRange = '8W'; // '4W', '8W', '12W', 'ALL'
+        let weeklyDurationRange = '8W'; // '4W', '8W', '12W', 'ALL'
         let monthlyDurationRange = '1Y'; // '3M', '6M', '1Y', 'ALL'
         let yearlyDurationRange = 'ALL'; // '3Y', '5Y', 'ALL'
         let rankingDurationRange = 'ALL'; // '7D', '30D', '90D', '1Y', 'ALL'
@@ -1785,10 +1785,10 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- 1. HIGH LEVEL EXECUTIVE OVERVIEW (SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS) -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'hub_sales_trajectory',
-                        eyebrow: 'Trend Analytics',
-                        title: 'Sales Trajectory',
-                        rightMetaHtml: `
+                key: 'hub_sales_trajectory',
+                eyebrow: 'Trend Analytics',
+                title: 'Sales Trajectory',
+                rightMetaHtml: `
                             <div class="chart-duration-group">
                                 <button class="chart-duration-pill hub-dur-btn ${hubTrajectoryRange === '7D' ? 'active' : ''}" data-hubdur="7D">7D</button>
                                 <button class="chart-duration-pill hub-dur-btn ${hubTrajectoryRange === '30D' ? 'active' : ''}" data-hubdur="30D">30D</button>
@@ -1799,34 +1799,34 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 ${formatCurr(totalRevenue)}
                             </div>
                         `,
-                        bodyHtml: renderAnimatedLineChart(hubTrajectoryPoints, { strokeColor: '#2563eb', height: 220, dropBars: true })
-                    })}
+                bodyHtml: renderAnimatedLineChart(hubTrajectoryPoints, { strokeColor: '#2563eb', height: 220, dropBars: true })
+            })}
 
                     ${renderCollapsibleBlock({
-                        key: 'hub_payment_dist',
-                        eyebrow: 'Collection Ratio',
-                        title: 'Payment Distribution',
-                        rightMetaHtml: `
+                key: 'hub_payment_dist',
+                eyebrow: 'Collection Ratio',
+                title: 'Payment Distribution',
+                rightMetaHtml: `
                             <span class="badge" style="background:rgba(16,185,129,0.1); color:#059669; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">
                                 ${allInvoices.length > 0 ? ((paidInvoicesCount / allInvoices.length) * 100).toFixed(0) : 0}% Settled
                             </span>
                         `,
-                        bodyHtml: renderAnimatedCircleChart([
-                            { label: 'Paid Invoices', value: paidInvoicesCount, color: '#10b981' },
-                            { label: 'Unpaid Invoices', value: unpaidInvoicesCount, color: '#f59e0b' }
-                        ], {
-                            centerTitle: `${allInvoices.length > 0 ? ((paidInvoicesCount / allInvoices.length) * 100).toFixed(0) : 0}%`,
-                            centerSubtitle: 'Collected',
-                            size: 165
-                        })
-                    })}
+                bodyHtml: renderAnimatedCircleChart([
+                    { label: 'Paid Invoices', value: paidInvoicesCount, color: '#10b981' },
+                    { label: 'Unpaid Invoices', value: unpaidInvoicesCount, color: '#f59e0b' }
+                ], {
+                    centerTitle: `${allInvoices.length > 0 ? ((paidInvoicesCount / allInvoices.length) * 100).toFixed(0) : 0}%`,
+                    centerSubtitle: 'Collected',
+                    size: 165
+                })
+            })}
 
                     ${renderCollapsibleBlock({
-                        key: 'hub_core_vitals',
-                        eyebrow: 'Executive Summary',
-                        title: 'Core Vital Statistics',
-                        rightMetaHtml: `<span style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">Real-time inventory and team volume</span>`,
-                        bodyHtml: `
+                key: 'hub_core_vitals',
+                eyebrow: 'Executive Summary',
+                title: 'Core Vital Statistics',
+                rightMetaHtml: `<span style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;">Real-time inventory and team volume</span>`,
+                bodyHtml: `
                             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.85rem;">
                                 <div style="background:#fafafa; border:1px solid var(--border-color); border-radius:12px; padding:0.9rem 1.05rem;">
                                     <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Units Sold</div>
@@ -1854,21 +1854,21 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 </div>
                             </div>
                         `
-                    })}
+            })}
 
                     <!-- 2. CUSTOM QUERY & CUSTOM MANAGER BAR (COLLAPSIBLE) -->
                     ${renderCollapsibleBlock({
-                        key: 'hub_custom_query',
-                        eyebrow: 'Query Builder',
-                        title: 'Custom Query and Manager',
-                        rightMetaHtml: `
+                key: 'hub_custom_query',
+                eyebrow: 'Query Builder',
+                title: 'Custom Query and Manager',
+                rightMetaHtml: `
                             <button class="btn btn-sm btn-secondary" id="btn-custom-query-reset" style="font-weight:700;">Reset Filters</button>
                             <button class="btn btn-sm btn-primary" id="btn-custom-query-run" style="font-weight:700; display:flex; align-items:center; gap:0.35rem;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 Run Query
                             </button>
                         `,
-                        bodyHtml: `
+                bodyHtml: `
                             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.85rem;">
                                 <div>
                                     <label style="display:block; font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.3rem;">Start Date</label>
@@ -1892,7 +1892,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 </div>
                             </div>
                         `
-                    })}
+            })}
                 </div>
 
                 <!-- 3. REPORT TILES (PRO BADGES REMOVED) -->
@@ -2369,7 +2369,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
             const businessProfilesCount = businesses.length;
             const clientProfilesCount = customers.filter(c => c.isClient).length;
             const regularCustomersCount = customers.filter(c => !c.isClient).length;
-            
+
             const totalUnitsSold = allInvoices.reduce((acc, inv) => {
                 const items = inv.items || [];
                 return acc + items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
@@ -2461,7 +2461,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 startCal.setTime(new Date(cur.setDate(diff)).setHours(0, 0, 0, 0));
                 endCal.setTime(new Date(startCal.getTime() + (6 * 24 * 60 * 60 * 1000)).setHours(23, 59, 59, 999));
                 label = `${startCal.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${endCal.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-                
+
                 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
                 buckets = days.map((d, idx) => {
                     const dayDate = new Date(startCal.getTime() + (idx * 24 * 60 * 60 * 1000));
@@ -2612,13 +2612,13 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </span>
                         </div>
                         ${renderAnimatedCircleChart([
-                            { label: 'Received Paid', value: receivedAmount, color: '#10b981' },
-                            { label: 'Pending Payment', value: pendingAmount, color: '#f59e0b' }
-                        ], {
-                            centerTitle: `${formatCurr(totalPeriodSales)}`,
-                            centerSubtitle: 'Period Total',
-                            size: 155
-                        })}
+                { label: 'Received Paid', value: receivedAmount, color: '#10b981' },
+                { label: 'Pending Payment', value: pendingAmount, color: '#f59e0b' }
+            ], {
+                centerTitle: `${formatCurr(totalPeriodSales)}`,
+                centerSubtitle: 'Period Total',
+                size: 155
+            })}
                     </div>
 
                 </div>
@@ -2641,9 +2641,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
 
                     <div style="display:flex; align-items:flex-end; gap:1.25rem; height:220px; padding-top:20px; border-bottom:2px solid var(--border-color); overflow-x:auto;">
                         ${buckets.map(b => {
-                            const salesHeight = maxBucketValue > 0 ? ((b.sales / maxBucketValue) * 160).toFixed(0) : 0;
-                            const profitHeight = maxBucketValue > 0 ? ((b.profit / maxBucketValue) * 160).toFixed(0) : 0;
-                            return `
+                const salesHeight = maxBucketValue > 0 ? ((b.sales / maxBucketValue) * 160).toFixed(0) : 0;
+                const profitHeight = maxBucketValue > 0 ? ((b.profit / maxBucketValue) * 160).toFixed(0) : 0;
+                return `
                                 <div style="flex:1; min-width:40px; display:flex; flex-direction:column; align-items:center; gap:0.5rem;">
                                     <div style="display:flex; align-items:flex-end; gap:4px; height:160px;">
                                         <div title="Sales: ${formatCurr(b.sales)}" style="width:16px; height:${Math.max(Number(salesHeight), 4)}px; background:linear-gradient(180deg, #ff3366, #18181B); border-radius:4px 4px 0 0; transition:height 0.3s ease;"></div>
@@ -2655,7 +2655,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
+            }).join('')}
                     </div>
                 </div>
             `;
@@ -2719,7 +2719,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 if (!t) return;
                 const d = new Date(t);
                 const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-                
+
                 if (!dayMap.has(dayKey)) {
                     dayMap.set(dayKey, {
                         key: dayKey,
@@ -2773,17 +2773,17 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 ${getSubHeader('Daily Report', 'Super calculative daily sales analytics, trajectory curves & transaction logs', `
                     <!-- 1 Dialog Option = 4 Horizontal Grid (Year | Month | Week | Day) with Vertical Scroll -->
                     ${renderHierarchyDialogHtml({
-                        type: 'DAILY',
-                        selectedYear: dailySelectedYear,
-                        selectedMonth: dailySelectedMonth,
-                        selectedWeek: dailySelectedWeek,
-                        selectedDay: dailySelectedDay,
-                        availableYears,
-                        availableMonths: availableMonthsForYear,
-                        availableWeeks: availableWeeksForDaily,
-                        availableDays: availableDaysForDaily,
-                        isOpen: isDailyHierarchyOpen
-                    })}
+                type: 'DAILY',
+                selectedYear: dailySelectedYear,
+                selectedMonth: dailySelectedMonth,
+                selectedWeek: dailySelectedWeek,
+                selectedDay: dailySelectedDay,
+                availableYears,
+                availableMonths: availableMonthsForYear,
+                availableWeeks: availableWeeksForDaily,
+                availableDays: availableDaysForDaily,
+                isOpen: isDailyHierarchyOpen
+            })}
 
                 `)}
 
@@ -2834,9 +2834,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </span>
                         </div>
                         ${sortedDays.length > 0 ? renderLayeredAreaChart(layerCats, [
-                            { label: 'Paid Revenue', color: '#10b981', values: layerPaidValues },
-                            { label: 'Pending Balance', color: '#f59e0b', values: layerUnpaidValues }
-                        ], { height: 180 }) : `
+                { label: 'Paid Revenue', color: '#10b981', values: layerPaidValues },
+                { label: 'Pending Balance', color: '#f59e0b', values: layerUnpaidValues }
+            ], { height: 180 }) : `
                             <div style="height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); font-size:0.88rem; background:rgba(0,0,0,0.02); border-radius:12px;">
                                 <span>No invoice records found in <strong>${currentScopeLabel}</strong></span>
                                 <span style="font-size:0.78rem; margin-top:4px;">Select another date scope</span>
@@ -2905,7 +2905,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-color); padding-top:0.75rem; font-size:0.82rem;">
                                 <span style="color:#059669;">Settled: <strong>${day.paidCount}/${day.invoices.length} Paid</strong></span>
                                 <span style="color:var(--primary); font-weight:700; display:inline-flex; align-items:center; gap:4px;">
-                                    View Invoices &rarr;
+                                    View Invoices ;
                                 </span>
                             </div>
                         </div>
@@ -3205,15 +3205,15 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 ${getSubHeader('Weekly Sales', 'Super calculative weekly revenue cadence, trajectory waves & individual weekly logs', `
                     <!-- 1 Dialog Option = 3 Horizontal Grid (Year | Month | Week) with Vertical Scroll -->
                     ${renderHierarchyDialogHtml({
-                        type: 'WEEKLY',
-                        selectedYear: weeklySelectedYear,
-                        selectedMonth: weeklySelectedMonth,
-                        selectedWeek: weeklySelectedWeek,
-                        availableYears,
-                        availableMonths: availableMonthsForWeekly,
-                        availableWeeks: availableWeeksForWeekly,
-                        isOpen: isWeeklyHierarchyOpen
-                    })}
+                type: 'WEEKLY',
+                selectedYear: weeklySelectedYear,
+                selectedMonth: weeklySelectedMonth,
+                selectedWeek: weeklySelectedWeek,
+                availableYears,
+                availableMonths: availableMonthsForWeekly,
+                availableWeeks: availableWeeksForWeekly,
+                isOpen: isWeeklyHierarchyOpen
+            })}
 
                 `)}
 
@@ -3262,9 +3262,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </span>
                         </div>
                         ${sortedWeeks.length > 0 ? renderLayeredAreaChart(weekLayerCats, [
-                            { label: 'Settled Paid', color: '#10b981', values: weekPaidValues },
-                            { label: 'Pending Balance', color: '#f59e0b', values: weekUnpaidValues }
-                        ], { height: 180 }) : '<div style="height:180px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);">No records in period</div>'}
+                { label: 'Settled Paid', color: '#10b981', values: weekPaidValues },
+                { label: 'Pending Balance', color: '#f59e0b', values: weekUnpaidValues }
+            ], { height: 180 }) : '<div style="height:180px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);">No records in period</div>'}
                     </div>
 
                     <div class="analytics-card-elevated">
@@ -3322,7 +3322,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-color); padding-top:0.75rem; font-size:0.82rem;">
                                 <span style="color:#059669;">Settled: <strong>${week.invoices.filter(i => (i.status || '').toUpperCase() === 'PAID').length}/${week.invoices.length} Paid</strong></span>
                                 <span style="color:var(--primary); font-weight:700; display:inline-flex; align-items:center; gap:4px;">
-                                    View Invoices &rarr;
+                                    View Invoices ;
                                 </span>
                             </div>
                         </div>
@@ -3604,13 +3604,13 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 ${getSubHeader('Monthly Sales', 'Super calculative monthly financial performance, settlement ratios & detailed month logs', `
                     <!-- 1 Dialog Option = 2 Horizontal Grid (Year | Month) with Vertical Scroll -->
                     ${renderHierarchyDialogHtml({
-                        type: 'MONTHLY',
-                        selectedYear: monthlySelectedYear,
-                        selectedMonth: monthlySelectedMonth,
-                        availableYears,
-                        availableMonths: availableMonthsForMonthly,
-                        isOpen: isMonthlyHierarchyOpen
-                    })}
+                type: 'MONTHLY',
+                selectedYear: monthlySelectedYear,
+                selectedMonth: monthlySelectedMonth,
+                availableYears,
+                availableMonths: availableMonthsForMonthly,
+                isOpen: isMonthlyHierarchyOpen
+            })}
 
                 `)}
 
@@ -3659,9 +3659,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </span>
                         </div>
                         ${sortedMonths.length > 0 ? renderLayeredAreaChart(monthLayerCats, [
-                            { label: 'Settled Paid', color: '#10b981', values: monthPaidValues },
-                            { label: 'Pending Receivables', color: '#f59e0b', values: monthPendingValues }
-                        ], { height: 180 }) : '<div style="height:180px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);">No records in period</div>'}
+                { label: 'Settled Paid', color: '#10b981', values: monthPaidValues },
+                { label: 'Pending Receivables', color: '#f59e0b', values: monthPendingValues }
+            ], { height: 180 }) : '<div style="height:180px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);">No records in period</div>'}
                     </div>
 
                     <div class="analytics-card-elevated">
@@ -3974,11 +3974,11 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 ${getSubHeader('Yearly Sales', 'Super calculative annual financial overview, profit margins, long-term trends & yearly invoice logs', `
                     <!-- 1 Dialog Option = 1 Horizontal Grid (Year) with Vertical Scroll -->
                     ${renderHierarchyDialogHtml({
-                        type: 'YEARLY',
-                        selectedYear: yearlySelectedYear,
-                        availableYears,
-                        isOpen: isYearlyHierarchyOpen
-                    })}
+                type: 'YEARLY',
+                selectedYear: yearlySelectedYear,
+                availableYears,
+                isOpen: isYearlyHierarchyOpen
+            })}
 
                 `)}
 
@@ -4027,9 +4027,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </span>
                         </div>
                         ${sortedYears.length > 0 ? renderLayeredAreaChart(yearCats, [
-                            { label: 'Gross Sales', color: '#FF5722', values: yearSalesValues },
-                            { label: 'Net Profit', color: '#7c3aed', values: yearProfitValues }
-                        ], { height: 180 }) : '<div style="height:180px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);">No records in period</div>'}
+                { label: 'Gross Sales', color: '#FF5722', values: yearSalesValues },
+                { label: 'Net Profit', color: '#7c3aed', values: yearProfitValues }
+            ], { height: 180 }) : '<div style="height:180px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);">No records in period</div>'}
                     </div>
 
                     <div class="analytics-card-elevated">
@@ -4088,7 +4088,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 </div>
                             </div>
                             <div style="border-top:1px solid var(--border-color); padding-top:0.75rem; text-align:right;">
-                                <button class="btn btn-sm btn-secondary">Explore Invoices &rarr;</button>
+                                <button class="btn btn-sm btn-secondary">Explore Invoices ;</button>
                             </div>
                         </div>
                     `).join('')}
@@ -4383,39 +4383,39 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- ANALYTIC OVERVIEW & MULTI-SERIES CHARTS FOR HIGH VALUE PRODUCTS (SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS) -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'hvp_chart',
-                        eyebrow: chartSubtitle,
-                        title: chartTitle,
-                        rightMetaHtml: `<span class="badge" style="background:rgba(156,39,176,0.1); color:#9C27B0; font-weight:800; font-size:0.75rem; padding:3px 10px; border-radius:9999px;">${chartBadgeText}</span>`,
-                        bodyHtml: renderAnimatedLineChart(chartValues, { strokeColor: '#9C27B0', height: 220 })
-                    })}
+                key: 'hvp_chart',
+                eyebrow: chartSubtitle,
+                title: chartTitle,
+                rightMetaHtml: `<span class="badge" style="background:rgba(156,39,176,0.1); color:#9C27B0; font-weight:800; font-size:0.75rem; padding:3px 10px; border-radius:9999px;">${chartBadgeText}</span>`,
+                bodyHtml: renderAnimatedLineChart(chartValues, { strokeColor: '#9C27B0', height: 220 })
+            })}
                     ${renderCollapsibleBlock({
-                        key: 'hvp_mix',
-                        eyebrow: 'Catalog Share',
-                        title: 'Product Revenue Mix',
-                        rightMetaHtml: `<div class="counter-value" data-target="${totalProdRev}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalProdRev)}</div>`,
-                        bodyHtml: renderAnimatedCircleChart(
-                            rankedProducts.slice(0, 4).map((p, idx) => ({
-                                label: p.name.length > 12 ? p.name.substring(0, 11) + '…' : p.name,
-                                value: p.totalRevenue,
-                                color: ['#9C27B0', '#2563eb', '#10b981', '#f59e0b'][idx] || '#7c3aed'
-                            })).concat(rankedProducts.length > 4 ? [{
-                                label: 'Others',
-                                value: rankedProducts.slice(4).reduce((s, p) => s + p.totalRevenue, 0),
-                                color: '#94a3b8'
-                            }] : []),
-                            { centerTitle: `${totalUnits}`, centerSubtitle: 'Units Sold', size: 165 }
-                        )
-                    })}
+                key: 'hvp_mix',
+                eyebrow: 'Catalog Share',
+                title: 'Product Revenue Mix',
+                rightMetaHtml: `<div class="counter-value" data-target="${totalProdRev}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalProdRev)}</div>`,
+                bodyHtml: renderAnimatedCircleChart(
+                    rankedProducts.slice(0, 4).map((p, idx) => ({
+                        label: p.name.length > 12 ? p.name.substring(0, 11) + '…' : p.name,
+                        value: p.totalRevenue,
+                        color: ['#9C27B0', '#2563eb', '#10b981', '#f59e0b'][idx] || '#7c3aed'
+                    })).concat(rankedProducts.length > 4 ? [{
+                        label: 'Others',
+                        value: rankedProducts.slice(4).reduce((s, p) => s + p.totalRevenue, 0),
+                        color: '#94a3b8'
+                    }] : []),
+                    { centerTitle: `${totalUnits}`, centerSubtitle: 'Units Sold', size: 165 }
+                )
+            })}
                 </div>
 
                 ${renderCollapsibleBlock({
-                    key: 'hvp_table',
-                    eyebrow: 'Product Leaderboard',
-                    title: 'Ranked Products',
-                    rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${rankedProducts.length} Products &bull; ${formatNum(totalUnits)} Units</span>`,
-                    noBodyPadding: true,
-                    bodyHtml: `
+                key: 'hvp_table',
+                eyebrow: 'Product Leaderboard',
+                title: 'Ranked Products',
+                rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${rankedProducts.length} Products &bull; ${formatNum(totalUnits)} Units</span>`,
+                noBodyPadding: true,
+                bodyHtml: `
                         <div class="table-container">
                             <table style="width:100%; border-collapse:collapse; text-align:left;">
                             <thead>
@@ -4431,19 +4431,19 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <tbody>
                                 ${rankedProducts.length === 0 ? '<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">No product sales recorded in this period.</td></tr>' : ''}
                                 ${rankedProducts.map((p, idx) => {
-                                    const rankBadge = idx === 0 
-                                        ? '<span style="background:#FFD700; color:#000; font-weight:800; padding:2px 8px; border-radius:12px; font-size:0.75rem;">#1</span>'
-                                        : idx === 1 
-                                        ? '<span style="background:#E0E0E0; color:#000; font-weight:800; padding:2px 8px; border-radius:12px; font-size:0.75rem;">#2</span>'
-                                        : idx === 2 
-                                        ? '<span style="background:#CD7F32; color:#fff; font-weight:800; padding:2px 8px; border-radius:12px; font-size:0.75rem;">#3</span>'
-                                        : `<span style="color:var(--text-muted); font-weight:600; font-size:0.85rem;">#${idx + 1}</span>`;
-                                    
-                                    const unitsStyle = currentRank === 'HIGHEST_SOLD' ? 'background:rgba(37,99,235,0.12); color:#2563eb; font-weight:800;' : 'background:rgba(33,150,243,0.1); color:#2196F3; font-weight:700;';
-                                    const invStyle = currentRank === 'MOST_INVOICES' ? 'font-weight:800; color:var(--text-primary);' : 'color:var(--text-secondary);';
-                                    const revStyle = currentRank === 'HIGHEST_REVENUE' ? 'font-weight:800; color:var(--primary); font-size:1rem;' : 'font-weight:700; color:var(--text-primary); font-size:0.95rem;';
+                    const rankBadge = idx === 0
+                        ? '<span style="background:#FFD700; color:#000; font-weight:800; padding:2px 8px; border-radius:12px; font-size:0.75rem;">#1</span>'
+                        : idx === 1
+                            ? '<span style="background:#E0E0E0; color:#000; font-weight:800; padding:2px 8px; border-radius:12px; font-size:0.75rem;">#2</span>'
+                            : idx === 2
+                                ? '<span style="background:#CD7F32; color:#fff; font-weight:800; padding:2px 8px; border-radius:12px; font-size:0.75rem;">#3</span>'
+                                : `<span style="color:var(--text-muted); font-weight:600; font-size:0.85rem;">#${idx + 1}</span>`;
 
-                                    return `
+                    const unitsStyle = currentRank === 'HIGHEST_SOLD' ? 'background:rgba(37,99,235,0.12); color:#2563eb; font-weight:800;' : 'background:rgba(33,150,243,0.1); color:#2196F3; font-weight:700;';
+                    const invStyle = currentRank === 'MOST_INVOICES' ? 'font-weight:800; color:var(--text-primary);' : 'color:var(--text-secondary);';
+                    const revStyle = currentRank === 'HIGHEST_REVENUE' ? 'font-weight:800; color:var(--primary); font-size:1rem;' : 'font-weight:700; color:var(--text-primary); font-size:0.95rem;';
+
+                    return `
                                         <tr class="product-rank-row" data-id="${escapeHtml(p.id)}" style="border-bottom:1px solid var(--border-color); cursor:pointer; transition:background 0.15s ease;">
                                             <td style="padding:1rem 1.25rem; text-align:center;">${rankBadge}</td>
                                             <td style="padding:1rem;">
@@ -4458,7 +4458,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             <td style="padding:1rem 1.25rem; ${revStyle}">${formatCurr(p.totalRevenue)}</td>
                                         </tr>
                                     `;
-                                }).join('')}
+                }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -4639,34 +4639,34 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- ANALYTIC OVERVIEW & CHARTS FOR TOP INVOICES (SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS) -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'top_inv_chart',
-                        eyebrow: isLossMode ? 'Loss Trajectory' : (currentRank === 'HIGHEST_ITEMS' ? 'Volume Distribution' : 'Ticket Distribution Curve'),
-                        title: isLossMode ? 'Top Deficit Invoices' : (currentRank === 'HIGHEST_ITEMS' ? 'Top 10 Item Invoices' : 'Top 10 Ticket Sizes'),
-                        rightMetaHtml: `<span class="badge" style="background:${isLossMode ? 'rgba(239,68,68,0.1)' : 'rgba(233,30,99,0.1)'}; color:${isLossMode ? '#ef4444' : '#E91E63'}; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">${isLossMode ? `Max Loss: -${formatCurr(peakTicket)}` : (currentRank === 'HIGHEST_ITEMS' ? `Peak: ${peakTicket} items` : `Peak: ${formatCurr(peakTicket)}`)}</span>`,
-                        bodyHtml: renderAnimatedLineChart(analyzedInvoices.slice(0, 10).map((inv, idx) => ({
-                            label: `#${idx + 1}`,
-                            value: isLossMode ? Math.abs(inv.profit) : (currentRank === 'HIGHEST_ITEMS' ? inv.itemsCount : Number(inv.totalPrice) || 0)
-                        })), { strokeColor: isLossMode ? '#ef4444' : '#E91E63', height: 220, dropBars: true })
-                    })}
+                key: 'top_inv_chart',
+                eyebrow: isLossMode ? 'Loss Trajectory' : (currentRank === 'HIGHEST_ITEMS' ? 'Volume Distribution' : 'Ticket Distribution Curve'),
+                title: isLossMode ? 'Top Deficit Invoices' : (currentRank === 'HIGHEST_ITEMS' ? 'Top 10 Item Invoices' : 'Top 10 Ticket Sizes'),
+                rightMetaHtml: `<span class="badge" style="background:${isLossMode ? 'rgba(239,68,68,0.1)' : 'rgba(233,30,99,0.1)'}; color:${isLossMode ? '#ef4444' : '#E91E63'}; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">${isLossMode ? `Max Loss: -${formatCurr(peakTicket)}` : (currentRank === 'HIGHEST_ITEMS' ? `Peak: ${peakTicket} items` : `Peak: ${formatCurr(peakTicket)}`)}</span>`,
+                bodyHtml: renderAnimatedLineChart(analyzedInvoices.slice(0, 10).map((inv, idx) => ({
+                    label: `#${idx + 1}`,
+                    value: isLossMode ? Math.abs(inv.profit) : (currentRank === 'HIGHEST_ITEMS' ? inv.itemsCount : Number(inv.totalPrice) || 0)
+                })), { strokeColor: isLossMode ? '#ef4444' : '#E91E63', height: 220, dropBars: true })
+            })}
                     ${renderCollapsibleBlock({
-                        key: 'top_inv_mix',
-                        eyebrow: 'Settlement Breakdown',
-                        title: 'Paid vs Outstanding',
-                        rightMetaHtml: `<div class="counter-value" data-target="${totalRankedRev}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalRankedRev)}</div>`,
-                        bodyHtml: renderAnimatedCircleChart([
-                            { label: 'Paid', value: paidCount, color: '#10b981' },
-                            { label: 'Unpaid', value: Math.max(0, analyzedInvoices.length - paidCount), color: '#f59e0b' }
-                        ], { centerTitle: `${analyzedInvoices.length}`, centerSubtitle: 'Invoices', size: 165 })
-                    })}
+                key: 'top_inv_mix',
+                eyebrow: 'Settlement Breakdown',
+                title: 'Paid vs Outstanding',
+                rightMetaHtml: `<div class="counter-value" data-target="${totalRankedRev}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalRankedRev)}</div>`,
+                bodyHtml: renderAnimatedCircleChart([
+                    { label: 'Paid', value: paidCount, color: '#10b981' },
+                    { label: 'Unpaid', value: Math.max(0, analyzedInvoices.length - paidCount), color: '#f59e0b' }
+                ], { centerTitle: `${analyzedInvoices.length}`, centerSubtitle: 'Invoices', size: 165 })
+            })}
                 </div>
 
                 ${renderCollapsibleBlock({
-                    key: 'top_inv_table',
-                    eyebrow: 'Invoice Leaderboard',
-                    title: 'Ranked Invoices',
-                    rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${analyzedInvoices.length} Invoices &bull; ${formatCurr(totalRankedRev)}</span>`,
-                    noBodyPadding: true,
-                    bodyHtml: `
+                key: 'top_inv_table',
+                eyebrow: 'Invoice Leaderboard',
+                title: 'Ranked Invoices',
+                rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${analyzedInvoices.length} Invoices &bull; ${formatCurr(totalRankedRev)}</span>`,
+                noBodyPadding: true,
+                bodyHtml: `
                         <div class="table-container">
                             <table style="width:100%; border-collapse:collapse; text-align:left;">
                             <thead>
@@ -4699,16 +4699,16 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                     </tr>
                                 ` : ''}
                                 ${analyzedInvoices.map((inv, idx) => {
-                                    const isPaid = (inv.status || '').toUpperCase() === 'PAID';
-                                    const badgeClass = isPaid ? 'badge-paid' : 'badge-unpaid';
-                                    const partyName = inv.isBusinessInvoice ? (inv.businessName || inv.clientName || 'Business Partner') : (inv.customerName || 'Customer');
-                                    const invTime = getInvoiceTime(inv);
-                                    const dateStr = invTime > 0 ? new Date(invTime).toLocaleDateString() : '—';
-                                    const isLoss = inv.profit < 0;
-                                    const profitColor = isLoss ? '#ef4444' : '#059669';
-                                    const profitPrefix = isLoss ? '' : '+';
+                    const isPaid = (inv.status || '').toUpperCase() === 'PAID';
+                    const badgeClass = isPaid ? 'badge-paid' : 'badge-unpaid';
+                    const partyName = inv.isBusinessInvoice ? (inv.businessName || inv.clientName || 'Business Partner') : (inv.customerName || 'Customer');
+                    const invTime = getInvoiceTime(inv);
+                    const dateStr = invTime > 0 ? new Date(invTime).toLocaleDateString() : '—';
+                    const isLoss = inv.profit < 0;
+                    const profitColor = isLoss ? '#ef4444' : '#059669';
+                    const profitPrefix = isLoss ? '' : '+';
 
-                                    return `
+                    return `
                                         <tr class="top-invoice-row" data-id="${escapeHtml(inv.id || inv.uniqueId)}" style="border-bottom:1px solid var(--border-color); cursor:pointer; transition:background 0.15s ease;">
                                             <td style="padding:1rem 1.25rem; text-align:center;"><span style="font-weight:700; color:var(--text-muted);">#${idx + 1}</span></td>
                                             <td style="padding:1rem;"><code style="font-family:monospace; background:rgba(0,0,0,0.04); padding:0.2rem 0.4rem; border-radius:4px;">${escapeHtml(inv.uniqueId || inv.busInvNumber || inv.id)}</code></td>
@@ -4732,7 +4732,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             </td>
                                         </tr>
                                     `;
-                                }).join('')}
+                }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -4949,35 +4949,35 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- ANALYTIC OVERVIEW CARDS & CHARTS FOR TOP BUSINESSES (SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS) -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'top_bus_chart',
-                        eyebrow: 'Partner Concentration',
-                        title: 'Partner Volume Trajectory',
-                        rightMetaHtml: `<span class="badge" style="background:rgba(103,58,183,0.1); color:#673AB7; font-weight:800; font-size:0.75rem; padding:3px 10px; border-radius:9999px;">${busStats.length} Total Partners</span>`,
-                        bodyHtml: renderAnimatedLineChart(busStats.slice(0, 15).map(b => ({
-                            label: b.name.length > 10 ? b.name.substring(0, 9) + '…' : b.name,
-                            fullLabel: b.name,
-                            value: b.totalRevenue,
-                            meta: `${b.invoiceCount} invoices • ${b.itemsCount} units`
-                        })), { strokeColor: '#673AB7', height: 220 })
-                    })}
+                key: 'top_bus_chart',
+                eyebrow: 'Partner Concentration',
+                title: 'Partner Volume Trajectory',
+                rightMetaHtml: `<span class="badge" style="background:rgba(103,58,183,0.1); color:#673AB7; font-weight:800; font-size:0.75rem; padding:3px 10px; border-radius:9999px;">${busStats.length} Total Partners</span>`,
+                bodyHtml: renderAnimatedLineChart(busStats.slice(0, 15).map(b => ({
+                    label: b.name.length > 10 ? b.name.substring(0, 9) + '…' : b.name,
+                    fullLabel: b.name,
+                    value: b.totalRevenue,
+                    meta: `${b.invoiceCount} invoices • ${b.itemsCount} units`
+                })), { strokeColor: '#673AB7', height: 220 })
+            })}
                     ${renderCollapsibleBlock({
-                        key: 'top_bus_mix',
-                        eyebrow: 'Revenue Share',
-                        title: 'Commercial Volume Mix',
-                        rightMetaHtml: `<div class="counter-value" data-target="${totalBusRevenue}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalBusRevenue)}</div>`,
-                        bodyHtml: renderAnimatedCircleChart(
-                            busStats.slice(0, 4).map((b, idx) => ({
-                                label: b.name.length > 12 ? b.name.substring(0, 11) + '…' : b.name,
-                                value: b.totalRevenue,
-                                color: ['#673AB7', '#2563eb', '#10b981', '#f59e0b'][idx] || '#8b5cf6'
-                            })).concat(busStats.length > 4 ? [{
-                                label: 'Others',
-                                value: busStats.slice(4).reduce((s, b) => s + b.totalRevenue, 0),
-                                color: '#94a3b8'
-                            }] : []),
-                            { centerTitle: `${totalBusInvoices}`, centerSubtitle: 'Invoices', size: 165 }
-                        )
-                    })}
+                key: 'top_bus_mix',
+                eyebrow: 'Revenue Share',
+                title: 'Commercial Volume Mix',
+                rightMetaHtml: `<div class="counter-value" data-target="${totalBusRevenue}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalBusRevenue)}</div>`,
+                bodyHtml: renderAnimatedCircleChart(
+                    busStats.slice(0, 4).map((b, idx) => ({
+                        label: b.name.length > 12 ? b.name.substring(0, 11) + '…' : b.name,
+                        value: b.totalRevenue,
+                        color: ['#673AB7', '#2563eb', '#10b981', '#f59e0b'][idx] || '#8b5cf6'
+                    })).concat(busStats.length > 4 ? [{
+                        label: 'Others',
+                        value: busStats.slice(4).reduce((s, b) => s + b.totalRevenue, 0),
+                        color: '#94a3b8'
+                    }] : []),
+                    { centerTitle: `${totalBusInvoices}`, centerSubtitle: 'Invoices', size: 165 }
+                )
+            })}
                 </div>
 
                 <!-- RANK FILTER BAR -->
@@ -4991,12 +4991,12 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 </div>
 
                 ${renderCollapsibleBlock({
-                    key: 'top_bus_table',
-                    eyebrow: 'Business Leaderboard',
-                    title: 'Ranked Commercial Partners',
-                    rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${busStats.length} Partners</span>`,
-                    noBodyPadding: true,
-                    bodyHtml: `
+                key: 'top_bus_table',
+                eyebrow: 'Business Leaderboard',
+                title: 'Ranked Commercial Partners',
+                rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${busStats.length} Partners</span>`,
+                noBodyPadding: true,
+                bodyHtml: `
                         <div class="table-container">
                             <table style="width:100%; border-collapse:collapse; text-align:left;">
                             <thead>
@@ -5013,23 +5013,23 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <tbody>
                                 ${busStats.length === 0 ? '<tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--text-muted);">No businesses found for selected filter.</td></tr>' : ''}
                                 ${busStats.map((b, idx) => {
-                                    const bImg = b.imageUrl || b.imageUri || b.logoUrl || b.photoUrl || '';
-                                    const bInitials = (b.name || 'B').trim().substring(0, 2).toUpperCase();
-                                    const avatarHtml = bImg ? `
+                    const bImg = b.imageUrl || b.imageUri || b.logoUrl || b.photoUrl || '';
+                    const bInitials = (b.name || 'B').trim().substring(0, 2).toUpperCase();
+                    const avatarHtml = bImg ? `
                                         <img src="${escapeHtml(bImg)}" alt="" style="width:34px; height:34px; border-radius:8px; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0; background:var(--surface-100);" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                                         <div style="display:none; width:34px; height:34px; border-radius:8px; background:var(--surface-100); align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);">${bInitials}</div>
                                     ` : `
                                         <div style="width:34px; height:34px; border-radius:8px; background:var(--surface-100); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);">${bInitials}</div>
                                     `;
 
-                                    let invoicePill = `<span class="badge" style="background:rgba(103,58,183,0.1); color:#673AB7; font-weight:700;">${b.invoiceCount} Invoices</span>`;
-                                    if (currentRank === 'MOST_UNPAID') {
-                                        invoicePill = `<span class="badge" style="background:rgba(239,68,68,0.12); color:#dc2626; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${b.unpaidCount} Unpaid &bull; ${formatCurr(b.unpaidBalance)}</span>`;
-                                    } else if (currentRank === 'MOST_PAID') {
-                                        invoicePill = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#059669; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${b.paidCount} Paid</span>`;
-                                    }
+                    let invoicePill = `<span class="badge" style="background:rgba(103,58,183,0.1); color:#673AB7; font-weight:700;">${b.invoiceCount} Invoices</span>`;
+                    if (currentRank === 'MOST_UNPAID') {
+                        invoicePill = `<span class="badge" style="background:rgba(239,68,68,0.12); color:#dc2626; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${b.unpaidCount} Unpaid &bull; ${formatCurr(b.unpaidBalance)}</span>`;
+                    } else if (currentRank === 'MOST_PAID') {
+                        invoicePill = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#059669; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${b.paidCount} Paid</span>`;
+                    }
 
-                                    return `
+                    return `
                                         <tr class="business-rank-row" data-id="${escapeHtml(b.id || b.uniqueId)}" style="border-bottom:1px solid var(--border-color); cursor:pointer;">
                                             <td style="padding:1rem 1.25rem; text-align:center;"><span style="font-weight:700; color:var(--text-muted);">#${idx + 1}</span></td>
                                             <td style="padding:1rem;">
@@ -5053,7 +5053,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             <td style="padding:1rem 1.25rem; font-weight:700; color:var(--primary); font-size:1.05rem;">${formatCurr(b.totalRevenue)}</td>
                                         </tr>
                                     `;
-                                }).join('')}
+                }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -5255,35 +5255,35 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- ANALYTIC OVERVIEW CARDS & CHARTS FOR TOP CLIENTS (SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS) -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'top_cli_chart',
-                        eyebrow: 'Client Concentration',
-                        title: 'Client Spending Trajectory',
-                        rightMetaHtml: `<span class="badge" style="background:rgba(0,188,212,0.1); color:#00BCD4; font-weight:800; font-size:0.75rem; padding:3px 10px; border-radius:9999px;">${clientStats.length} Total Accounts</span>`,
-                        bodyHtml: renderAnimatedLineChart(clientStats.slice(0, 15).map(c => ({
-                            label: c.name.length > 10 ? c.name.substring(0, 9) + '…' : c.name,
-                            fullLabel: c.name,
-                            value: c.totalRevenue,
-                            meta: `${c.invoiceCount} invoices • ${c.itemsCount} units${c.unpaidCount > 0 ? ` • ${c.unpaidCount} unpaid` : ''}`
-                        })), { strokeColor: '#00BCD4', height: 220 })
-                    })}
+                key: 'top_cli_chart',
+                eyebrow: 'Client Concentration',
+                title: 'Client Spending Trajectory',
+                rightMetaHtml: `<span class="badge" style="background:rgba(0,188,212,0.1); color:#00BCD4; font-weight:800; font-size:0.75rem; padding:3px 10px; border-radius:9999px;">${clientStats.length} Total Accounts</span>`,
+                bodyHtml: renderAnimatedLineChart(clientStats.slice(0, 15).map(c => ({
+                    label: c.name.length > 10 ? c.name.substring(0, 9) + '…' : c.name,
+                    fullLabel: c.name,
+                    value: c.totalRevenue,
+                    meta: `${c.invoiceCount} invoices • ${c.itemsCount} units${c.unpaidCount > 0 ? ` • ${c.unpaidCount} unpaid` : ''}`
+                })), { strokeColor: '#00BCD4', height: 220 })
+            })}
                     ${renderCollapsibleBlock({
-                        key: 'top_cli_mix',
-                        eyebrow: 'Spend Share',
-                        title: 'Customer Spend Share',
-                        rightMetaHtml: `<div class="counter-value" data-target="${totalClientRevenue}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalClientRevenue)}</div>`,
-                        bodyHtml: renderAnimatedCircleChart(
-                            clientStats.slice(0, 4).map((c, idx) => ({
-                                label: c.name.length > 12 ? c.name.substring(0, 11) + '…' : c.name,
-                                value: c.totalRevenue,
-                                color: ['#00BCD4', '#059669', '#3b82f6', '#f59e0b'][idx] || '#06b6d4'
-                            })).concat(clientStats.length > 4 ? [{
-                                label: 'Others',
-                                value: clientStats.slice(4).reduce((s, c) => s + c.totalRevenue, 0),
-                                color: '#94a3b8'
-                            }] : []),
-                            { centerTitle: `${totalClientInvoices}`, centerSubtitle: 'Invoices', size: 165 }
-                        )
-                    })}
+                key: 'top_cli_mix',
+                eyebrow: 'Spend Share',
+                title: 'Customer Spend Share',
+                rightMetaHtml: `<div class="counter-value" data-target="${totalClientRevenue}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">${formatCurr(totalClientRevenue)}</div>`,
+                bodyHtml: renderAnimatedCircleChart(
+                    clientStats.slice(0, 4).map((c, idx) => ({
+                        label: c.name.length > 12 ? c.name.substring(0, 11) + '…' : c.name,
+                        value: c.totalRevenue,
+                        color: ['#00BCD4', '#059669', '#3b82f6', '#f59e0b'][idx] || '#06b6d4'
+                    })).concat(clientStats.length > 4 ? [{
+                        label: 'Others',
+                        value: clientStats.slice(4).reduce((s, c) => s + c.totalRevenue, 0),
+                        color: '#94a3b8'
+                    }] : []),
+                    { centerTitle: `${totalClientInvoices}`, centerSubtitle: 'Invoices', size: 165 }
+                )
+            })}
                 </div>
 
                 <!-- RANK FILTER BAR -->
@@ -5297,12 +5297,12 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 </div>
 
                 ${renderCollapsibleBlock({
-                    key: 'top_cli_table',
-                    eyebrow: 'Client Leaderboard',
-                    title: 'Ranked Clients & Customers',
-                    rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${clientStats.length} Accounts</span>`,
-                    noBodyPadding: true,
-                    bodyHtml: `
+                key: 'top_cli_table',
+                eyebrow: 'Client Leaderboard',
+                title: 'Ranked Clients & Customers',
+                rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${clientStats.length} Accounts</span>`,
+                noBodyPadding: true,
+                bodyHtml: `
                         <div class="table-container">
                             <table style="width:100%; border-collapse:collapse; text-align:left;">
                             <thead>
@@ -5319,23 +5319,23 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <tbody>
                                 ${clientStats.length === 0 ? '<tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--text-muted);">No clients found for selected filter.</td></tr>' : ''}
                                 ${clientStats.map((c, idx) => {
-                                    const cImg = c.imageUrl || c.imageUri || c.photoUrl || '';
-                                    const cInitials = (c.name || 'C').trim().substring(0, 2).toUpperCase();
-                                    const avatarHtml = cImg ? `
+                    const cImg = c.imageUrl || c.imageUri || c.photoUrl || '';
+                    const cInitials = (c.name || 'C').trim().substring(0, 2).toUpperCase();
+                    const avatarHtml = cImg ? `
                                         <img src="${escapeHtml(cImg)}" alt="" style="width:34px; height:34px; border-radius:8px; object-fit:cover; border:1px solid var(--border-color); flex-shrink:0; background:var(--surface-100);" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                                         <div style="display:none; width:34px; height:34px; border-radius:8px; background:var(--surface-100); align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);">${cInitials}</div>
                                     ` : `
                                         <div style="width:34px; height:34px; border-radius:8px; background:var(--surface-100); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.75rem; border:1px solid var(--border-color); flex-shrink:0; color:var(--text-primary);">${cInitials}</div>
                                     `;
 
-                                    let invoicePill = `<span class="badge" style="background:rgba(0,188,212,0.1); color:#00BCD4; font-weight:700;">${c.invoiceCount} Invoices</span>`;
-                                    if (currentRank === 'MOST_UNPAID') {
-                                        invoicePill = `<span class="badge" style="background:rgba(239,68,68,0.12); color:#dc2626; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${c.unpaidCount} Unpaid &bull; ${formatCurr(c.unpaidBalance)} Due</span>`;
-                                    } else if (currentRank === 'MOST_PAID') {
-                                        invoicePill = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#059669; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${c.paidCount} Paid</span>`;
-                                    }
+                    let invoicePill = `<span class="badge" style="background:rgba(0,188,212,0.1); color:#00BCD4; font-weight:700;">${c.invoiceCount} Invoices</span>`;
+                    if (currentRank === 'MOST_UNPAID') {
+                        invoicePill = `<span class="badge" style="background:rgba(239,68,68,0.12); color:#dc2626; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${c.unpaidCount} Unpaid &bull; ${formatCurr(c.unpaidBalance)} Due</span>`;
+                    } else if (currentRank === 'MOST_PAID') {
+                        invoicePill = `<span class="badge" style="background:rgba(16,185,129,0.12); color:#059669; font-weight:800; font-size:0.78rem; padding:4px 8px; border-radius:6px;">${c.paidCount} Paid</span>`;
+                    }
 
-                                    return `
+                    return `
                                         <tr class="client-rank-row" data-id="${escapeHtml(c.id || c.uniqueId)}" style="border-bottom:1px solid var(--border-color); cursor:pointer;">
                                             <td style="padding:1rem 1.25rem; text-align:center;"><span style="font-weight:700; color:var(--text-muted);">#${idx + 1}</span></td>
                                             <td style="padding:1rem;">
@@ -5359,7 +5359,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             <td style="padding:1rem 1.25rem; font-weight:700; color:var(--primary); font-size:1.05rem;">${formatCurr(c.totalRevenue)}</td>
                                         </tr>
                                     `;
-                                }).join('')}
+                }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -5462,31 +5462,31 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- ANALYTIC OVERVIEW & CHARTS FOR PROFITED INVOICES (SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS) -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'top_prof_chart',
-                        eyebrow: 'Profit Trajectory Curve',
-                        title: currentRank === 'HIGHEST_MARGIN' ? 'Top Margin Rates' : 'Top 10 Profit Yields',
-                        rightMetaHtml: `<span class="badge" style="background:rgba(16,185,129,0.1); color:#059669; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">${currentRank === 'HIGHEST_MARGIN' ? `Peak: ${sortedByProfit.length > 0 ? sortedByProfit[0].margin.toFixed(1) : 0}%` : `Peak: ${formatCurr(peakProfit)}`}</span>`,
-                        bodyHtml: renderAnimatedLineChart(sortedByProfit.slice(0, 10).map((inv, idx) => ({
-                            label: `#${idx + 1}`,
-                            value: currentRank === 'HIGHEST_MARGIN' ? Math.max(0, inv.margin) : Math.max(0, inv.profit)
-                        })), { strokeColor: '#10b981', height: 220, dropBars: true })
-                    })}
+                key: 'top_prof_chart',
+                eyebrow: 'Profit Trajectory Curve',
+                title: currentRank === 'HIGHEST_MARGIN' ? 'Top Margin Rates' : 'Top 10 Profit Yields',
+                rightMetaHtml: `<span class="badge" style="background:rgba(16,185,129,0.1); color:#059669; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">${currentRank === 'HIGHEST_MARGIN' ? `Peak: ${sortedByProfit.length > 0 ? sortedByProfit[0].margin.toFixed(1) : 0}%` : `Peak: ${formatCurr(peakProfit)}`}</span>`,
+                bodyHtml: renderAnimatedLineChart(sortedByProfit.slice(0, 10).map((inv, idx) => ({
+                    label: `#${idx + 1}`,
+                    value: currentRank === 'HIGHEST_MARGIN' ? Math.max(0, inv.margin) : Math.max(0, inv.profit)
+                })), { strokeColor: '#10b981', height: 220, dropBars: true })
+            })}
                     ${renderCollapsibleBlock({
-                        key: 'top_prof_mix',
-                        eyebrow: 'Margin Concentration',
-                        title: 'Total Net Profit',
-                        rightMetaHtml: `<div class="counter-value" data-target="${userRestrictions.cannotSeeProfit ? 0 : totalNetProfit}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:#059669;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurr(totalNetProfit)}</div>`,
-                        bodyHtml: renderAnimatedCircleChart(marginMixData, { centerTitle: `${sortedByProfit.length}`, centerSubtitle: 'Invoices', size: 165 })
-                    })}
+                key: 'top_prof_mix',
+                eyebrow: 'Margin Concentration',
+                title: 'Total Net Profit',
+                rightMetaHtml: `<div class="counter-value" data-target="${userRestrictions.cannotSeeProfit ? 0 : totalNetProfit}" data-currency="true" style="font-size:1.15rem; font-weight:800; color:#059669;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurr(totalNetProfit)}</div>`,
+                bodyHtml: renderAnimatedCircleChart(marginMixData, { centerTitle: `${sortedByProfit.length}`, centerSubtitle: 'Invoices', size: 165 })
+            })}
                 </div>
 
                 ${renderCollapsibleBlock({
-                    key: 'top_prof_table',
-                    eyebrow: 'Profit Leaderboard',
-                    title: 'Ranked Profit Invoices',
-                    rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${sortedByProfit.length} Invoices</span>`,
-                    noBodyPadding: true,
-                    bodyHtml: `
+                key: 'top_prof_table',
+                eyebrow: 'Profit Leaderboard',
+                title: 'Ranked Profit Invoices',
+                rightMetaHtml: `<span style="font-size:0.8rem; color:var(--text-secondary); font-weight:600;">${sortedByProfit.length} Invoices</span>`,
+                noBodyPadding: true,
+                bodyHtml: `
                         <div class="table-container">
                             <table style="width:100%; border-collapse:collapse; text-align:left;">
                             <thead>
@@ -5502,9 +5502,9 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <tbody>
                                 ${sortedByProfit.length === 0 ? '<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">No invoices available in this period.</td></tr>' : ''}
                                 ${sortedByProfit.map((inv, idx) => {
-                                    const marginStyle = currentRank === 'HIGHEST_MARGIN' ? 'background:rgba(16,185,129,0.18); color:#047857; font-weight:800; font-size:0.82rem;' : 'background:rgba(16,185,129,0.1); color:#059669; font-weight:700;';
-                                    const profitStyle = currentRank === 'HIGHEST_PROFIT' ? 'font-weight:800; color:#047857; font-size:1.15rem;' : 'font-weight:700; color:#059669; font-size:1.05rem;';
-                                    return `
+                    const marginStyle = currentRank === 'HIGHEST_MARGIN' ? 'background:rgba(16,185,129,0.18); color:#047857; font-weight:800; font-size:0.82rem;' : 'background:rgba(16,185,129,0.1); color:#059669; font-weight:700;';
+                    const profitStyle = currentRank === 'HIGHEST_PROFIT' ? 'font-weight:800; color:#047857; font-size:1.15rem;' : 'font-weight:700; color:#059669; font-size:1.05rem;';
+                    return `
                                         <tr class="profited-invoice-row" data-id="${escapeHtml(inv.id || inv.uniqueId)}" style="border-bottom:1px solid var(--border-color); cursor:pointer; transition:background 0.15s ease;">
                                             <td style="padding:1rem 1.25rem; text-align:center;"><span style="font-weight:700; color:var(--text-muted);">#${idx + 1}</span></td>
                                             <td style="padding:1rem;">
@@ -5521,7 +5521,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             </td>
                                         </tr>
                                     `;
-                                }).join('')}
+                }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -5654,13 +5654,13 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             </span>
                         </div>
                         ${renderAnimatedCircleChart([
-                            { label: 'Net Profit', value: netProfit, color: '#10b981' },
-                            { label: 'COGS', value: cogs, color: '#f59e0b' }
-                        ], {
-                            centerTitle: `${margin.toFixed(0)}%`,
-                            centerSubtitle: 'Margin',
-                            size: 155
-                        })}
+                { label: 'Net Profit', value: netProfit, color: '#10b981' },
+                { label: 'COGS', value: cogs, color: '#f59e0b' }
+            ], {
+                centerTitle: `${margin.toFixed(0)}%`,
+                centerSubtitle: 'Margin',
+                size: 155
+            })}
                     </div>
                 </div>
 
@@ -5685,11 +5685,11 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <tbody>
                                 ${periodInvoices.length === 0 ? '<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">No invoices recorded in this period.</td></tr>' : ''}
                                 ${periodInvoices.map(inv => {
-                                    const p = getInvoiceProfit(inv);
-                                    const invTime = getInvoiceTime(inv);
-                                    const dateStr = invTime > 0 ? new Date(invTime).toLocaleDateString() : '—';
-                                    const invKey = escapeHtml(inv.id || inv.uniqueId || '');
-                                    return `
+                const p = getInvoiceProfit(inv);
+                const invTime = getInvoiceTime(inv);
+                const dateStr = invTime > 0 ? new Date(invTime).toLocaleDateString() : '—';
+                const invKey = escapeHtml(inv.id || inv.uniqueId || '');
+                return `
                                         <tr class="profit-inv-row" data-id="${invKey}" style="border-bottom:1px solid var(--border-color); cursor:pointer; transition:background 0.15s ease;">
                                             <td style="padding:1rem 1.25rem;"><code style="font-family:monospace; background:rgba(0,0,0,0.04); padding:0.2rem 0.4rem; border-radius:4px;">${escapeHtml(inv.uniqueId || inv.busInvNumber || inv.id)}</code></td>
                                             <td style="padding:1rem; font-size:0.85rem; color:var(--text-secondary);">${dateStr}</td>
@@ -5703,7 +5703,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             </td>
                                         </tr>
                                     `;
-                                }).join('')}
+            }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -5906,10 +5906,10 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
 
             container.innerHTML = `
                 ${getSubHeader(
-                    mode === 'flow' ? 'Country & Region Flow' : 'Geography Breakdown',
-                    'Full country, region & sub-region revenue distribution, collection health, and top buyer intelligence',
-                    modeBadge
-                )}
+                mode === 'flow' ? 'Country & Region Flow' : 'Geography Breakdown',
+                'Full country, region & sub-region revenue distribution, collection health, and top buyer intelligence',
+                modeBadge
+            )}
 
                 <!-- CONTROLS: GRANULARITY + ACCOUNT SCOPE -->
                 <div class="analytics-card-elevated" style="padding:0.9rem 1.15rem; margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
@@ -5922,11 +5922,11 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                     <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
                         <span style="font-size:0.74rem; font-weight:800; color:#64748b; text-transform:uppercase; margin-right:0.25rem;">Scope:</span>
                         ${[
-                            { id: 'ALL', lbl: 'All Accounts' },
-                            { id: 'CUSTOMER', lbl: 'Customer' },
-                            { id: 'CLIENT', lbl: 'Client' },
-                            { id: 'BUSINESS', lbl: 'Business' }
-                        ].map(s => `
+                    { id: 'ALL', lbl: 'All Accounts' },
+                    { id: 'CUSTOMER', lbl: 'Customer' },
+                    { id: 'CLIENT', lbl: 'Client' },
+                    { id: 'BUSINESS', lbl: 'Business' }
+                ].map(s => `
                             <button type="button" class="btn btn-sm geo-scope-btn" data-scope="${s.id}" style="padding:5px 11px; border-radius:8px; background:#ffffff; color:#09090b; font-weight:700; font-size:0.76rem; border:${geoAccountFilter === s.id ? '1.5px solid #475569' : '1px solid #e2e8f0'}; cursor:pointer;">${s.lbl}</button>
                         `).join('')}
                     </div>
@@ -5959,44 +5959,44 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                 <!-- SINGLE FULL-WIDTH COLLAPSIBLE BLOCKS -->
                 <div style="display:flex; flex-direction:column; gap:1.25rem; margin-bottom:1.5rem;">
                     ${renderCollapsibleBlock({
-                        key: 'geo_hub_chart',
-                        eyebrow: `${geoGranularity} Performance Chart`,
-                        title: `Territory Revenue Trajectory (${rows.length})`,
-                        rightMetaHtml: `<span class="badge" style="background:rgba(2,132,199,0.1); color:#0284c7; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">${formatCurr(totalGeoRev)} Total</span>`,
-                        bodyHtml: rows.length > 0
-                            ? renderAnimatedLineChart(rows.slice(0, 18).map(r => ({
-                                label: r.label.length > 13 ? r.label.substring(0, 12) + '…' : r.label,
-                                fullLabel: `${r.flag ? r.flag + ' ' : ''}${r.label}`,
-                                value: r.revenue,
-                                meta: `${r.invoiceCount} invoices • ${r.accountCount} accounts • Top: ${r.topBuyer}`
-                            })), { strokeColor: '#0284c7', height: 225, dropBars: true })
-                            : '<div style="padding:2rem; text-align:center; color:#64748b;">No territory revenue recorded yet.</div>'
-                    })}
+                    key: 'geo_hub_chart',
+                    eyebrow: `${geoGranularity} Performance Chart`,
+                    title: `Territory Revenue Trajectory (${rows.length})`,
+                    rightMetaHtml: `<span class="badge" style="background:rgba(2,132,199,0.1); color:#0284c7; font-weight:800; font-size:0.75rem; padding:4px 10px; border-radius:9999px;">${formatCurr(totalGeoRev)} Total</span>`,
+                    bodyHtml: rows.length > 0
+                        ? renderAnimatedLineChart(rows.slice(0, 18).map(r => ({
+                            label: r.label.length > 13 ? r.label.substring(0, 12) + '…' : r.label,
+                            fullLabel: `${r.flag ? r.flag + ' ' : ''}${r.label}`,
+                            value: r.revenue,
+                            meta: `${r.invoiceCount} invoices • ${r.accountCount} accounts • Top: ${r.topBuyer}`
+                        })), { strokeColor: '#0284c7', height: 225, dropBars: true })
+                        : '<div style="padding:2rem; text-align:center; color:#64748b;">No territory revenue recorded yet.</div>'
+                })}
 
                     ${renderCollapsibleBlock({
-                        key: 'geo_hub_mix',
-                        eyebrow: 'Territory Share & Bars',
-                        title: 'Regional Share & Collection Progress',
-                        rightMetaHtml: `<span style="font-size:0.78rem; color:#64748b; font-weight:600;">Click Country and Region to manage territories</span>`,
-                        bodyHtml: `
+                    key: 'geo_hub_mix',
+                    eyebrow: 'Territory Share & Bars',
+                    title: 'Regional Share & Collection Progress',
+                    rightMetaHtml: `<span style="font-size:0.78rem; color:#64748b; font-weight:600;">Click Country and Region to manage territories</span>`,
+                    bodyHtml: `
                             <div style="display:flex; flex-direction:column; gap:1.25rem;">
                                 ${renderAnimatedCircleChart(
-                                    rows.slice(0, 4).map((r, i) => ({
-                                        label: r.label.length > 16 ? r.label.substring(0, 15) + '…' : r.label,
-                                        value: r.revenue,
-                                        color: segColors[i % segColors.length]
-                                    })).concat(rows.length > 4 ? [{
-                                        label: 'Other Territories',
-                                        value: rows.slice(4).reduce((s, r) => s + r.revenue, 0),
-                                        color: '#94a3b8'
-                                    }] : []),
-                                    { centerTitle: `${rows.length}`, centerSubtitle: geoGranularity, size: 165 }
-                                )}
+                        rows.slice(0, 4).map((r, i) => ({
+                            label: r.label.length > 16 ? r.label.substring(0, 15) + '…' : r.label,
+                            value: r.revenue,
+                            color: segColors[i % segColors.length]
+                        })).concat(rows.length > 4 ? [{
+                            label: 'Other Territories',
+                            value: rows.slice(4).reduce((s, r) => s + r.revenue, 0),
+                            color: '#94a3b8'
+                        }] : []),
+                        { centerTitle: `${rows.length}`, centerSubtitle: geoGranularity, size: 165 }
+                    )}
                                 <div style="display:flex; flex-direction:column; gap:0.6rem; border-top:1px solid #f1f5f9; padding-top:1rem;">
                                     ${rows.slice(0, 12).map(r => {
-                                        const widthPct = Math.round((r.revenue / maxRowRev) * 100);
-                                        const sharePct = totalGeoRev > 0 ? ((r.revenue / totalGeoRev) * 100).toFixed(1) : '0.0';
-                                        return `
+                        const widthPct = Math.round((r.revenue / maxRowRev) * 100);
+                        const sharePct = totalGeoRev > 0 ? ((r.revenue / totalGeoRev) * 100).toFixed(1) : '0.0';
+                        return `
                                             <div style="padding:0.65rem 0.85rem; border:1px solid #e2e8f0; border-radius:10px; background:#ffffff;">
                                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.35rem; flex-wrap:wrap;">
                                                     <div style="font-weight:800; font-size:0.86rem; color:#09090b;">
@@ -6012,19 +6012,19 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                                 </div>
                                             </div>
                                         `;
-                                    }).join('')}
+                    }).join('')}
                                 </div>
                             </div>
                         `
-                    })}
+                })}
 
                     ${renderCollapsibleBlock({
-                        key: 'geo_hub_table',
-                        eyebrow: 'Territory Ledger',
-                        title: 'Detailed Geography Breakdown Table',
-                        rightMetaHtml: `<button type="button" id="btn-geo-manage-territories" style="padding:4px 10px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">Manage Country and Region &gt;</button>`,
-                        noBodyPadding: true,
-                        bodyHtml: `
+                    key: 'geo_hub_table',
+                    eyebrow: 'Territory Ledger',
+                    title: 'Detailed Geography Breakdown Table',
+                    rightMetaHtml: `<button type="button" id="btn-geo-manage-territories" style="padding:4px 10px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.74rem; font-weight:700; cursor:pointer;">Manage Country and Region &gt;</button>`,
+                    noBodyPadding: true,
+                    bodyHtml: `
                             <div class="table-container">
                                 <table style="width:100%; border-collapse:collapse; text-align:left;">
                                     <thead>
@@ -6058,7 +6058,7 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 </table>
                             </div>
                         `
-                    })}
+                })}
                 </div>
             `;
 
@@ -6226,13 +6226,13 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                 Collection Breakdown
                             </div>
                             ${renderAnimatedCircleChart([
-                                { label: 'Paid Invoices', value: paidVal, color: '#10b981' },
-                                { label: 'Unpaid Invoices', value: unpaidVal, color: '#94a3b8' }
-                            ], {
-                                centerTitle: `${collectionPct.toFixed(0)}%`,
-                                centerSubtitle: 'Collected',
-                                size: 165
-                            })}
+                { label: 'Paid Invoices', value: paidVal, color: '#10b981' },
+                { label: 'Unpaid Invoices', value: unpaidVal, color: '#94a3b8' }
+            ], {
+                centerTitle: `${collectionPct.toFixed(0)}%`,
+                centerSubtitle: 'Collected',
+                size: 165
+            })}
                         </div>
                     </div>
                 </div>
@@ -6272,13 +6272,13 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                             <tbody>
                                 ${list.length === 0 ? '<tr><td colspan="6" style="padding:2rem; text-align:center; color:var(--text-muted);">No invoices in this group.</td></tr>' : ''}
                                 ${list.map(inv => {
-                                    const isPaid = (inv.status || '').toUpperCase() === 'PAID';
-                                    const badgeClass = isPaid ? 'badge-paid' : 'badge-unpaid';
-                                    const party = inv.isBusinessInvoice ? (inv.businessName || inv.clientName || 'Business Partner') : (inv.customerName || 'Customer');
-                                    const invTime = getInvoiceTime(inv);
-                                    const dateStr = invTime > 0 ? new Date(invTime).toLocaleDateString() : '—';
-                                    const invKey = escapeHtml(inv.id || inv.uniqueId || '');
-                                    return `
+                const isPaid = (inv.status || '').toUpperCase() === 'PAID';
+                const badgeClass = isPaid ? 'badge-paid' : 'badge-unpaid';
+                const party = inv.isBusinessInvoice ? (inv.businessName || inv.clientName || 'Business Partner') : (inv.customerName || 'Customer');
+                const invTime = getInvoiceTime(inv);
+                const dateStr = invTime > 0 ? new Date(invTime).toLocaleDateString() : '—';
+                const invKey = escapeHtml(inv.id || inv.uniqueId || '');
+                return `
                                         <tr class="drilldown-inv-row" data-id="${invKey}" style="border-bottom:1px solid var(--border-color); cursor:pointer; transition:background 0.15s ease;">
                                             <td style="padding:1rem 1.25rem;"><code style="font-family:monospace; background:rgba(0,0,0,0.04); padding:0.2rem 0.4rem; border-radius:4px;">${escapeHtml(inv.uniqueId || inv.busInvNumber || inv.id)}</code></td>
                                             <td style="padding:1rem; font-size:0.85rem; color:var(--text-secondary);">${dateStr}</td>
@@ -6290,12 +6290,12 @@ export const renderAnalyticsHub = async (container, workspaceId, activeFeature =
                                             <td style="padding:1rem 1.25rem; font-weight:700; color:var(--primary); font-size:0.95rem;">${formatCurr(inv.totalPrice)}</td>
                                             <td style="padding:1rem; text-align:center;">
                                                 <button class="btn btn-sm btn-secondary btn-drilldown-view-inv" data-id="${invKey}" style="font-size:0.76rem; font-weight:700; padding:0.35rem 0.65rem;">
-                                                    View &rarr;
+                                                    View ;
                                                 </button>
                                             </td>
                                         </tr>
                                     `;
-                                }).join('')}
+            }).join('')}
                             </tbody>
                         </table>
                     </div>

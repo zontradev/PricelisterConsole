@@ -661,8 +661,8 @@ function injectStyles() {
         .pl-act-emblem-img {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            padding: 10px;
+            object-fit: cover;
+            padding: 0;
             display: block;
         }
         .pl-act-emblem-mono {
@@ -698,7 +698,8 @@ function injectStyles() {
             height: 100%;
             clip-path: polygon(24% 0%, 76% 0%, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0% 76%, 0% 24%);
             background: linear-gradient(165deg, #2d2412 0%, #100d07 100%);
-            border: 1px solid rgba(254, 243, 199, 0.42);
+            border: 0;
+            padding: 0;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -1108,13 +1109,191 @@ function injectStyles() {
             transform: translateY(-4px);
         }
 
-        @media (max-width: 640px) {
-            .pl-act-root.is-minimal .pl-act-panel { padding: 28px 18px 22px; }
-            .pl-act-plat-inner, .pl-act-large-inner, .pl-act-max-inner { padding: 28px 18px 22px; }
-            .pl-act-compare-row { grid-template-columns: 1.2fr 0.85fr 0.85fr; }
-            .pl-act-compare-row > :last-child { display: none; }
-            .pl-act-ready-grid { grid-template-columns: 1fr; }
-            .pl-act-dot-btn { padding: 0 10px; font-size: 9.5px; }
+        @media (max-width: 900px) {
+            .pl-act-stage-wrap {
+                width: min(94vw, 620px);
+            }
+            .pl-act-ready-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .pl-act-benefit-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 680px) {
+            .pl-act-root {
+                height: 100dvh;
+                align-items: flex-start;
+                overflow-y: auto;
+                overflow-x: hidden;
+                -webkit-overflow-scrolling: touch;
+                padding: calc(64px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px));
+                box-sizing: border-box;
+            }
+            .pl-act-topbar {
+                top: 0;
+                left: 0;
+                right: 0;
+                padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;
+                background: linear-gradient(180deg, rgba(10, 11, 14, 0.72) 0%, transparent 100%);
+            }
+            .pl-act-top-label {
+                font-size: 10.5px;
+                letter-spacing: 0.11em;
+            }
+            .pl-act-close-btn {
+                width: 40px;
+                height: 40px;
+            }
+            .pl-act-stage-wrap,
+            .pl-act-root.is-minimal .pl-act-stage-wrap,
+            .pl-act-root.tier-small_business .pl-act-stage-wrap,
+            .pl-act-root.tier-large .pl-act-stage-wrap,
+            .pl-act-root.tier-max .pl-act-stage-wrap {
+                width: 100% !important;
+                max-width: 500px;
+                margin: auto 0;
+            }
+            .pl-act-root.is-minimal .pl-act-panel {
+                padding: 26px 18px 22px;
+                border-radius: 18px;
+            }
+            .pl-act-plat-shell,
+            .pl-act-large-shell,
+            .pl-act-max-shell {
+                clip-path: polygon(16px 0%, calc(100% - 16px) 0%, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0% calc(100% - 16px), 0% 16px);
+            }
+            .pl-act-plat-mid,
+            .pl-act-large-mid,
+            .pl-act-max-mid {
+                padding: 4px;
+                clip-path: polygon(15px 0%, calc(100% - 15px) 0%, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0% calc(100% - 15px), 0% 15px);
+            }
+            .pl-act-plat-hair,
+            .pl-act-large-hair,
+            .pl-act-max-hair {
+                clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0% calc(100% - 13px), 0% 13px);
+            }
+            .pl-act-plat-inner,
+            .pl-act-large-inner,
+            .pl-act-max-inner {
+                padding: 26px 16px 20px;
+                clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0% calc(100% - 12px), 0% 12px);
+            }
+            .pl-act-corner-stud {
+                transform: scale(0.8);
+            }
+            .pl-act-corner-stud.tl { top: 9px; left: 9px; }
+            .pl-act-corner-stud.tr { top: 9px; right: 9px; }
+            .pl-act-corner-stud.bl { bottom: 9px; left: 9px; }
+            .pl-act-corner-stud.br { bottom: 9px; right: 9px; }
+            .pl-act-emblem {
+                width: 64px;
+                height: 64px;
+                margin-bottom: 14px;
+            }
+            .pl-act-crest-frame,
+            .pl-act-root.tier-large .pl-act-crest-frame,
+            .pl-act-root.tier-small_business .pl-act-crest-frame {
+                width: 72px;
+                height: 72px;
+                margin-bottom: 14px;
+            }
+            .pl-act-title {
+                font-size: clamp(22px, 6.2vw, 30px);
+                line-height: 1.14;
+            }
+            .pl-act-plan-rule {
+                gap: 8px;
+                margin-top: 10px;
+            }
+            .pl-act-plan-line {
+                font-size: 16px;
+                white-space: normal;
+                text-align: center;
+                line-height: 1.25;
+            }
+            .pl-act-metal-tag {
+                font-size: 10px;
+                letter-spacing: 0.13em;
+            }
+            .pl-act-desc {
+                font-size: 12.5px;
+                line-height: 1.5;
+                margin-top: 10px;
+            }
+            .pl-act-benefit-grid,
+            .pl-act-ready-grid {
+                grid-template-columns: 1fr;
+                gap: 9px;
+                margin-top: 16px;
+            }
+            .pl-act-benefit-card,
+            .pl-act-ready-card {
+                padding: 13px 14px;
+            }
+            /* Show ALL compare data including the delta badge in clean stacked mobile rows */
+            .pl-act-compare {
+                margin-top: 14px;
+            }
+            .pl-act-compare-row.head {
+                display: none;
+            }
+            .pl-act-compare-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "metric delta"
+                    "prev next";
+                gap: 6px 10px;
+                padding: 12px 14px;
+                font-size: 12px;
+            }
+            .pl-act-compare-row > :nth-child(1) { grid-area: metric; }
+            .pl-act-compare-row > :nth-child(2) { grid-area: prev; font-size: 11px; color: #9ca3af; }
+            .pl-act-compare-row > :nth-child(3) { grid-area: next; font-size: 12.5px; font-weight: 700; text-align: right; color: #f8fafc; }
+            .pl-act-compare-row > :nth-child(4) { grid-area: delta; display: inline-flex; justify-self: end; }
+            .pl-act-footer {
+                margin-top: 18px;
+                padding-top: 14px;
+                gap: 12px;
+                width: 100%;
+            }
+            .pl-act-stepper {
+                width: 100%;
+                display: flex;
+                justify-content: space-between;
+                box-sizing: border-box;
+                padding: 3px;
+            }
+            .pl-act-dot-btn {
+                flex: 1;
+                height: 32px;
+                padding: 0 6px;
+                font-size: 9.5px;
+                letter-spacing: 0.04em;
+            }
+            .pl-act-cta-row {
+                width: 100%;
+                gap: 8px;
+            }
+            .pl-act-cta-row .pl-act-pill-btn.primary {
+                flex: 1;
+                height: 46px;
+                padding: 0 18px;
+                font-size: 13px;
+            }
+            .pl-act-back-btn {
+                height: 46px;
+                padding: 0 16px;
+                max-width: 108px;
+            }
+            .pl-act-intro-only {
+                padding: 22px 24px;
+                width: calc(100% - 24px);
+                max-width: 340px;
+                box-sizing: border-box;
+            }
         }
         @media (prefers-reduced-motion: reduce) {
             .pl-act-bg-img, .pl-act-aura, .pl-act-flash, .pl-act-flare, .pl-act-vertical-beam,
@@ -1880,6 +2059,33 @@ export function playActivationAnimation({
         syncFooterButtons(false);
         requestAnimationFrame(() => syncStepperIndicator());
         window.addEventListener('resize', syncStepperIndicator);
+        window.addEventListener('orientationchange', () => setTimeout(syncStepperIndicator, 120));
+
+        // Mobile & tablet horizontal swipe gesture between upgrade journey steps
+        if (viewportEl && isUpgrade) {
+            let touchStartX = 0;
+            let touchStartY = 0;
+            viewportEl.addEventListener('touchstart', (e) => {
+                const t = e.touches?.[0];
+                if (!t) return;
+                touchStartX = t.clientX;
+                touchStartY = t.clientY;
+            }, { passive: true });
+            viewportEl.addEventListener('touchend', (e) => {
+                if (isTransitioning || closed) return;
+                const t = e.changedTouches?.[0];
+                if (!t) return;
+                const dx = t.clientX - touchStartX;
+                const dy = t.clientY - touchStartY;
+                if (Math.abs(dx) < 52 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+                const idx = stepIndex(step);
+                if (dx < 0 && idx < JOURNEY_STEPS.length - 1) {
+                    transitionToStep(JOURNEY_STEPS[idx + 1].id);
+                } else if (dx > 0 && idx > 0) {
+                    transitionToStep(JOURNEY_STEPS[idx - 1].id);
+                }
+            }, { passive: true });
+        }
 
         if (stepperEl) {
             stepperEl.querySelectorAll('[data-act-step]').forEach((btn) => {
@@ -1911,6 +2117,9 @@ export function playActivationAnimation({
         setButtonsLocked(true);
 
         const dirNext = toIdx > fromIdx;
+        if (window.innerWidth <= 680 && overlay.scrollTop > 40) {
+            overlay.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         const oldSlide = viewportEl.querySelector('.pl-act-slide');
         const fromHeight = viewportEl.offsetHeight;
 

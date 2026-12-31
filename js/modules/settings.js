@@ -10,6 +10,7 @@ import { openExcelImportModal, openExportModal } from './importExportModal.js';
 import { downloadHeadersOnlyTemplate, downloadExampleDataTemplate } from '../utils/exportEngine.js';
 import { openCurrencyPickerModal } from './currencyModal.js';
 import { openBannerPickerModal, CURATED_BANNER_PRESETS } from './bannerModal.js';
+import { openImageCropModal } from './imageCropModal.js';
 import { COUNTRIES_LIST } from '../../DataModel.js';
 import { CURRENCY_LIST, getCurrencyByCode } from '../utils/currencyData.js';
 import { getThemeMode, applyThemeMode } from '../utils/themeManager.js';
@@ -27,22 +28,20 @@ const escapeHtml = (str) => {
         .replace(/'/g, '&#039;');
 };
 
+// Exact 1:1 match with Android permittedIndustries (AppSkins.kt)
 export const INDUSTRY_OPTIONS = [
-    'General Commercial',
+    'E-commerce',
     'Retail & Supermarket',
     'Wholesale & Distribution',
-    'Electronics & Gadget',
-    'Fashion & Apparel',
-    'Food, Beverage & Restaurant',
+    'Electronics & Gadgets',
     'Pharmacy & Healthcare',
-    'Manufacturing & Industrial',
+    'Fashion & Apparel',
+    'Manufacturing',
+    'Restaurant & Food',
+    'IT & SaaS Services',
+    'Hardware & Construction',
     'Automotive & Parts',
-    'Beauty, Cosmetics & Salon',
-    'Hardware & Constrution',
-    'Bookstore & Stationery',
-    'Professional Services',
-    'E-Commerce',
-    'Other'
+    'General Trading'
 ];
 
 export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => {
@@ -289,7 +288,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
         const wsDisplayName = currentSettings.name || wsData.name || 'PriceLister Workspace';
         const wsTradeName = currentSettings.tradeName || currentSettings.shopName || wsDisplayName;
-        const wsIndustry = currentSettings.industry || wsData.industry || 'General Commercial';
+        const wsIndustry = currentSettings.industry || wsData.industry || 'General Trading';
         const wsTagline = currentSettings.tagline || currentSettings.description || wsData.description || 'Build • Manage • Sell • Scale Together';
         const wsWebsite = currentSettings.website || wsData.website || '';
         const wsTaxId = currentSettings.taxId || wsData.taxId || '';
@@ -1426,7 +1425,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             saleGeography: (saleGeoSelect ? saleGeoSelect.value : wsSaleGeo),
             name: (nameInput ? nameInput.value.trim() : (wsDisplayName || '')),
             tradeName: (tradeNameInput ? tradeNameInput.value.trim() : (wsTradeName || '')),
-            industry: industrySelect ? industrySelect.value : (wsIndustry || 'General Commercial'),
+            industry: industrySelect ? industrySelect.value : (wsIndustry || 'General Trading'),
             tagline: (taglineInput ? taglineInput.value.trim() : (wsTagline || '')),
             website: (websiteInput ? websiteInput.value.trim() : (wsWebsite || '')),
             taxId: (taxIdInput ? taxIdInput.value.trim() : (wsTaxId || '')),
@@ -1703,18 +1702,18 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 showAlert.warning("Logo image exceeds 5MB. Please choose a smaller image.");
                 return;
             }
-            selectedWsLogoFile = file;
-            checkDirty();
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target?.result;
-                updateLogoDisplay(dataUrl);
-                if (logoUrlInput) {
-                    logoUrlInput.value = dataUrl;
+            if (logoFileInput) logoFileInput.value = '';
+            openImageCropModal({
+                file,
+                mode: 'logo',
+                title: 'Adjust Workspace Logo',
+                onConfirm: ({ file: croppedFile, dataUrl }) => {
+                    selectedWsLogoFile = croppedFile;
+                    updateLogoDisplay(dataUrl);
+                    if (logoUrlInput) logoUrlInput.value = dataUrl;
+                    checkDirty();
                 }
-                checkDirty();
-            };
-            reader.readAsDataURL(file);
+            });
         };
 
         btnUploadLogo?.addEventListener('click', () => logoFileInput?.click());
@@ -1771,16 +1770,18 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 showAlert.warning("Banner image exceeds 8MB. Please choose a smaller image.");
                 return;
             }
-            selectedWsBannerFile = file;
-            checkDirty();
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const dataUrl = ev.target?.result;
-                updateBannerDisplay(dataUrl);
-                if (bannerUrlInput) bannerUrlInput.value = dataUrl;
-                checkDirty();
-            };
-            reader.readAsDataURL(file);
+            if (bannerFileInput) bannerFileInput.value = '';
+            openImageCropModal({
+                file,
+                mode: 'banner',
+                title: 'Adjust Workspace Banner',
+                onConfirm: ({ file: croppedFile, dataUrl }) => {
+                    selectedWsBannerFile = croppedFile;
+                    updateBannerDisplay(dataUrl);
+                    if (bannerUrlInput) bannerUrlInput.value = dataUrl;
+                    checkDirty();
+                }
+            });
         };
 
         btnUploadBanner?.addEventListener('click', () => bannerFileInput?.click());
@@ -2046,7 +2047,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 saleGeography: chosenSaleGeo,
                 name: (nameInput?.value || '').trim(),
                 tradeName: (tradeNameInput?.value || nameInput?.value || '').trim(),
-                industry: industrySelect?.value || 'General Commercial',
+                industry: industrySelect?.value || 'General Trading',
                 tagline: (taglineInput?.value || '').trim(),
                 description: (taglineInput?.value || '').trim(),
                 website: (websiteInput?.value || '').trim(),

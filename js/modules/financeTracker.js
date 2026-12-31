@@ -68,7 +68,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                 wsCountry = wsSettings.country || wsSettings.countryCode || wsSettings.operatedCountry;
             }
         }
-    } catch (e) {}
+    } catch (e) { }
 
     // Continental 4-Region Localization Configuration (Silent adaptive labels & examples)
     const regConfig = getRegionConfig(wsCountry);
@@ -338,7 +338,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                 <p style="margin:0.2rem 0 0; font-size:0.78rem; color:#71717A;">Cash drawer, corporate bank, and mobile gateway accounts</p>
                             </div>
                             <button type="button" id="btn-goto-accounts" class="btn btn-secondary btn-sm" style="font-size:0.78rem; font-weight:700;">
-                                Manage Accounts &rarr;
+                                Manage Accounts ;
                             </button>
                         </div>
 
@@ -347,9 +347,9 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                 <div style="display:flex; justify-content:space-between; align-items:center; padding:0.65rem 0.85rem; background:#FAFAFA; border:1px solid #E4E4E7; border-radius:8px;">
                                     <div style="display:flex; align-items:center; gap:0.6rem;">
                                         <div style="width:30px; height:30px; border-radius:6px; background:#FFFFFF; border:1px solid #E4E4E7; display:flex; align-items:center; justify-content:center; color:#18181B;">
-                                            ${acc.type === 'cash' ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>` : 
-                                              acc.type === 'bank' ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M12 2L3 7v3h18V7L12 2z"></path></svg>` : 
-                                              `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>`}
+                                            ${acc.type === 'cash' ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>` :
+                acc.type === 'bank' ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M12 2L3 7v3h18V7L12 2z"></path></svg>` :
+                    `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>`}
                                         </div>
                                         <div>
                                             <div style="font-size:0.85rem; font-weight:700; color:#18181B;">${escapeHtml(acc.name)}</div>
@@ -377,8 +377,8 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                         ` : `
                             <div style="display:flex; flex-direction:column; gap:0.65rem;">
                                 ${Object.entries(overview.categoryExpenses).slice(0, 5).map(([cat, amt]) => {
-                                    const pct = overview.totalExpenses > 0 ? Math.round((amt / overview.totalExpenses) * 100) : 0;
-                                    return `
+                        const pct = overview.totalExpenses > 0 ? Math.round((amt / overview.totalExpenses) * 100) : 0;
+                        return `
                                         <div>
                                             <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700; margin-bottom:0.25rem;">
                                                 <span style="color:#18181B;">${escapeHtml(cat)}</span>
@@ -389,7 +389,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                             </div>
                                         </div>
                                     `;
-                                }).join('')}
+                    }).join('')}
                             </div>
                         `}
                     </div>
@@ -404,7 +404,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                             <p style="margin:0.2rem 0 0; font-size:0.78rem; color:#71717A;">Installments scheduled for collection in the coming week</p>
                         </div>
                         <button type="button" id="btn-goto-collection" class="btn btn-primary btn-sm" style="font-size:0.78rem; font-weight:700; background:#18181B; color:#FFFFFF; border:1px solid #18181B; padding:0.4rem 0.85rem; border-radius:6px;">
-                            Open Collection Terminal &rarr;
+                            Open Collection Terminal ;
                         </button>
                     </div>
 
@@ -550,9 +550,9 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                 </thead>
                                 <tbody>
                                     ${txs.map(t => {
-                                        const isInc = t.type === 'income' || t.type === 'emi_payment';
-                                        const isExp = t.type === 'expense';
-                                        return `
+            const isInc = t.type === 'income' || t.type === 'emi_payment';
+            const isExp = t.type === 'expense';
+            return `
                                             <tr class="finance-table-row">
                                                 <td style="padding:0.75rem 1rem; white-space:nowrap; color:#71717A;">
                                                     ${new Date(t.createdAt).toLocaleDateString()}
@@ -583,7 +583,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                                 </td>
                                             </tr>
                                         `;
-                                    }).join('')}
+        }).join('')}
                                 </tbody>
                             </table>
                         </div>
@@ -664,9 +664,9 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
                                     <div style="display:flex; align-items:center; gap:0.6rem;">
                                         <div style="width:36px; height:36px; border-radius:8px; background:#FAFAFA; border:1px solid #E4E4E7; display:flex; align-items:center; justify-content:center; color:#18181B;">
-                                            ${acc.type === 'cash' ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>` : 
-                                              acc.type === 'bank' ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M12 2L3 7v3h18V7L12 2z"></path></svg>` : 
-                                              `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>`}
+                                            ${acc.type === 'cash' ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle></svg>` :
+                acc.type === 'bank' ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M12 2L3 7v3h18V7L12 2z"></path></svg>` :
+                    `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>`}
                                         </div>
                                         <div>
                                             <h4 style="margin:0; font-size:0.95rem; font-weight:800; color:#18181B;">${escapeHtml(acc.name)}</h4>
@@ -787,7 +787,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
 
                     <!-- Direct Setup Button -->
                     <button type="button" id="btn-create-emi-from-calc" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; border:1px solid #18181B; font-weight:700; font-size:0.85rem; padding:0.65rem 1rem; border-radius:8px; cursor:pointer; width:100%; margin-top:0.5rem;">
-                        Create Customer Account from this Plan &rarr;
+                        Create Customer Account from this Plan ;
                     </button>
                 </div>
 
@@ -935,8 +935,8 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                 </thead>
                                 <tbody>
                                     ${accounts.map(acc => {
-                                        const pct = acc.totalPayable > 0 ? Math.min(100, Math.round((acc.totalPaid / acc.totalPayable) * 100)) : 0;
-                                        return `
+            const pct = acc.totalPayable > 0 ? Math.min(100, Math.round((acc.totalPaid / acc.totalPayable) * 100)) : 0;
+            return `
                                             <tr class="finance-table-row">
                                                 <td style="padding:0.75rem 1rem;">
                                                     <div style="font-weight:700; color:#18181B; font-size:0.88rem;">
@@ -983,7 +983,7 @@ export const renderFinanceTracker = async (container, workspaceId, initialTab = 
                                                 </td>
                                             </tr>
                                         `;
-                                    }).join('')}
+        }).join('')}
                                 </tbody>
                             </table>
                         </div>

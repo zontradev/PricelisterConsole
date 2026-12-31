@@ -1,7 +1,7 @@
 import { createRepository, firestoreService } from '../../firebase/firestore.js';
 import { generateUniqueId } from '../utils/idGenerator.js';
 import { Product } from '../../DataModel.js';
-import { validateProduct } from '../schemas/productSchema.js';
+import { validateProduct } from '../schemas/schemas.js';
 import { storageService } from '../../supabase/storage.js';
 import { getAutomationService } from './automationService.js';
 import { getSupplierService } from './supplierService.js';

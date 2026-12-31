@@ -6,7 +6,7 @@
 import { createRepository } from '../../firebase/firestore.js';
 import { generateUniqueId } from '../utils/idGenerator.js';
 import { Order } from '../../DataModel.js';
-import { validateOrder } from '../schemas/orderSchema.js';
+import { validateOrder } from '../schemas/schemas.js';
 
 export const getOrderService = (workspaceId) => {
     const ordersRepo = createRepository('Orders', workspaceId);

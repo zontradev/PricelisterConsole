@@ -464,8 +464,11 @@ const renderDashMultiChart = (dataPoints, options = {}) => {
 
             <div class="pl-exact-readout dash-chart-exact-readout">
                 <div class="pl-exact-lead">
-                    <div class="pl-exact-title">${cmpMeta ? `${escapeHtml(cmpMeta.labelA)} vs ${escapeHtml(cmpMeta.labelB)}` : 'Period Summary'}</div>
-                    <div class="pl-exact-sub">${initialMode === 'geometry' ? 'Select any segment to view details' : 'Hover over any bar or data point to view figures'}</div>
+                    <span class="pl-exact-tag">${initialMode === 'geometry' ? 'Select' : 'Live'}</span>
+                    <div>
+                        <div class="pl-exact-title">${cmpMeta ? `${escapeHtml(cmpMeta.labelA)} vs ${escapeHtml(cmpMeta.labelB)}` : 'Exact Point Inspector'}</div>
+                        <div class="pl-exact-sub">${initialMode === 'geometry' ? 'Click any geometry box above to inspect exact values' : 'Move pointer over any bar or data point for real-time exact values'}</div>
+                    </div>
                 </div>
                 <div class="pl-exact-items">
                     ${cmpMeta ? `
@@ -615,13 +618,16 @@ const bindDashMultiChart = (root, onModeChange) => {
         }
 
         const chartReadoutEl = wrap.querySelector('.dash-chart-exact-readout');
-        const updateChartReadout = (modeCls, _tag, title, sub, items) => {
+        const updateChartReadout = (modeCls, tag, title, sub, items) => {
             if (!chartReadoutEl) return;
             chartReadoutEl.className = `pl-exact-readout dash-chart-exact-readout ${modeCls}`;
             chartReadoutEl.innerHTML = `
                 <div class="pl-exact-lead">
-                    <div class="pl-exact-title">${escapeHtml(title)}</div>
-                    <div class="pl-exact-sub">${escapeHtml(sub)}</div>
+                    <span class="pl-exact-tag">${escapeHtml(tag)}</span>
+                    <div>
+                        <div class="pl-exact-title">${escapeHtml(title)}</div>
+                        <div class="pl-exact-sub">${escapeHtml(sub)}</div>
+                    </div>
                 </div>
                 <div class="pl-exact-items">
                     ${items.map(it => `
@@ -638,8 +644,8 @@ const bindDashMultiChart = (root, onModeChange) => {
             tile.addEventListener('click', () => {
                 wrap.querySelectorAll('.dash-geo-tile-click').forEach(t => t.classList.remove('is-exact-active'));
                 tile.classList.add('is-exact-active');
-                updateChartReadout('is-pinned', '', tile.getAttribute('data-label') || '', 'Segment performance summary', [
-                    { k: 'Value', v: tile.getAttribute('data-value') || '0' },
+                updateChartReadout('is-pinned', 'Selected Box', tile.getAttribute('data-label') || '', 'Exact geometry box breakdown', [
+                    { k: 'Exact Value', v: tile.getAttribute('data-value') || '0' },
                     { k: 'Share', v: tile.getAttribute('data-share') || '0%' },
                     { k: 'Change', v: tile.getAttribute('data-delta') || 'Base' },
                     { k: 'Details', v: tile.getAttribute('data-extra') || '—' }
@@ -652,7 +658,7 @@ const bindDashMultiChart = (root, onModeChange) => {
                 const label = node.getAttribute('data-label') || '';
                 const isCmp = node.getAttribute('data-is-cmp') === '1';
                 if (isCmp) {
-                    updateChartReadout('is-live', '', label, 'Metric comparison', [
+                    updateChartReadout('is-live', 'Live Point', label, 'Real-time comparison reading', [
                         { k: node.getAttribute('data-lbl-a') || 'Metric A', v: node.getAttribute('data-val-a') || '0' },
                         { k: node.getAttribute('data-lbl-b') || 'Metric B', v: node.getAttribute('data-val-b') || '0' },
                         { k: 'Spread (A−B)', v: node.getAttribute('data-spread') || '0' },
@@ -660,8 +666,8 @@ const bindDashMultiChart = (root, onModeChange) => {
                         { k: 'Context', v: node.getAttribute('data-extra') || '—' }
                     ]);
                 } else {
-                    updateChartReadout('is-live', '', label, 'Period performance', [
-                        { k: 'Value', v: node.getAttribute('data-value') || '0' },
+                    updateChartReadout('is-live', 'Live Point', label, 'Result basedpointer reading', [
+                        { k: 'Exact Value', v: node.getAttribute('data-value') || '0' },
                         { k: 'Change', v: node.getAttribute('data-delta') || 'Base' },
                         { k: 'Context', v: node.getAttribute('data-extra') || '—' }
                     ]);
@@ -1342,7 +1348,7 @@ export const renderDashboard = async (container, workspaceId) => {
         const topInvoices = [...filteredInvoices].sort((a, b) => Number(b.totalPrice || 0) - Number(a.totalPrice || 0)).slice(0, 8);
 
         const pillStyle = (active) =>
-            `padding:4px 11px; border-radius:8px; font-size:0.75rem; font-weight:700; cursor:pointer; background:#ffffff; color:${active ? '#09090b' : '#64748b'}; border:${active ? '1.5px solid #475569' : '1px solid #e2e8f0'}; transition:border-color 0.15s ease;`;
+            `padding:5px 11px; border-radius:9px; font-size:0.75rem; font-weight:${active ? '700' : '600'}; cursor:pointer; background:${active ? 'var(--pl-plat-bg, #F1F4F8)' : 'var(--bg-card, #FFFFFF)'}; color:${active ? 'var(--pl-plat-text, #17191D)' : 'var(--pl-plat-text-muted, #64748B)'}; border:${active ? '1.5px solid var(--pl-plat-border, #52525B)' : '1px solid var(--pl-plat-border-muted, #E5E7EB)'}; transition:border-color 0.15s ease, background-color 0.15s ease;`;
 
         const renderGeoBlock = (rows, type, title) => {
             const style = prefs.geoStyle || 'bar';
@@ -1493,7 +1499,7 @@ export const renderDashboard = async (container, workspaceId) => {
                     const rankColor = getGeoRankColor(i);
                     const share = ((r.revenue / total) * 100).toFixed(1);
                     return `
-                        <div class="dash-geo-row dash-geo-bar-card dash-geo-hover ${isRowSel(r) ? 'is-rank-selected' : ''}" ${geoItemAttrs(r, i)} style="padding:0.62rem 0.72rem; border-radius:10px; border:1px solid ${isRowSel(r) ? rankColor : '#e2e8f0'}; color:${rankColor}; cursor:pointer; margin-bottom:0.48rem;">
+                        <div class="dash-geo-row dash-geo-hover" ${geoItemAttrs(r, i)} style="padding:0.62rem 0.72rem; border-radius:10px; border:${isRowSel(r) ? `1.5px solid ${rankColor}` : '1px solid #e2e8f0'}; background:#ffffff; cursor:pointer; margin-bottom:0.48rem; transition:border-color 0.16s ease, box-shadow 0.16s ease;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.8rem;">
                                 <span style="font-weight:700; color:#09090b; display:inline-flex; align-items:center; gap:6px; min-width:0;">
                                     <span class="geo-rank-badge" style="background:${rankColor};">${i + 1}</span>
@@ -1536,12 +1542,6 @@ export const renderDashboard = async (container, workspaceId) => {
                 </div>
             </div>
         `;
-
-        // Preserve existing Executive Summary & Insights DOM across filter clicks (zero page flash/shake!)
-        const _prevAnalyzerNode = container.querySelector('#pl-server-exec-analyzer');
-        const _prevInsightsNode = container.querySelector('#calculative-insights-root');
-        const _prevScrollY = window.scrollY;
-        const _prevHasRoot = Boolean(container.querySelector('#quantum-dash-root'));
 
         container.innerHTML = `
             <div class="quantum-dash-container ${shouldAnimate ? 'anim-fade-up' : ''}" id="quantum-dash-root">
@@ -1730,30 +1730,30 @@ export const renderDashboard = async (container, workspaceId) => {
                     </div>
 
                     <!-- Interactive Geography Option Filter Row -->
-                    <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; border-top:1px dashed #e2e8f0; padding-top:0.6rem;">
-                        <span style="font-size:0.7rem; font-weight:800; color:#000000; text-transform:uppercase;">Geography:</span>
+                    <div class="dash-geo-row-bar">
+                        <span style="font-size:0.7rem; font-weight:800; color:var(--pl-plat-text-muted, #64748b); text-transform:uppercase;">Geography:</span>
                         ${geoIsMulti ? `
-                            <select id="dash-geo-country-sel" style="padding:4px 9px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700;">
+                            <select id="dash-geo-country-sel" style="padding:5px 10px; border-radius:9px; border:1px solid var(--pl-plat-border-subtle, #cbd5e1); background:var(--bg-card, #ffffff); color:var(--pl-plat-text, #17191d); font-size:0.76rem; font-weight:700;">
                                 <option value="ALL">All Countries (${availCountries.length})</option>
                                 ${availCountries.map(c => `<option value="${escapeHtml(c)}" ${prefs.geoCountry.toLowerCase() === c.toLowerCase() ? 'selected' : ''}>${escapeHtml(findCountryMeta(c).flag)} ${escapeHtml(c)}</option>`).join('')}
                             </select>
-                        ` : `<span style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:8px; border:1.5px solid #475569; background:#ffffff; color:#09090b; font-size:0.75rem; font-weight:700;"><span>${escapeHtml(nativeCountry)}</span></span>`}
+                        ` : `<span class="dash-geo-country-pill"><span>${escapeHtml(nativeCountry)}</span></span>`}
 
-                        <select id="dash-geo-region-sel" style="width:auto; min-width:150px; max-width:210px; padding:4px 9px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700;">
+                        <select id="dash-geo-region-sel" style="width:auto; min-width:140px; max-width:210px; padding:5px 10px; border-radius:9px; border:1px solid var(--pl-plat-border-subtle, #cbd5e1); background:var(--bg-card, #ffffff); color:var(--pl-plat-text, #17191d); font-size:0.76rem; font-weight:700;">
                             <option value="ALL">All Regions (${availRegions.length})</option>
                             ${availRegions.map(r => `<option value="${escapeHtml(r)}" ${prefs.geoRegion.toLowerCase() === r.toLowerCase() ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
                         </select>
 
-                        <select id="dash-geo-sub-sel" style="width:auto; min-width:165px; max-width:225px; padding:4px 9px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; color:#09090b; font-size:0.76rem; font-weight:700;">
+                        <select id="dash-geo-sub-sel" style="width:auto; min-width:155px; max-width:225px; padding:5px 10px; border-radius:9px; border:1px solid var(--pl-plat-border-subtle, #cbd5e1); background:var(--bg-card, #ffffff); color:var(--pl-plat-text, #17191d); font-size:0.76rem; font-weight:700;">
                             <option value="ALL">All Sub-Regions (${availSubRegions.length})</option>
                             ${availSubRegions.map(sr => `<option value="${escapeHtml(sr)}" ${prefs.geoSubRegion.toLowerCase() === sr.toLowerCase() ? 'selected' : ''}>${escapeHtml(sr)}</option>`).join('')}
                         </select>
 
                         ${(prefs.geoCountry !== 'ALL' && geoIsMulti) || prefs.geoRegion !== 'ALL' || prefs.geoSubRegion !== 'ALL' || prefs.channelFilter !== 'ALL' ? `
-                            <button type="button" id="dash-clear-all-filters" style="padding:4px 9px; border-radius:8px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:0.73rem; font-weight:700; cursor:pointer;">Clear Filters</button>
+                            <button type="button" id="dash-clear-all-filters" style="padding:5px 10px; border-radius:9px; border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; font-size:0.74rem; font-weight:700; cursor:pointer;">Clear Filters</button>
                         ` : ''}
 
-                        <a href="#/country-region" style="margin-left:auto; font-size:0.74rem; font-weight:700; color:#09090b; text-decoration:none;">Manage Regions &gt;</a>
+                        <a href="#/country-region" class="dash-manage-regions-link">Manage Regions &gt;</a>
                     </div>
                 </div>
 
@@ -1766,61 +1766,6 @@ export const renderDashboard = async (container, workspaceId) => {
                 const b2bShare = filteredInvoices.length > 0 ? Math.round((bizOrderCount / filteredInvoices.length) * 100) : 0;
                 const directShare = Math.max(0, 100 - b2bShare);
                 const avgOrdVal = filteredInvoices.length > 0 ? currentRevenue / filteredInvoices.length : 0;
-                const renderExecLensMarkup = (lensKey) => {
-                    if (lensKey === 'operations') {
-                        return `
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
-                                <span>Channel Order Distribution (Direct vs B2B)</span>
-                                <span style="color:#64748b;">Direct ${directShare}% &bull; B2B ${b2bShare}%</span>
-                            </div>
-                            <div class="exec-ml-decomp-bar">
-                                <div class="exec-ml-decomp-seg" style="width:${directShare}%; background:#27272a;"></div>
-                                <div class="exec-ml-decomp-seg" style="width:${b2bShare}%; background:#94a3b8; animation-delay:90ms;"></div>
-                            </div>
-                            <div class="exec-ml-metrics-row">
-                                <div><div class="exec-ml-cell-label">Average Order Value</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(avgOrdVal)}</div></div>
-                                <div><div class="exec-ml-cell-label">Direct Orders</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${(custOrderCount + clientOrderCount).toLocaleString()}</div></div>
-                                <div><div class="exec-ml-cell-label">B2B Invoices</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${bizOrderCount.toLocaleString()}</div></div>
-                                <div><div class="exec-ml-cell-label">Catalog SKUs</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${cachedProducts.length.toLocaleString()}</div></div>
-                            </div>
-                        `;
-                    }
-                    if (lensKey === 'margins') {
-                        return `
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
-                                <span>Revenue to Profit Decomposition</span>
-                                <span style="color:#64748b;">${userRestrictions.cannotSeeProfit ? 'Hidden by role' : `Cost ${costPct.toFixed(1)}% &bull; Profit ${profPct.toFixed(1)}%`}</span>
-                            </div>
-                            <div class="exec-ml-decomp-bar">
-                                <div class="exec-ml-decomp-seg" style="width:${userRestrictions.cannotSeeProfit ? 100 : costPct.toFixed(1)}%; background:#a1a1aa;"></div>
-                                ${userRestrictions.cannotSeeProfit ? '' : `<div class="exec-ml-decomp-seg" style="width:${profPct.toFixed(1)}%; background:#18181b; animation-delay:90ms;"></div>`}
-                            </div>
-                            <div class="exec-ml-metrics-row">
-                                <div><div class="exec-ml-cell-label">Net Revenue</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(currentRevenue)}</div></div>
-                                <div><div class="exec-ml-cell-label">Estimated Cost</div><div style="font-size:1.05rem; font-weight:800; color:#52525b; margin-top:2px;">${userRestrictions.cannotSeeCost ? '••••' : formatCurrency(estCost)}</div></div>
-                                <div><div class="exec-ml-cell-label">Gross Profit</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(currentProfit)}</div></div>
-                                <div><div class="exec-ml-cell-label">Margin Ratio</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}%`}</div></div>
-                            </div>
-                        `;
-                    }
-                    return `
-                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
-                            <span>Cash Collection Progress</span>
-                            <span style="color:#64748b;">Collected ${collectionPct}% &bull; Outstanding ${Math.max(0, 100 - collectionPct)}%</span>
-                        </div>
-                        <div class="exec-ml-decomp-bar">
-                            <div class="exec-ml-decomp-seg" style="width:${collectionPct}%; background:#27272a;"></div>
-                            <div class="exec-ml-decomp-seg" style="width:${Math.max(0, 100 - collectionPct)}%; background:#d4d4d8; animation-delay:90ms;"></div>
-                        </div>
-                        <div class="exec-ml-metrics-row">
-                            <div><div class="exec-ml-cell-label">Paid Revenue</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(paidRevenue)}</div></div>
-                            <div><div class="exec-ml-cell-label">Pending Balance</div><div style="font-size:1.05rem; font-weight:800; color:#52525b; margin-top:2px;">${formatCurrency(pendingRevenue)}</div></div>
-                            <div><div class="exec-ml-cell-label">Average Order Value</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(avgOrdVal)}</div></div>
-                            <div><div class="exec-ml-cell-label">Profit Margin</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}%`}</div></div>
-                        </div>
-                    `;
-                };
-                window.__plRenderExecLens = renderExecLensMarkup;
                 return `
                         <div class="quantum-card" style="padding:1.25rem 1.4rem;">
                             ${secHeader('kpis', 'Multi-Level Executive Analysis', 'Unified performance view across financials, operations, and margins', `
@@ -1865,13 +1810,61 @@ export const renderDashboard = async (container, workspaceId) => {
                                     </div>
                                 </div>
 
-                                <div class="exec-ml-body pl-morph-panel" id="dash-exec-lens-body">
-                                    ${renderExecLensMarkup(lens)}
+                                <div class="exec-ml-body">
+                                    ${lens === 'operations' ? `
+                                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
+                                            <span>Channel Order Distribution (Direct vs B2B)</span>
+                                            <span style="color:#64748b;">Direct ${directShare}% &bull; B2B ${b2bShare}%</span>
+                                        </div>
+                                        <div class="exec-ml-decomp-bar">
+                                            <div class="exec-ml-decomp-seg" style="width:${directShare}%; background:#27272a;"></div>
+                                            <div class="exec-ml-decomp-seg" style="width:${b2bShare}%; background:#94a3b8; animation-delay:90ms;"></div>
+                                        </div>
+                                        <div class="exec-ml-metrics-row">
+                                            <div><div class="exec-ml-cell-label">Average Order Value</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(avgOrdVal)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Direct Orders</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${(custOrderCount + clientOrderCount).toLocaleString()}</div></div>
+                                            <div><div class="exec-ml-cell-label">B2B Invoices</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${bizOrderCount.toLocaleString()}</div></div>
+                                            <div><div class="exec-ml-cell-label">Catalog SKUs</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${cachedProducts.length.toLocaleString()}</div></div>
+                                        </div>
+                                    ` : (lens === 'margins' ? `
+                                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
+                                            <span>Revenue to Profit Decomposition</span>
+                                            <span style="color:#64748b;">${userRestrictions.cannotSeeProfit ? 'Hidden by role' : `Cost ${costPct.toFixed(1)}% &bull; Profit ${profPct.toFixed(1)}%`}</span>
+                                        </div>
+                                        <div class="exec-ml-decomp-bar">
+                                            <div class="exec-ml-decomp-seg" style="width:${userRestrictions.cannotSeeProfit ? 100 : costPct.toFixed(1)}%; background:#a1a1aa;"></div>
+                                            ${userRestrictions.cannotSeeProfit ? '' : `<div class="exec-ml-decomp-seg" style="width:${profPct.toFixed(1)}%; background:#18181b; animation-delay:90ms;"></div>`}
+                                        </div>
+                                        <div class="exec-ml-metrics-row">
+                                            <div><div class="exec-ml-cell-label">Net Revenue</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(currentRevenue)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Estimated Cost</div><div style="font-size:1.05rem; font-weight:800; color:#52525b; margin-top:2px;">${userRestrictions.cannotSeeCost ? '••••' : formatCurrency(estCost)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Gross Profit</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(currentProfit)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Margin Ratio</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}%`}</div></div>
+                                        </div>
+                                    ` : `
+                                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:700; color:#09090b;">
+                                            <span>Cash Collection Progress</span>
+                                            <span style="color:#64748b;">Collected ${collectionPct}% &bull; Outstanding ${Math.max(0, 100 - collectionPct)}%</span>
+                                        </div>
+                                        <div class="exec-ml-decomp-bar">
+                                            <div class="exec-ml-decomp-seg" style="width:${collectionPct}%; background:#27272a;"></div>
+                                            <div class="exec-ml-decomp-seg" style="width:${Math.max(0, 100 - collectionPct)}%; background:#d4d4d8; animation-delay:90ms;"></div>
+                                        </div>
+                                        <div class="exec-ml-metrics-row">
+                                            <div><div class="exec-ml-cell-label">Paid Revenue</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(paidRevenue)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Pending Balance</div><div style="font-size:1.05rem; font-weight:800; color:#52525b; margin-top:2px;">${formatCurrency(pendingRevenue)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Average Order Value</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${formatCurrency(avgOrdVal)}</div></div>
+                                            <div><div class="exec-ml-cell-label">Profit Margin</div><div style="font-size:1.05rem; font-weight:800; color:#09090b; margin-top:2px;">${userRestrictions.cannotSeeProfit ? '••••' : `${profitMarginPct}%`}</div></div>
+                                        </div>
+                                    `)}
                                 </div>
                                 <div class="pl-exact-readout" id="dash-exec-exact-readout" style="margin:0 1.4rem 1.25rem;">
                                     <div class="pl-exact-lead">
-                                        <div class="pl-exact-title">Metric Breakdown</div>
-                                        <div class="pl-exact-sub">Select any metric above to view details</div>
+                                        <span class="pl-exact-tag">Select</span>
+                                        <div>
+                                            <div class="pl-exact-title">Metric Inspector</div>
+                                            <div class="pl-exact-sub">Click analysis box above to inspect exact values and breakdown</div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1980,15 +1973,18 @@ export const renderDashboard = async (container, workspaceId) => {
                             </div>
                             <a href="#/analytics/GEO_BREAKDOWN" style="font-size:0.75rem; font-weight:700; color:#09090b; text-decoration:none;">Full Geo Report &gt;</a>
                         `)}
-                        <div class="pl-morph-panel" id="dash-geo-grid" style="display:${prefs.foldedSections.geography ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1.15rem;">
+                        <div style="display:${prefs.foldedSections.geography ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1.15rem;">
                             ${geoIsMulti ? renderGeoBlock(geoCountries, 'country', 'Country Breakdown') : ''}
                             ${renderGeoBlock(geoRegions, 'region', 'Region Performance')}
                             ${renderGeoBlock(geoSubRegions, 'subRegion', 'Sub-Region Origin')}
                         </div>
                         <div class="pl-exact-readout" id="dash-geo-exact-readout" style="display:${prefs.foldedSections.geography ? 'none' : 'flex'};">
                             <div class="pl-exact-lead">
-                                <div class="pl-exact-title">Territory Breakdown</div>
-                                <div class="pl-exact-sub">${(prefs.geoStyle || 'bar') === 'geo' ? 'Select a territory to view details' : 'Hover a territory to view details'}</div>
+                                <span class="pl-exact-tag">${(prefs.geoStyle || 'bar') === 'geo' ? 'Select' : 'Live'}</span>
+                                <div>
+                                    <div class="pl-exact-title">Exact Territory Inspector</div>
+                                    <div class="pl-exact-sub">${(prefs.geoStyle || 'bar') === 'geo' ? 'Click any geo territory box to inspect exact metrics' : 'Hover any bar, point, or slice for real-time exact values'}</div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2154,22 +2150,10 @@ export const renderDashboard = async (container, workspaceId) => {
             </div>
         `;
 
-        window.__plDashGeoRenderer = { geoCountries, geoRegions, geoSubRegions, geoIsMulti, renderGeoBlock };
-        wireEventListeners(currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices, {
-            prevAnalyzerNode: _prevAnalyzerNode,
-            prevInsightsNode: _prevInsightsNode,
-            prevScrollY: _prevScrollY,
-            prevHasRoot: _prevHasRoot
-        });
+        wireEventListeners(currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices);
     };
 
-    const wireEventListeners = (currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices, preserved = {}) => {
-        const {
-            prevAnalyzerNode: _prevAnalyzerNode = null,
-            prevInsightsNode: _prevInsightsNode = null,
-            prevScrollY: _prevScrollY = 0,
-            prevHasRoot: _prevHasRoot = false
-        } = preserved;
+    const wireEventListeners = (currentRange, comparisonRange, geoIsMulti, allInvoices, filteredInvoices) => {
         const root = container.querySelector('#quantum-dash-root');
         if (!root) return;
 
@@ -2183,34 +2167,11 @@ export const renderDashboard = async (container, workspaceId) => {
             savePrefs();
         });
 
-        const morphPanelUpdate = (el, html, afterFn) => {
-            if (!el) return;
-            const prevH = el.getBoundingClientRect().height;
-            el.style.minHeight = prevH > 0 ? `${Math.round(prevH)}px` : '';
-            el.style.opacity = '0.6';
-            el.innerHTML = html;
-            if (typeof afterFn === 'function') afterFn();
-            requestAnimationFrame(() => {
-                el.style.transition = 'opacity 0.2s ease';
-                el.style.opacity = '1';
-                setTimeout(() => {
-                    el.style.minHeight = '';
-                    el.style.transition = '';
-                }, 240);
-            });
-        };
-
         root.querySelectorAll('.dash-lens-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const nextLens = btn.getAttribute('data-lens') || 'financials';
-                if (nextLens === prefs.execLens) return;
-                prefs.execLens = nextLens;
+                prefs.execLens = btn.getAttribute('data-lens') || 'financials';
                 savePrefs();
-                root.querySelectorAll('.dash-lens-btn').forEach(b => b.classList.toggle('active', b === btn));
-                const bodyEl = root.querySelector('#dash-exec-lens-body');
-                if (bodyEl && typeof window.__plRenderExecLens === 'function') {
-                    morphPanelUpdate(bodyEl, window.__plRenderExecLens(nextLens));
-                }
+                computeAndRender();
             });
         });
 
@@ -2228,54 +2189,11 @@ export const renderDashboard = async (container, workspaceId) => {
             if (chartEl) chartEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
 
-        const bindGeoInteractive = () => {
-            root.querySelectorAll('.dash-geo-hover').forEach(el => {
-                el.addEventListener('mouseenter', () => showGeoExact(el, false));
-                el.addEventListener('mousemove', () => showGeoExact(el, false));
-            });
-            root.querySelectorAll('.dash-geo-box-click').forEach(el => {
-                el.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    root.querySelectorAll('.dash-geo-box-click').forEach(b => b.classList.remove('is-exact-active'));
-                    el.classList.add('is-exact-active');
-                    showGeoExact(el, true);
-                });
-            });
-            root.querySelectorAll('.dash-geo-row:not(.dash-geo-box-click)').forEach(row => {
-                row.addEventListener('click', () => {
-                    const t = row.getAttribute('data-geo-type');
-                    const v = row.getAttribute('data-geo-val');
-                    if (t === 'country' && geoIsMulti) {
-                        prefs.geoCountry = prefs.geoCountry.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
-                        prefs.geoRegion = 'ALL';
-                        prefs.geoSubRegion = 'ALL';
-                    } else if (t === 'region') {
-                        prefs.geoRegion = prefs.geoRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
-                        prefs.geoSubRegion = 'ALL';
-                    } else if (t === 'subRegion') {
-                        prefs.geoSubRegion = prefs.geoSubRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
-                    }
-                    savePrefs();
-                    computeAndRender();
-                });
-            });
-        };
-
         root.querySelectorAll('.dash-geo-style-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const nextStyle = btn.getAttribute('data-gstyle') || 'bar';
-                if (nextStyle === prefs.geoStyle) return;
-                prefs.geoStyle = nextStyle;
+                prefs.geoStyle = btn.getAttribute('data-gstyle') || 'bar';
                 savePrefs();
-                root.querySelectorAll('.dash-geo-style-btn').forEach(b => b.classList.toggle('active', b === btn));
-                const geoGrid = root.querySelector('#dash-geo-grid');
-                const geoCtx = window.__plDashGeoRenderer;
-                if (geoGrid && geoCtx) {
-                    const nextHtml = `${geoCtx.geoIsMulti ? geoCtx.renderGeoBlock(geoCtx.geoCountries, 'country', 'Country Breakdown') : ''}${geoCtx.renderGeoBlock(geoCtx.geoRegions, 'region', 'Region Performance')}${geoCtx.renderGeoBlock(geoCtx.geoSubRegions, 'subRegion', 'Sub-Region Origin')}`;
-                    const subEl = root.querySelector('#dash-geo-exact-readout .pl-exact-sub');
-                    if (subEl) subEl.textContent = nextStyle === 'geo' ? 'Select a territory to view details' : 'Hover a territory to view details';
-                    morphPanelUpdate(geoGrid, nextHtml, bindGeoInteractive);
-                }
+                computeAndRender();
             });
         });
 
@@ -2295,8 +2213,11 @@ export const renderDashboard = async (container, workspaceId) => {
                 execReadoutEl.className = 'pl-exact-readout is-pinned';
                 execReadoutEl.innerHTML = `
                     <div class="pl-exact-lead">
-                        <div class="pl-exact-title">${escapeHtml(cell.getAttribute('data-ex-title') || '')}</div>
-                        <div class="pl-exact-sub">${escapeHtml(cell.getAttribute('data-ex-sub') || '')}</div>
+                        <span class="pl-exact-tag">Selected Box</span>
+                        <div>
+                            <div class="pl-exact-title">${escapeHtml(cell.getAttribute('data-ex-title') || '')}</div>
+                            <div class="pl-exact-sub">${escapeHtml(cell.getAttribute('data-ex-sub') || '')}</div>
+                        </div>
                     </div>
                     <div class="pl-exact-items">
                         ${pairs.map(p => `
@@ -2320,11 +2241,11 @@ export const renderDashboard = async (container, workspaceId) => {
             const gColor = el.getAttribute('data-geo-color') || '#18181b';
             geoReadoutEl.className = `pl-exact-readout ${isPinned ? 'is-pinned' : 'is-live'}`;
             geoReadoutEl.innerHTML = `
-                <div class="pl-exact-lead" style="flex-direction:row; align-items:center; gap:0.65rem;">
+                <div class="pl-exact-lead">
                     <span class="geo-rank-badge" style="background:${escapeHtml(gColor)};">#${escapeHtml(gRank)}</span>
-                    <div style="display:flex; flex-direction:column; gap:1px;">
+                    <div>
                         <div class="pl-exact-title">${escapeHtml(gVal)}</div>
-                        <div class="pl-exact-sub">${isPinned ? 'Selected territory' : 'Territory performance'}</div>
+                        <div class="pl-exact-sub">${isPinned ? 'Selected territory box' : 'Real-time territory reading'}</div>
                     </div>
                 </div>
                 <div class="pl-exact-items">
@@ -2353,24 +2274,25 @@ export const renderDashboard = async (container, workspaceId) => {
             });
         };
 
-        bindGeoInteractive();
+        root.querySelectorAll('.dash-geo-hover').forEach(el => {
+            el.addEventListener('mouseenter', () => showGeoExact(el, false));
+            el.addEventListener('mousemove', () => showGeoExact(el, false));
+        });
+        root.querySelectorAll('.dash-geo-box-click').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                root.querySelectorAll('.dash-geo-box-click').forEach(b => b.classList.remove('is-exact-active'));
+                el.classList.add('is-exact-active');
+                showGeoExact(el, true);
+            });
+        });
 
         root.querySelectorAll('.dash-fold-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const sec = btn.getAttribute('data-sec');
-                const isFolded = !prefs.foldedSections[sec];
-                prefs.foldedSections[sec] = isFolded;
+                prefs.foldedSections[sec] = !prefs.foldedSections[sec];
                 savePrefs();
-                btn.setAttribute('aria-expanded', String(!isFolded));
-                const chev = btn.querySelector('svg');
-                if (chev) chev.style.transform = isFolded ? 'rotate(-90deg)' : '';
-                const card = btn.closest('.quantum-card');
-                if (card) {
-                    Array.from(card.children).forEach((child, idx) => {
-                        if (idx === 0) return;
-                        child.style.display = isFolded ? 'none' : '';
-                    });
-                }
+                computeAndRender();
             });
         });
 
@@ -2576,6 +2498,25 @@ export const renderDashboard = async (container, workspaceId) => {
             computeAndRender();
         });
 
+        root.querySelectorAll('.dash-geo-row:not(.dash-geo-box-click)').forEach(row => {
+            row.addEventListener('click', () => {
+                const t = row.getAttribute('data-geo-type');
+                const v = row.getAttribute('data-geo-val');
+                if (t === 'country' && geoIsMulti) {
+                    prefs.geoCountry = prefs.geoCountry.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
+                    prefs.geoRegion = 'ALL';
+                    prefs.geoSubRegion = 'ALL';
+                } else if (t === 'region') {
+                    prefs.geoRegion = prefs.geoRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
+                    prefs.geoSubRegion = 'ALL';
+                } else if (t === 'subRegion') {
+                    prefs.geoSubRegion = prefs.geoSubRegion.toLowerCase() === v.toLowerCase() ? 'ALL' : v;
+                }
+                savePrefs();
+                computeAndRender();
+            });
+        });
+
         root.querySelector('#dash-clear-all-filters')?.addEventListener('click', () => {
             if (geoIsMulti) prefs.geoCountry = 'ALL';
             prefs.geoRegion = 'ALL';
@@ -2607,52 +2548,40 @@ export const renderDashboard = async (container, workspaceId) => {
 
         const analyzerMount = root.querySelector('#pl-server-exec-analyzer');
         if (analyzerMount) {
-            if (_prevAnalyzerNode && _prevAnalyzerNode.childElementCount > 0) {
-                analyzerMount.replaceWith(_prevAnalyzerNode);
-            } else {
-                if (typeof container._execAnalyzerCleanup === 'function') {
-                    try { container._execAnalyzerCleanup(); } catch (_) { }
-                }
-                container._execAnalyzerCleanup = mountExecutiveOverviewAnalyzer(analyzerMount, {
-                    workspaceUuid: window.__activeWorkspace?.workspaceUuid || null,
-                    fallbackProducts: cachedProducts,
-                    fallbackInvoices: allInvoices
-                });
+            if (typeof container._execAnalyzerCleanup === 'function') {
+                try { container._execAnalyzerCleanup(); } catch (_) { }
             }
+            container._execAnalyzerCleanup = mountExecutiveOverviewAnalyzer(analyzerMount, {
+                workspaceUuid: window.__activeWorkspace?.workspaceUuid || null,
+                fallbackProducts: cachedProducts,
+                fallbackInvoices: allInvoices
+            });
         }
 
         const ciContainer = root.querySelector('#calculative-insights-root');
         if (ciContainer && prefs.visibleSections.insights && !prefs.foldedSections.insights) {
-            if (_prevInsightsNode && _prevInsightsNode.childElementCount > 0 && !shouldAnimate) {
-                ciContainer.replaceWith(_prevInsightsNode);
-            } else {
-                try {
-                    const insightsWorkspace = new CalculativeInsightsWorkspace({
-                        containerId: 'calculative-insights-root',
-                        workspaceId,
-                        data: {
-                            products: cachedProducts,
-                            categories: cachedCategories,
-                            invoices: filteredInvoices,
-                            customers: cachedCustomers,
-                            businesses: cachedBusinesses,
-                            restrictions: userRestrictions
-                        },
-                        currentScope: {
-                            startMs: currentRange.start,
-                            endMs: currentRange.end,
-                            label: currentRange.label
-                        }
-                    });
-                    insightsWorkspace.render();
-                } catch (e) {
-                    console.error('[Dashboard] Insights mount warning:', e);
-                }
+            try {
+                const insightsWorkspace = new CalculativeInsightsWorkspace({
+                    containerId: 'calculative-insights-root',
+                    workspaceId,
+                    data: {
+                        products: cachedProducts,
+                        categories: cachedCategories,
+                        invoices: filteredInvoices,
+                        customers: cachedCustomers,
+                        businesses: cachedBusinesses,
+                        restrictions: userRestrictions
+                    },
+                    currentScope: {
+                        startMs: currentRange.start,
+                        endMs: currentRange.end,
+                        label: currentRange.label
+                    }
+                });
+                insightsWorkspace.render();
+            } catch (e) {
+                console.error('[Dashboard] Insights mount warning:', e);
             }
-        }
-
-        if (_prevHasRoot && Math.abs(window.scrollY - _prevScrollY) > 2) {
-            window.scrollTo({ top: _prevScrollY, behavior: 'instant' });
         }
 
         if (container._dashOutsideHandler) {
@@ -2729,26 +2658,6 @@ export const renderDashboard = async (container, workspaceId) => {
 
     computeAndRender();
     await fetchLiveData(false);
-
-    // Real-time automatic server/worker activity updates (no manual refresh required)
-    if (container._dashRealtimeCleanup) {
-        try { container._dashRealtimeCleanup(); } catch (_) {}
-    }
-    let rtTimer = null;
-    const onRealtimeChange = () => {
-        if (!document.body.contains(container)) return;
-        clearTimeout(rtTimer);
-        rtTimer = setTimeout(() => {
-            if (document.body.contains(container)) fetchLiveData(false);
-        }, 450);
-    };
-    window.addEventListener('pl:supabase-sync-update', onRealtimeChange);
-    window.addEventListener('pl:workspace-data-changed', onRealtimeChange);
-    container._dashRealtimeCleanup = () => {
-        clearTimeout(rtTimer);
-        window.removeEventListener('pl:supabase-sync-update', onRealtimeChange);
-        window.removeEventListener('pl:workspace-data-changed', onRealtimeChange);
-    };
 };
 
 export const renderOverview = renderDashboard;

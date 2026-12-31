@@ -1,7 +1,7 @@
 import { createRepository, firestoreService } from '../../firebase/firestore.js';
 import { generateUniqueId } from '../utils/idGenerator.js';
 import { Invoice, InvoiceItem } from '../../DataModel.js';
-import { validateInvoice } from '../schemas/invoiceSchema.js';
+import { validateInvoice } from '../schemas/schemas.js';
 import { calculateInvoiceTotal } from '../utils/invoiceCalculator.js';
 import { getProductService } from './productService.js';
 import { getSettingsService } from './settingsService.js';

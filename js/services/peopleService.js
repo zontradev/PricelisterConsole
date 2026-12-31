@@ -1,9 +1,7 @@
 import { createRepository, firestoreService } from '../../firebase/firestore.js';
 import { generateUniqueId } from '../utils/idGenerator.js';
 import { CustomerProfile, BusinessProfile, ClientProfile } from '../../DataModel.js';
-import { validateCustomer } from '../schemas/customerSchema.js';
-import { validateBusiness } from '../schemas/businessSchema.js';
-import { validateClient } from '../schemas/clientSchema.js';
+import { validateCustomer, validateBusiness, validateClient } from '../schemas/schemas.js';
 import { getUserRestrictions } from '../auth-handler.js';
 
 export const getPeopleService = (workspaceId) => {

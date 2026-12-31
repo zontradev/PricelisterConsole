@@ -619,17 +619,28 @@ export const renderWorkers = async (container, workspaceId) => {
                 width: 82px;
                 height: 82px;
                 border-radius: 18px;
-                background: rgba(255, 255, 255, 0.14);
-                backdrop-filter: blur(12px);
-                border: 1.5px solid rgba(255, 255, 255, 0.36);
+                background: transparent;
+                backdrop-filter: none;
+                border: 1.5px solid rgba(255, 255, 255, 0.42);
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 flex-shrink: 0;
+                padding: 0;
                 overflow: hidden;
                 cursor: pointer;
-                box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+                box-shadow: none;
                 transition: transform 0.18s ease, border-color 0.18s ease;
+            }
+            .ws-view-pro .ws-hero-avatar.has-logo-img {
+                background: transparent !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                padding: 0 !important;
+            }
+            .ws-view-pro .ws-hero-avatar:not(.has-logo-img) {
+                background: rgba(255, 255, 255, 0.14);
+                backdrop-filter: blur(12px);
             }
             .ws-view-pro.tier-free .ws-hero-avatar,
             .ws-view-pro.tier-basic .ws-hero-avatar {
@@ -1156,9 +1167,9 @@ export const renderWorkers = async (container, workspaceId) => {
 
                 <div class="ws-hero-body">
                     <div style="display: flex; gap: 1.15rem; align-items: center; max-width: 700px; min-width: 0;">
-                        <div class="ws-hero-avatar" id="btn-hero-logo-box" title="Workspace Settings" style="border-color: ${planTheme.avatarBorder};">
+                        <div class="ws-hero-avatar ${safeHeroLogo ? 'has-logo-img' : ''}" id="btn-hero-logo-box" title="Workspace Settings" style="border-color: ${planTheme.avatarBorder};">
                             ${safeHeroLogo ? `
-                                <img src="${escapeHtml(safeHeroLogo)}" alt="${escapeHtml(wsDisplayName)}" style="width:100%; height:100%; object-fit:contain; padding:5px;">
+                                <img src="${escapeHtml(safeHeroLogo)}" alt="${escapeHtml(wsDisplayName)}" style="width:100%; height:100%; object-fit:cover; padding:0; display:block; border-radius:16px;">
                             ` : `
                                 <span style="font-size: 2rem; font-weight: 800; color: ${heroIsLightSurface ? 'var(--text-primary)' : '#ffffff'}; letter-spacing: -0.04em;">
                                     ${escapeHtml((wsDisplayName.charAt(0) || 'W').toUpperCase())}
@@ -1209,11 +1220,6 @@ export const renderWorkers = async (container, workspaceId) => {
 
                     <div style="margin-left: auto; display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
                         <span style="opacity: 0.82;">Since ${escapeHtml(establishedStr)}</span>
-                        ${isAdmin && !canUsePremiumBanners ? `
-                            <button type="button" id="btn-hero-change-banner" class="ws-strip-btn">
-                                Banner
-                            </button>
-                        ` : ''}
                         ${isAdmin ? `
                             <button type="button" id="btn-hero-edit-workspace" class="ws-strip-btn">
                                 Manage Plan
@@ -2409,46 +2415,6 @@ export const renderWorkers = async (container, workspaceId) => {
             showAlert.success(`Workspace ID "${wsIdString}" copied to clipboard!`);
         }).catch(() => {
             showAlert.info(`Workspace ID: ${wsIdString}`);
-        });
-    });
-
-    // Change Workspace Normal Banner Action (Free & Basic)
-    container.querySelector('#btn-hero-change-banner')?.addEventListener('click', () => {
-        const currentUrl = sanitizeAssetUrl(window.__activeWorkspace?.bannerUrl || wsInfo.bannerUrl || wsInfo.banner || '');
-        openBannerPickerModal(currentUrl, async (selectedBannerUrl) => {
-            const safeUrl = sanitizeAssetUrl(selectedBannerUrl);
-            if (!safeUrl) {
-                showAlert.error('Unsupported banner image address.');
-                return;
-            }
-            try {
-                if (window.__activeWorkspace) {
-                    window.__activeWorkspace.bannerUrl = safeUrl;
-                }
-                const heroBanner = container.querySelector('#hub-hero-banner');
-                if (heroBanner) {
-                    heroBanner.classList.add('has-normal-banner');
-                    let bgLayer = heroBanner.querySelector('.ws-hero-bg-layer');
-                    if (!bgLayer) {
-                        bgLayer = document.createElement('div');
-                        bgLayer.className = 'ws-hero-bg-layer';
-                        heroBanner.prepend(bgLayer);
-                    }
-                    bgLayer.innerHTML = `<img id="ws-hero-bg-img" src="${escapeHtml(safeUrl)}" alt="">`;
-                }
-                if (workspaceId && workspaceId !== 'DEMO-SANDBOX-01' && workspaceId !== 'ws_dev_mock') {
-                    const wsRef = doc(db, 'Workspaces', workspaceId);
-                    await setDoc(wsRef, {
-                        bannerUrl: safeUrl,
-                        updatedAt: Date.now(),
-                        lastUpdatedBy: currentUser.email || 'Admin'
-                    }, { merge: true }).catch(() => null);
-                }
-                showAlert.success('Workspace banner updated.');
-            } catch (err) {
-                console.error('Error updating banner:', err);
-                showAlert.error('Failed to update workspace banner.');
-            }
         });
     });
 

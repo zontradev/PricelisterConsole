@@ -1,7 +1,7 @@
 import { createRepository } from '../../firebase/firestore.js';
 import { generateUniqueId } from '../utils/idGenerator.js';
 import { Region, COUNTRIES_LIST } from '../../DataModel.js';
-import { validateCountryPreset } from '../schemas/regionSchema.js';
+import { validateCountryPreset } from '../schemas/schemas.js';
 
 /**
  * Smart unique name generator:

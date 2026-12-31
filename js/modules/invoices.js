@@ -18,6 +18,8 @@ import { openInvoiceDetailsModal, renderInvoiceDetailPanel } from './invoiceDeta
 import { storageService } from '../../supabase/storage.js';
 import { renderInvoicesInitialEmptyState, renderInvoicesFilterEmptyState } from '../utils/emptyStateHelper.js';
 import { draftManager } from '../services/draftManager.js';
+import { enhanceInvoicesModule } from '../services/mainServicesEnhancer.js';
+import { syncMultiSelectClass } from '../services/workspaceUxEngine.js';
 import { saveScrollPosition, restoreScrollPosition, resetScrollToTop } from '../utils/scrollMemory.js';
 
 function escapeHtml(str) {
@@ -2470,12 +2472,12 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
 
         container.querySelectorAll('.inv-table-row').forEach(row => {
             const id = row.getAttribute('data-id');
-            if (selectedInvoiceIds.has(id)) {
-                row.style.backgroundColor = '#F4F4F5';
-            } else {
-                row.style.backgroundColor = '';
-            }
+            const isSel = selectedInvoiceIds.has(id);
+            row.classList.toggle('ux-selected', isSel);
+            row.style.backgroundColor = isSel ? 'var(--pl-plat-bg, #F1F4F8)' : '';
         });
+        const invListWrap = container.querySelector('#invoice-list-view');
+        if (invListWrap) syncMultiSelectClass(invListWrap, count);
 
         const headerChk = container.querySelector('#inv-select-all');
         if (headerChk) {
@@ -2742,6 +2744,41 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
         window.addEventListener('keydown', handleKeyDown);
 
         updateInvoiceBatchBar(invoices);
+        enhanceInvoicesModule({
+            container,
+            invoices,
+            selectedIds: selectedInvoiceIds,
+            onToggleSelect: (id) => {
+                if (selectedInvoiceIds.has(id)) selectedInvoiceIds.delete(id);
+                else selectedInvoiceIds.add(id);
+                updateInvoiceBatchBar(invoices);
+            },
+            onStatusChange: async (inv, newStatus) => {
+                try {
+                    await invoiceService.updateInvoiceStatus(inv.id, newStatus, isBusinessInvoice);
+                    inv.status = newStatus;
+                    showAlert.success(`Invoice marked as ${newStatus}`);
+                    applyFiltersAndRender();
+                } catch (err) {
+                    showAlert.error(err?.message || 'Failed to update invoice status.');
+                }
+            },
+            onShare: async (inv) => {
+                const num = inv.invoiceNumber || inv.busInvNumber || inv.id;
+                const party = inv.customerName || inv.businessName || 'Customer';
+                const text = `Invoice ${num} — ${party} | Total: ${formatCurrency(inv.totalPrice || 0)} | Status: ${inv.status || 'Pending'}`;
+                try {
+                    if (navigator.share) {
+                        await navigator.share({ title: `Invoice ${num}`, text });
+                        return;
+                    }
+                    await navigator.clipboard.writeText(text);
+                    showAlert.success('Invoice summary copied to clipboard');
+                } catch {
+                    showAlert.info(text);
+                }
+            }
+        });
     };
 
     // Filter and Render Rows

@@ -1794,7 +1794,7 @@ export const renderOverview = async (container, workspaceId) => {
                     <div>
                         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                             <span style="font-size:0.9rem; font-weight:800; color:var(--text-primary);">Sales Growth</span>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics')}else{window.location.hash='#/analytics'}" style="padding:0; font-size:0.76rem; color:var(--text-primary); font-weight:700;">View Details &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics')}else{window.location.hash='#/analytics'}" style="padding:0; font-size:0.76rem; color:var(--text-primary); font-weight:700;">View Details ;</button>
                         </div>
                         <div style="font-size:1.95rem; font-weight:800; color:#16A34A; margin:0.6rem 0 0.15rem 0; line-height:1;">
                             +12.8% &nearr;
@@ -1873,7 +1873,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 <span style="color:var(--text-primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg></span>
                                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-primary);">Inventory Status</h3>
                             </div>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/products')}else{window.location.hash='#/products'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View Details &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/products')}else{window.location.hash='#/products'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View Details ;</button>
                         </div>
                         <p style="margin:0 0 0.85rem 0; font-size:0.8rem; color:var(--text-secondary);">Stock overview and alerts</p>
                     </div>
@@ -1935,7 +1935,7 @@ export const renderOverview = async (container, workspaceId) => {
                                 <span style="color:var(--text-primary);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
                                 <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-primary);">Recent Activities</h3>
                             </div>
-                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/notifications-center')}else{window.location.hash='#/notifications-center'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View Details &rarr;</button>
+                            <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/notifications-center')}else{window.location.hash='#/notifications-center'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View Details ;</button>
                         </div>
                         <p style="margin:0 0 0.85rem 0; font-size:0.8rem; color:var(--text-secondary);">Latest activities in your workspace (Max 20)</p>
                     </div>
@@ -2003,7 +2003,7 @@ export const renderOverview = async (container, workspaceId) => {
                                     </div>
                                     <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
                                         <strong style="color:var(--text-primary); font-size:0.82rem;">${formatCurr(b.revenue)}</strong>
-                                        <button type="button" class="quantum-action-btn-sm" data-view-business-id="${b.id}" data-view-business-name="${escapeHtml(b.name)}">View &rarr;</button>
+                                        <button type="button" class="quantum-action-btn-sm" data-view-business-id="${b.id}" data-view-business-name="${escapeHtml(b.name)}">View ;</button>
                                     </div>
                                 </div>
                             `;
@@ -2052,7 +2052,7 @@ export const renderOverview = async (container, workspaceId) => {
                                     </div>
                                     <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
                                         <strong style="color:var(--text-primary); font-size:0.82rem;">${formatCurr(c.totalSpent)}</strong>
-                                        <button type="button" class="quantum-action-btn-sm" data-view-customer-id="${c.id}" data-view-customer-name="${escapeHtml(c.name)}">View &rarr;</button>
+                                        <button type="button" class="quantum-action-btn-sm" data-view-customer-id="${c.id}" data-view-customer-name="${escapeHtml(c.name)}">View ;</button>
                                     </div>
                                 </div>
                             `;
@@ -2124,7 +2124,7 @@ export const renderOverview = async (container, workspaceId) => {
                                             ${isPaid ? 'PAID' : 'DUE'}
                                         </span>
                                         <strong style="color:var(--text-primary); font-size:0.82rem;">${formatCurr(inv.totalPrice || inv.grandTotal || 0)}</strong>
-                                        <button type="button" class="quantum-action-btn-sm" data-view-inv="${inv.id || inv.uniqueId}">View &rarr;</button>
+                                        <button type="button" class="quantum-action-btn-sm" data-view-inv="${inv.id || inv.uniqueId}">View ;</button>
                                     </div>
                                 </div>
                             `;
@@ -2145,7 +2145,7 @@ export const renderOverview = async (container, workspaceId) => {
                             </div>
                             <p style="margin:0.2rem 0 0 0; font-size:0.8rem; color:var(--text-secondary);">Smart insights to help you grow your business</p>
                         </div>
-                        <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics')}else{window.location.hash='#/analytics'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View All Insights &rarr;</button>
+                        <button type="button" class="quantum-pill-btn" onclick="if(window.navigateToRoute){window.navigateToRoute('/analytics')}else{window.location.hash='#/analytics'}" style="color:var(--text-primary); font-size:0.75rem; padding:0; font-weight:700;">View All Insights ;</button>
                     </div>
 
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.85rem;">
@@ -2194,7 +2194,7 @@ export const renderOverview = async (container, workspaceId) => {
 
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:1rem;">
                         <button type="button" onclick="if(window.navigateToRoute){window.navigateToRoute('/settings')}else{window.location.hash='#/settings'}" style="background:#ffffff; color:#18181B; border:none; padding:0.5rem 1rem; border-radius:9px; font-weight:700; font-size:0.82rem; cursor:pointer; transition:transform 0.15s ease;">
-                            Upgrade to Pro &rarr;
+                            Upgrade to Pro ;
                         </button>
                         <div style="display:flex; align-items:flex-end; gap:4px; height:32px;">
                             <span style="width:5px; height:14px; background:#A1A1AA; border-radius:2px;"></span>

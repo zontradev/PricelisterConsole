@@ -330,13 +330,13 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         </div>
                         <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.45rem; font-size:0.78rem; font-weight:700;">
                             <span style="background:#ffffff; color:#09090b; border:1px solid #cbd5e1; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22.01"></line><line x1="15" y1="22" x2="15" y2="22.01"></line></svg> Workspace</span>
-                            <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
+                            <span style="color:#94a3b8; font-weight:800;">;</span>
                             <span style="background:#0284c7; color:#fff; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg> ${category ? category.name : 'Category'}</span>
-                            <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
+                            <span style="color:#94a3b8; font-weight:800;">;</span>
                             <span style="background:#059669; color:#fff; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg> ${product.name || 'Product'}</span>
-                            <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
+                            <span style="color:#94a3b8; font-weight:800;">;</span>
                             <span style="background:#d97706; color:#fff; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg> ${invoices.length} Invoices</span>
-                            <span style="color:#94a3b8; font-weight:800;">&rarr;</span>
+                            <span style="color:#94a3b8; font-weight:800;">;</span>
                             <span style="background:#7c3aed; color:#fff; padding:0.25rem 0.6rem; border-radius:6px; display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> ${topBuyers.length} Buyers</span>
                         </div>
                     </div>
@@ -390,7 +390,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             </span>
                         </div>
                         <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:0.6rem 0.8rem; margin-bottom:0.75rem; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:0.75rem; color:#334155; overflow-x:auto;">
-                            Lift(A &rarr; B) = P(A &cap; B) / (P(A) &bull; P(B)) = (coCount &bull; N) / (freqA &bull; freqB)
+                            Lift(A ; B) = P(A &cap; B) / (P(A) &bull; P(B)) = (coCount &bull; N) / (freqA &bull; freqB)
                         </div>
                         <p style="font-size:0.78rem; color:var(--text-secondary); margin:0 0 0.75rem 0; line-height:1.45;">
                             Measures whether pairing item B with "${product.name || 'target'}" occurs by consumer preference rather than random chance. Lift &gt; 1 indicates complementary basket affinity.
@@ -629,8 +629,8 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
         // =====================================================================
         // FLOATING CONNECTION TAB & DEEP INSPECTOR DOCK
         // =====================================================================
-        
-        
+
+
         // Windows-Like Mouse Window Resizing Engine (8 Directions & Corners)
         const setupResizableElement = (el, sizeKey, posKey) => {
             if (!el) return;
@@ -1250,15 +1250,15 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             ${timeline.monthly.length > 0 ? `
                                 <div style="display:flex; align-items:flex-end; gap:0.6rem; height:120px; padding-bottom:1.5rem; border-bottom:1px solid rgba(0,0,0,0.08);">
                                     ${timeline.monthly.slice(-6).map(m => {
-                                        const pct = Math.round((m.qty / maxMonthlyQty) * 100);
-                                        return `
+                    const pct = Math.round((m.qty / maxMonthlyQty) * 100);
+                    return `
                                             <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;">
                                                 <span style="font-size:0.7rem; font-weight:700; color:#09090b;">${m.qty}</span>
                                                 <div class="schema-textured-bar" style="width:100%; height:${Math.max(pct, 8)}%; background-color:#64748b;" title="${m.month}: ${m.qty} units"></div>
                                                 <span style="font-size:0.68rem; color:var(--text-muted); white-space:nowrap;">${m.month.slice(5)}</span>
                                             </div>
                                         `;
-                                    }).join('')}
+                }).join('')}
                                 </div>
                             ` : `<div style="text-align:center; padding:2rem 0; color:var(--text-muted); font-size:0.85rem;">No monthly purchase history recorded yet.</div>`}
                         </div>
@@ -1268,15 +1268,15 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             <h4 style="font-size:0.95rem; font-weight:800; color:#09090b; margin:0 0 1rem 0;">Day of Week Demand Distribution</h4>
                             <div style="display:flex; align-items:flex-end; gap:0.4rem; height:120px; padding-bottom:1.5rem; border-bottom:1px solid rgba(0,0,0,0.08);">
                                 ${timeline.dayOfWeek.map(d => {
-                                    const pct = Math.round((d.qty / maxDayQty) * 100);
-                                    return `
+                    const pct = Math.round((d.qty / maxDayQty) * 100);
+                    return `
                                         <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;">
                                             <span style="font-size:0.7rem; font-weight:700; color:#09090b;">${d.qty}</span>
                                             <div class="schema-textured-bar" style="width:100%; height:${Math.max(pct, 8)}%; background-color:#059669;" title="${d.day}: ${d.qty} units"></div>
                                             <span style="font-size:0.68rem; color:var(--text-muted);">${d.day}</span>
                                         </div>
                                     `;
-                                }).join('')}
+                }).join('')}
                             </div>
                         </div>
 
@@ -1470,7 +1470,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                 <span class="status-pill" style="font-size:0.7rem; font-weight:700;">1 Active Hub</span>
                             </div>
 
-                            <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&rarr;</div>
+                            <div style="color:#71717a; font-size:1.4rem; font-weight:800;">;</div>
 
                             <!-- Node 2: Categories -->
                             <div class="schema-graph-node" style="min-width:135px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
@@ -1479,7 +1479,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                 <span class="status-pill" style="font-size:0.7rem; font-weight:700;">${nodeCounts.categories} Groups</span>
                             </div>
 
-                            <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&rarr;</div>
+                            <div style="color:#71717a; font-size:1.4rem; font-weight:800;">;</div>
 
                             <!-- Node 3: Products -->
                             <div class="schema-graph-node" style="min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
@@ -1497,7 +1497,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                 <span class="status-pill status-pill-active" style="font-size:0.7rem; font-weight:700;">${nodeCounts.invoices} Records</span>
                             </div>
 
-                            <div style="color:#71717a; font-size:1.4rem; font-weight:800;">&rarr;</div>
+                            <div style="color:#71717a; font-size:1.4rem; font-weight:800;">;</div>
 
                             <!-- Node 5: Parties -->
                             <div class="schema-graph-node" style="min-width:145px; text-align:center; padding:1.2rem 1rem; background:#ffffff; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08);">
@@ -1554,27 +1554,27 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         <table class="table" style="width:100%; font-size:0.85rem; border-collapse:collapse;">
                             <tbody>
                                 <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-                                    <td style="padding:0.55rem 0; font-weight:600;">Product &rarr; Invoices (Line Items)</td>
+                                    <td style="padding:0.55rem 0; font-weight:600;">Product ; Invoices (Line Items)</td>
                                     <td style="padding:0.55rem 0; text-align:right; font-weight:800; color:#059669;">${edgeCounts.productToInvoiceEdges} links</td>
                                 </tr>
                                 <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-                                    <td style="padding:0.55rem 0; font-weight:600;">Product &rarr; Category Assignments</td>
+                                    <td style="padding:0.55rem 0; font-weight:600;">Product ; Category Assignments</td>
                                     <td style="padding:0.55rem 0; text-align:right; font-weight:800; color:#0284c7;">${edgeCounts.productToCategoryEdges} links</td>
                                 </tr>
                                 <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-                                    <td style="padding:0.55rem 0; font-weight:600;">Invoice &rarr; Business Profiles</td>
+                                    <td style="padding:0.55rem 0; font-weight:600;">Invoice ; Business Profiles</td>
                                     <td style="padding:0.55rem 0; text-align:right; font-weight:800; color:#7c3aed;">${edgeCounts.invoiceToBusinessEdges} links</td>
                                 </tr>
                                 <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-                                    <td style="padding:0.55rem 0; font-weight:600;">Invoice &rarr; Direct Client Profiles</td>
+                                    <td style="padding:0.55rem 0; font-weight:600;">Invoice ; Direct Client Profiles</td>
                                     <td style="padding:0.55rem 0; text-align:right; font-weight:800; color:#d97706;">${edgeCounts.invoiceToClientEdges} links</td>
                                 </tr>
                                 <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
-                                    <td style="padding:0.55rem 0; font-weight:600;">Storefront Orders &rarr; Catalog Products</td>
+                                    <td style="padding:0.55rem 0; font-weight:600;">Storefront Orders ; Catalog Products</td>
                                     <td style="padding:0.55rem 0; text-align:right; font-weight:800; color:#0284c7;">${edgeCounts.orderToProductEdges} links</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:0.55rem 0; font-weight:600;">Workspace Member &rarr; Creations</td>
+                                    <td style="padding:0.55rem 0; font-weight:600;">Workspace Member ; Creations</td>
                                     <td style="padding:0.55rem 0; text-align:right; font-weight:800; color:#18181b;">${edgeCounts.memberToCreationEdges} links</td>
                                 </tr>
                             </tbody>
@@ -1618,9 +1618,9 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                             </thead>
                             <tbody id="schema-inv-tbody">
                                 ${allInvs.slice(0, 30).map(inv => {
-                                    const itemsCount = (inv.items || []).length;
-                                    const partyName = inv.isBusinessInvoice ? (inv.businessName || 'Business Partner') : (inv.customerName || 'Direct Customer');
-                                    return `
+                const itemsCount = (inv.items || []).length;
+                const partyName = inv.isBusinessInvoice ? (inv.businessName || 'Business Partner') : (inv.customerName || 'Direct Customer');
+                return `
                                         <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
                                             <td style="padding:0.65rem 0.75rem; font-weight:700; color:#09090b;">${inv.invoiceNumber || inv.busInvNumber || 'N/A'}</td>
                                             <td style="padding:0.65rem 0.75rem;">
@@ -1643,7 +1643,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                             </td>
                                         </tr>
                                     `;
-                                }).join('')}
+            }).join('')}
                             </tbody>
                         </table>
                     </div>
@@ -1739,12 +1739,12 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                 </thead>
                                 <tbody>
                                     ${allPartyStats.map(b => {
-                                        const barPct = Math.round((b.totalSpend / maxPartySpend) * 100);
-                                        const roleLbl = b._subRole || b.role;
-                                        const geoLbl = (b.country && b.region)
-                                            ? `${b.country} &gt; ${b.region}${b.subRegion ? ' &gt; ' + b.subRegion : ''}`
-                                            : '<span style="color:#b45309;">Missing Geography</span>';
-                                        return `
+                const barPct = Math.round((b.totalSpend / maxPartySpend) * 100);
+                const roleLbl = b._subRole || b.role;
+                const geoLbl = (b.country && b.region)
+                    ? `${b.country} &gt; ${b.region}${b.subRegion ? ' &gt; ' + b.subRegion : ''}`
+                    : '<span style="color:#b45309;">Missing Geography</span>';
+                return `
                                             <tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
                                                 <td style="padding:0.65rem 0.75rem;">
                                                     <div style="font-weight:700; color:#09090b;">${b.name || 'Unnamed'}</div>
@@ -1768,7 +1768,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                                 </td>
                                             </tr>
                                         `;
-                                    }).join('')}
+            }).join('')}
                                 </tbody>
                             </table>
                         </div>
@@ -1853,24 +1853,24 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                         <!-- Vertical Comparative Bar Chart -->
                         <div style="display:flex; align-items:flex-end; gap:0.75rem; height:160px; padding:1rem 0.5rem 1.75rem; border-bottom:1px solid #e2e8f0; margin-bottom:1.25rem; overflow-x:auto;">
                             ${activeRows.slice(0, 14).map((r, idx) => {
-                                const hPct = Math.round((r.totalRevenue / maxRowRev) * 100);
-                                const shortLbl = (r.subRegion || r.region || r.country || '').slice(0, 12);
-                                return `
+                const hPct = Math.round((r.totalRevenue / maxRowRev) * 100);
+                const shortLbl = (r.subRegion || r.region || r.country || '').slice(0, 12);
+                return `
                                     <div style="min-width:58px; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:5px;" title="${r.title}: ${formatCurrency(r.totalRevenue)} (${r.invoiceCount} invoices)">
                                         <span style="font-size:0.7rem; font-weight:800; color:#09090b; white-space:nowrap;">${formatCurrency(r.totalRevenue)}</span>
                                         <div class="schema-textured-bar" style="width:100%; max-width:44px; height:${Math.max(hPct, r.totalRevenue > 0 ? 10 : 4)}%; background-color:${idx === 0 ? '#0284c7' : (idx === 1 ? '#10b981' : '#64748b')}; border-radius:6px 6px 2px 2px;"></div>
                                         <span style="font-size:0.71rem; color:#475569; font-weight:700; white-space:nowrap;">${shortLbl}</span>
                                     </div>
                                 `;
-                            }).join('')}
+            }).join('')}
                         </div>
 
                         <!-- Detailed Territory Bio & Multi-Bar Rows -->
                         <div style="display:flex; flex-direction:column; gap:0.75rem;">
                             ${activeRows.map(r => {
-                                const revPct = Math.round((r.totalRevenue / maxRowRev) * 100);
-                                const sharePct = totalLevelRev > 0 ? ((r.totalRevenue / totalLevelRev) * 100).toFixed(1) : '0.0';
-                                return `
+                const revPct = Math.round((r.totalRevenue / maxRowRev) * 100);
+                const sharePct = totalLevelRev > 0 ? ((r.totalRevenue / totalLevelRev) * 100).toFixed(1) : '0.0';
+                return `
                                     <div style="padding:0.9rem 1rem; border-radius:10px; border:1px solid #e2e8f0; background:#ffffff;">
                                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
                                             <div>
@@ -1906,7 +1906,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                         </div>
                                     </div>
                                 `;
-                            }).join('')}
+            }).join('')}
                         </div>
                     ` : `<div style="text-align:center; padding:2rem; color:var(--text-muted);">No Country / Region data recorded yet.</div>`}
                 </div>
@@ -2037,8 +2037,8 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                     ${issues.length > 0 ? `
                         <div style="display:flex; flex-direction:column; gap:0.75rem;">
                             ${issues.map(iss => {
-                                const badgeColor = iss.type === 'CRITICAL' ? '#EF4444' : (iss.type === 'WARNING' ? '#F59E0B' : '#0284c7');
-                                return `
+                const badgeColor = iss.type === 'CRITICAL' ? '#EF4444' : (iss.type === 'WARNING' ? '#F59E0B' : '#0284c7');
+                return `
                                     <div style="padding:1rem 1.25rem; border-radius:10px; border:1px solid rgba(0,0,0,0.08); background:#ffffff; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
                                         <div style="display:flex; align-items:flex-start; gap:0.75rem;">
                                             <span style="font-size:0.7rem; font-weight:800; padding:0.2rem 0.5rem; border-radius:4px; background:${badgeColor}15; color:${badgeColor}; margin-top:2px;">
@@ -2051,12 +2051,12 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                         </div>
                                         <div>
                                             <a href="${iss.actionHash}" class="btn btn-sm btn-secondary" style="font-size:0.75rem; padding:0.3rem 0.75rem; font-weight:700; background:#ffffff;">
-                                                Resolve &rarr;
+                                                Resolve ;
                                             </a>
                                         </div>
                                     </div>
                                 `;
-                            }).join('')}
+            }).join('')}
                         </div>
                     ` : `
                         <div style="text-align:center; padding:2.5rem; color:#10B981;">
@@ -2096,7 +2096,7 @@ export const renderSchemaAnalyzer = async (container, workspaceId, activeParam =
                                             <td style="padding:0.55rem 0.65rem; text-align:right; font-weight:800; color:#09090b;">${formatCurrency(dp.salePrice || dp.price || 0)}</td>
                                             <td style="padding:0.55rem 0.65rem; text-align:right;">
                                                 <button class="btn btn-sm btn-secondary schema-btn-inspect-dormant" data-id="${dp.id || dp.uniqueId}" style="padding:0.25rem 0.55rem; font-size:0.72rem; background:#ffffff; font-weight:700;">
-                                                    Analyze &rarr;
+                                                    Analyze ;
                                                 </button>
                                             </td>
                                         </tr>

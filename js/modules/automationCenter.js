@@ -19,7 +19,7 @@ let searchQuery = '';
 
 export const renderAutomationCenter = async (container, workspaceId, subView = null) => {
     currentWorkspaceId = workspaceId || localStorage.getItem('pricelister_active_ws') || 'ws_dev_mock';
-    
+
     // Route parameter mapper
     if (subView) {
         const sv = subView.toLowerCase();
@@ -99,29 +99,31 @@ export const renderAutomationCenter = async (container, workspaceId, subView = n
                 color: #18181B;
             }
             .auto-nav-tab.active {
-                color: #18181B;
-                border-bottom-color: #18181B;
+                color: var(--pl-plat-text, #17191D);
+                border-bottom-color: var(--pl-plat-border, #52525B);
                 font-weight: 700;
             }
             .filter-chip-btn {
-                background: transparent;
-                border: 1px solid transparent;
-                color: #71717A;
+                background: var(--bg-card, #FFFFFF);
+                border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+                color: var(--pl-plat-text-2, #52525B);
                 font-size: 0.8rem;
                 font-weight: 600;
-                padding: 0.3rem 0.65rem;
-                border-radius: 6px;
+                padding: 0.32rem 0.7rem;
+                border-radius: 8px;
                 cursor: pointer;
                 transition: all 0.15s ease;
             }
             .filter-chip-btn:hover {
-                background: #F4F4F5;
-                color: #18181B;
+                background: var(--pl-plat-bg-soft, #F7F8FA);
+                border-color: var(--pl-plat-border-subtle, #CBD5E1);
+                color: var(--pl-plat-text, #17191D);
             }
             .filter-chip-btn.active {
-                background: #18181B;
-                color: #FFFFFF;
-                border-color: #18181B;
+                background: var(--pl-plat-bg, #F1F4F8);
+                color: var(--pl-plat-text, #17191D);
+                border: 1.5px solid var(--pl-plat-border, #52525B);
+                font-weight: 700;
             }
         </style>
     `;
@@ -363,12 +365,12 @@ const renderFilteredNotifList = (target, allNotifications) => {
     listContainer.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:0.65rem;">
             ${filtered.map(n => {
-                const isPersonal = isUserRelated(n);
-                const canDelete = isPrivileged || isPersonal;
-                const canMarkRead = isPrivileged || isPersonal;
-                const canArchive = true;
+        const isPersonal = isUserRelated(n);
+        const canDelete = isPrivileged || isPersonal;
+        const canMarkRead = isPrivileged || isPersonal;
+        const canArchive = true;
 
-                return `
+        return `
                 <div class="card notif-row" data-id="${n.id}" style="padding: 1.15rem 1.4rem; background: ${n.read ? '#FFFFFF' : '#FAFAFA'}; border: 1px solid ${n.read ? '#E4E4E7' : '#18181B'}; border-radius: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; transition: background 0.15s ease;">
                     <div style="display:flex; gap:0.85rem; align-items:flex-start; flex:1;">
                         <div style="width:34px; height:34px; border-radius:8px; background:#F4F4F5; border:1px solid #E4E4E7; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#18181B; margin-top:2px;">
@@ -377,7 +379,7 @@ const renderFilteredNotifList = (target, allNotifications) => {
                         <div style="flex:1;">
                             <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                                 <strong style="color:#18181B; font-size:0.92rem;">${escapeHtml(n.title)}</strong>
-                                ${!n.read ? `<span class="badge" style="background:#18181B; color:#FFFFFF; font-size:0.65rem; padding:0.1rem 0.45rem; border-radius:999px;">UNREAD</span>` : ''}
+                                ${!n.read ? `<span class="badge" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B); font-size:0.65rem; padding:0.1rem 0.45rem; border-radius:999px;">UNREAD</span>` : ''}
                                 ${n.severity === 'critical' ? `<span class="badge" style="background:#F4F4F5; color:#18181B; border:1.5px solid #18181B; font-size:0.65rem; padding:0.1rem 0.45rem; border-radius:999px; font-weight:800;">CRITICAL</span>` : ''}
                                 <span class="badge" style="background:#F4F4F5; color:#71717A; border:1px solid #E4E4E7; font-size:0.65rem; padding:0.1rem 0.45rem; border-radius:4px; text-transform:uppercase;">${String(n.type || '').replace(/_/g, ' ')}</span>
                                 ${isPersonal ? `<span class="badge" style="background:rgba(16,185,129,0.1); color:#059669; border:1px solid rgba(16,185,129,0.25); font-size:0.65rem; padding:0.1rem 0.45rem; border-radius:4px; font-weight:700;">Personal</span>` : ''}
@@ -401,7 +403,7 @@ const renderFilteredNotifList = (target, allNotifications) => {
                     </div>
                 </div>
             `;
-            }).join('')}
+    }).join('')}
         </div>
     `;
 
@@ -451,7 +453,7 @@ const renderRulesTab = async (target, headerActions) => {
 
     if (headerActions) {
         headerActions.innerHTML = `
-            <button id="btn-add-rule" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; border:1px solid #18181B; font-size:0.85rem; font-weight:700; display:inline-flex; align-items:center; gap:0.4rem;">
+            <button id="btn-add-rule" class="btn btn-primary" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1.5px solid var(--pl-plat-border, #52525B); font-size:0.85rem; font-weight:700; display:inline-flex; align-items:center; gap:0.4rem;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 New Automation Rule
             </button>
@@ -482,7 +484,7 @@ const renderRulesTab = async (target, headerActions) => {
                         </div>
                     </div>
                     <div style="display:flex; gap:0.5rem; align-items:center;">
-                        <button class="btn btn-sm ${r.enabled ? 'btn-primary' : 'btn-secondary'} btn-toggle-rule" data-id="${r.id}" style="${r.enabled ? 'background:#18181B; color:#FFFFFF;' : ''}">
+                        <button class="btn btn-sm ${r.enabled ? 'btn-primary' : 'btn-secondary'} btn-toggle-rule" data-id="${r.id}" style="${r.enabled ? 'background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B);' : ''}">
                             ${r.enabled ? 'Enabled' : 'Disabled'}
                         </button>
                         <button class="btn btn-sm btn-outline btn-del-rule" data-id="${r.id}" style="color:#71717A; border-color:#E4E4E7;">Delete</button>
@@ -569,7 +571,7 @@ const openNewRuleModal = (target, headerActions) => {
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem; padding-top:1rem; border-top:1px solid #E4E4E7;">
                     <button type="button" id="btn-cancel" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; font-weight:700;">Deploy Rule</button>
+                    <button type="submit" class="btn btn-primary" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B); font-weight:700;">Deploy Rule</button>
                 </div>
             </form>
         </div>
@@ -605,7 +607,7 @@ const renderReportsTab = async (target, headerActions) => {
 
     if (headerActions) {
         headerActions.innerHTML = `
-            <button id="btn-create-report" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; border:1px solid #18181B; font-size:0.85rem; font-weight:700; display:inline-flex; align-items:center; gap:0.4rem;">
+            <button id="btn-create-report" class="btn btn-primary" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1.5px solid var(--pl-plat-border, #52525B); font-size:0.85rem; font-weight:700; display:inline-flex; align-items:center; gap:0.4rem;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Configure Scheduled Report
             </button>
@@ -642,8 +644,8 @@ const renderReportsTab = async (target, headerActions) => {
                         </div>
 
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; padding-top:0.85rem; border-top:1px solid #E4E4E7;">
-                            <button class="btn btn-sm btn-primary btn-run-report-now" data-id="${rep.id}" style="background:#18181B; color:#FFFFFF; font-weight:700;">
-                                Run Report Now &rarr;
+                            <button class="btn btn-sm btn-primary btn-run-report-now" data-id="${rep.id}" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B); font-weight:700;">
+                                Run Report Now ;
                             </button>
                             ${rep.lastDownloadUrl ? `
                                 <a href="${rep.lastDownloadUrl}" download="${rep.category}.csv" class="btn btn-sm btn-secondary" style="font-size:0.78rem;">
@@ -770,7 +772,7 @@ const openNewReportModal = (target, headerActions) => {
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem; padding-top:1rem; border-top:1px solid #E4E4E7;">
                     <button type="button" id="btn-cancel" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; font-weight:700;">Save Schedule</button>
+                    <button type="submit" class="btn btn-primary" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B); font-weight:700;">Save Schedule</button>
                 </div>
             </form>
         </div>
@@ -867,7 +869,7 @@ const renderTasksTab = async (target, headerActions) => {
                                 </td>
                                 <td style="padding:0.75rem 1rem; text-align:right;">
                                     ${t.status === 'failed' ? `
-                                        <button class="btn btn-sm btn-primary btn-retry-task" data-id="${t.id}" style="background:#18181B; color:#FFFFFF; font-weight:700; font-size:0.75rem;">
+                                        <button class="btn btn-sm btn-primary btn-retry-task" data-id="${t.id}" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B); font-weight:700; font-size:0.75rem;">
                                             Retry
                                         </button>
                                     ` : `<span style="font-size:0.75rem; color:#A1A1AA;">Completed</span>`}
@@ -996,7 +998,7 @@ const renderSettingsTab = async (target, headerActions) => {
             </div>
 
             <div style="display:flex; justify-content:flex-end;">
-                <button id="btn-save-preferences" class="btn btn-primary" style="background:#18181B; color:#FFFFFF; font-weight:700; padding:0.6rem 1.5rem;">
+                <button id="btn-save-preferences" class="btn btn-primary" style="background:var(--pl-plat-bg, #F1F4F8); color:var(--pl-plat-text, #17191D); border:1px solid var(--pl-plat-border, #52525B); font-weight:700; padding:0.6rem 1.5rem;">
                     Save Preferences
                 </button>
             </div>

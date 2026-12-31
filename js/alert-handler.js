@@ -152,17 +152,19 @@ const createModalDialog = ({
 
     const modal = document.createElement('div');
     modal.className = 'custom-alert-modal-card';
+    modal.setAttribute('role', 'alertdialog');
+    modal.setAttribute('aria-modal', 'true');
     modal.style.cssText = `
-        background: #ffffff;
-        padding: 2.25rem 2rem 1.85rem;
+        background: var(--bg-card, #ffffff);
+        padding: 2rem 1.5rem 1.5rem;
         border-radius: 20px;
-        max-width: 440px;
+        max-width: 420px;
         width: 100%;
-        box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
-        border: 1px solid #e4e4e7;
-        color: #09090b;
+        box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color, #e4e4e7);
+        color: var(--text-primary, #09090b);
         transform: scale(0.94) translateY(8px);
-        transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         text-align: center;
         position: relative;
         overflow: hidden;
@@ -170,8 +172,8 @@ const createModalDialog = ({
     `;
 
     // Determine action button background and text
-    const resolvedConfirmBg = confirmBtnBg || '#18181b';
-    const resolvedConfirmColor = '#ffffff';
+    const resolvedConfirmBg = confirmBtnBg || (isDestructive ? '#b91c1c' : 'var(--btn-primary-bg, #17191d)');
+    const resolvedConfirmColor = 'var(--btn-primary-text, #ffffff)';
 
     // Default action icon if not provided
     const resolvedConfirmIcon = confirmIconHtml || (isDestructive 
@@ -181,39 +183,39 @@ const createModalDialog = ({
 
     modal.innerHTML = `
         <!-- Top Right Close Button -->
-        <button type="button" id="modal-btn-close" aria-label="Close" style="position: absolute; top: 1.25rem; right: 1.25rem; background: none; border: none; font-size: 1.25rem; color: #a1a1aa; cursor: pointer; line-height: 1; padding: 4px; border-radius: 6px; transition: color 0.15s ease;">&times;</button>
+        <button type="button" id="modal-btn-close" aria-label="Close" style="position: absolute; top: 0.9rem; right: 0.9rem; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; font-size: 1.35rem; color: var(--text-muted, #94a3b8); cursor: pointer; line-height: 1; border-radius: 10px; transition: color 0.15s ease;">&times;</button>
 
-        <!-- Top Centered Icon Hero (64x64 circle badge matching Ref Image 1) -->
-        <div style="width: 64px; height: 64px; background: ${iconBg}; color: ${iconColor}; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.35rem; border: 1px solid rgba(0,0,0,0.04);">
+        <!-- Top Centered Icon Hero (56x56 circle badge) -->
+        <div style="width: 56px; height: 56px; background: var(--surface-secondary, ${iconBg}); color: var(--text-primary, ${iconColor}); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.1rem; border: 1px solid var(--border-subtle, rgba(0,0,0,0.05));">
             ${iconHtml}
         </div>
 
         <!-- Big Bold Title -->
-        <h3 style="font-size: 1.35rem; font-weight: 800; color: #09090b; margin: 0 0 0.5rem 0; letter-spacing: -0.02em;">
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary, #09090b); margin: 0 0 0.45rem 0; letter-spacing: -0.02em;">
             ${title}
         </h3>
 
         <!-- Subtitle / Description -->
-        <p style="font-size: 0.92rem; color: #71717a; margin: 0 0 1.5rem 0; line-height: 1.55; padding: 0 0.5rem;">
+        <p style="font-size: 0.9rem; color: var(--text-secondary, #64748b); margin: 0 0 1.25rem 0; line-height: 1.5; padding: 0 0.25rem;">
             ${message}
         </p>
 
         <!-- Optional Detail Content -->
         ${detailsHtml ? `
-            <div style="margin-bottom: 1.35rem; text-align: left;">
+            <div style="margin-bottom: 1.15rem; text-align: left;">
                 ${detailsHtml}
             </div>
         ` : ''}
 
         <!-- Thin Horizontal Divider Line -->
-        <div style="height: 1px; background: #e4e4e7; margin: 0 0 1.25rem 0; width: 100%;"></div>
+        <div style="height: 1px; background: var(--border-color, #e4e4e7); margin: 0 0 1.1rem 0; width: 100%;"></div>
 
         <!-- Two Action Buttons Side-by-Side: Cancel (left) & Action (right) -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; width: 100%;">
-            <button type="button" id="modal-btn-cancel" class="btn" style="height: 46px; font-weight: 700; font-size: 0.92rem; border-radius: 12px; border: 1.5px solid #e4e4e7; background: #ffffff; color: #09090b; cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; justify-content: center;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; width: 100%;">
+            <button type="button" id="modal-btn-cancel" class="btn" style="min-height: 46px; font-weight: 700; font-size: 0.92rem; border-radius: 12px; border: 1.5px solid var(--border-color, #e4e4e7); background: var(--bg-card, #ffffff); color: var(--text-primary, #09090b); cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; justify-content: center;">
                 ${cancelText}
             </button>
-            <button type="button" id="modal-btn-confirm" class="btn" style="height: 46px; font-weight: 700; font-size: 0.92rem; border-radius: 12px; border: none; background: ${resolvedConfirmBg}; color: ${resolvedConfirmColor}; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.15s ease;">
+            <button type="button" id="modal-btn-confirm" class="btn" style="min-height: 46px; font-weight: 700; font-size: 0.92rem; border-radius: 12px; border: none; background: ${resolvedConfirmBg}; color: ${resolvedConfirmColor}; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; transition: all 0.15s ease;">
                 ${resolvedConfirmIcon}
                 <span>${confirmText}</span>
             </button>
@@ -228,18 +230,39 @@ const createModalDialog = ({
         modal.style.transform = 'scale(1) translateY(0)';
     });
 
-    const cleanup = () => {
+    let isClosed = false;
+    let overlayRegistryId = null;
+
+    const onDismiss = typeof onClose === 'function' ? onClose : onCancel;
+
+    const cleanup = ({ fromEngine = false } = {}) => {
+        if (isClosed) return;
+        isClosed = true;
+        if (!fromEngine && overlayRegistryId && window.__mobileDialogEngine) {
+            window.__mobileDialogEngine.unregister(overlayRegistryId);
+        }
         overlay.style.opacity = '0';
         modal.style.transform = 'scale(0.95) translateY(6px)';
         window.removeEventListener('keydown', keyHandler);
-        setTimeout(() => overlay.remove(), 220);
+        setTimeout(() => overlay.remove(), 200);
     };
+
+    if (window.__mobileDialogEngine && typeof window.__mobileDialogEngine.register === 'function') {
+        overlayRegistryId = window.__mobileDialogEngine.register({
+            type: 'dialog',
+            el: modal,
+            lockScroll: true,
+            pushHistory: true,
+            close: () => {
+                cleanup({ fromEngine: true });
+                if (typeof onDismiss === 'function') onDismiss();
+            }
+        });
+    }
 
     const confirmBtn = modal.querySelector('#modal-btn-confirm');
     const cancelBtn = modal.querySelector('#modal-btn-cancel');
     const closeBtn = modal.querySelector('#modal-btn-close');
-
-    const onDismiss = typeof onClose === 'function' ? onClose : onCancel;
 
     confirmBtn?.addEventListener('click', () => {
         cleanup();
@@ -267,9 +290,14 @@ const createModalDialog = ({
 
     const keyHandler = (e) => {
         if (e.key === 'Escape') {
+            if (window.__mobileDialogEngine?.hasOpen?.()) return; // engine handles Escape
             cleanup();
             onDismiss();
         } else if (e.key === 'Enter') {
+            // Guard: do not hijack Enter when Cancel/Close button or a textarea/select is focused
+            const active = document.activeElement;
+            if (active === cancelBtn || active === closeBtn) return;
+            if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
             cleanup();
             onConfirm();
         }
@@ -320,10 +348,10 @@ export const showAlert = {
                 if (!options.title || options.title === 'Confirm Action') resolvedTitle = 'Log Out';
                 if (!confirmText) confirmText = 'Log Out';
                 options.isDestructive = false;
-                if (!options.confirmBtnBg) options.confirmBtnBg = '#09090b';
-                // Exit door SVG matching Reference Image 1 & Image 2
+                if (!options.confirmBtnBg) options.confirmBtnBg = 'var(--btn-primary-bg, #17191d)';
+                // Exit door SVG matching Reference Image 1 & Image 2 (theme-aware currentColor)
                 if (!iconHtml) {
-                    iconHtml = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#09090B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>';
+                    iconHtml = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>';
                 }
                 if (!confirmIcon) {
                     confirmIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>';
@@ -332,7 +360,7 @@ export const showAlert = {
                 if (!options.title || options.title === 'Confirm Action') resolvedTitle = 'Delete Item';
                 if (!confirmText) confirmText = 'Delete';
                 if (!iconHtml) {
-                    iconHtml = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>';
+                    iconHtml = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>';
                 }
                 if (!confirmIcon) {
                     confirmIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';

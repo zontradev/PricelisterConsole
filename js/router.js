@@ -26,6 +26,7 @@ import { renderProfitCalculator } from './modules/profitCalculator.js';
 import { renderShippingExport } from './modules/shippingExport.js';
 import { renderSupplierMarket } from './modules/supplierMarket.js';
 import { renderAutomationCenter } from './modules/automationCenter.js';
+import { renderMoreScreen } from './mobile/mobileMoreScreen.js';
 import { initGlobalCustomDatePickers } from './utils/customDatePicker.js';
 import { authService } from '../firebase/auth.js';
 import { firestoreService } from '../firebase/firestore.js';
@@ -242,8 +243,12 @@ const routes = {
 
     // CONTRACTS
     '/customers': { render: (c, w) => renderPeople(c, w, 'customers'), title: 'Contracts / Customers and Clients' },
+    '/people/customers': { render: (c, w) => renderPeople(c, w, 'customers'), title: 'Contracts / Customers and Clients' },
     '/businesses': { render: (c, w) => renderPeople(c, w, 'businesses'), title: 'Contracts / Businesses' },
+    '/people/businesses': { render: (c, w) => renderPeople(c, w, 'businesses'), title: 'Contracts / Businesses' },
     '/clients': { render: (c, w) => renderPeople(c, w, 'clients'), title: 'Contracts / Clients' },
+    '/people/clients': { render: (c, w) => renderPeople(c, w, 'clients'), title: 'Contracts / Clients' },
+    '/more': { render: (c, w) => renderMoreScreen(c, w), title: 'Workspace / More' },
     '/country-region': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country and Region' },
     '/regions': { render: (c, w) => renderCountryRegion(c, w), title: 'Contacts / Country and Region' },
     '/suppliers': { render: (c, w) => renderSupplierMarket(c, w, 'directory'), title: 'Contracts / Supplyers' },
@@ -573,6 +578,13 @@ export const initRouter = async (workspaceIdParam = null) => {
             // Close context panel on route change
             const contextPanel = document.getElementById('context-panel');
             if (contextPanel) contextPanel.classList.remove('open');
+
+            // Notify MobileNavigationEngine & listeners of the committed route change
+            try {
+                window.dispatchEvent(new CustomEvent('pl:route-changed', {
+                    detail: { route: targetPath, path, param: routeParam, title: route.title }
+                }));
+            } catch (_) {}
         } else {
             // Default Fallback
             await navigateTo('/overview', true);
@@ -594,9 +606,17 @@ export const initRouter = async (workspaceIdParam = null) => {
 
         if (targetPath === 'customer-invoices' || targetPath === '/customer-invoices') targetPath = '/invoices/customer';
         if (targetPath === 'business-invoices' || targetPath === '/business-invoices') targetPath = '/invoices/business';
+        if (targetPath === '/people/customers') targetPath = '/customers';
+        if (targetPath === '/people/businesses') targetPath = '/businesses';
+        if (targetPath === '/people/clients') targetPath = '/clients';
         const normalizedTarget = targetPath.startsWith('/') ? targetPath : '/' + targetPath;
 
         if (normalizedTarget === currentActiveRoute && !replace && !targetSearch) return;
+
+        // Close any open mobile overlay/sheet/dialog cleanly before navigating
+        if (window.__mobileDialogEngine && typeof window.__mobileDialogEngine.hasOpen === 'function' && window.__mobileDialogEngine.hasOpen()) {
+            window.__mobileDialogEngine.closeAll({ immediate: true, skipHistoryBack: true });
+        }
 
         // Save scroll position of current active route before starting transition
         if (currentActiveRoute && currentActiveRoute !== normalizedTarget) {

@@ -172,7 +172,7 @@ export const showHeadAdminCannotJoinModal = (currentWs, invite) => {
 
     // Check if user is currently inside the workspace app environment
     const isInsideWorkspace = Boolean(
-        window.location.pathname.includes('/Workspace') || 
+        window.location.pathname.includes('/Workspace') ||
         window.location.pathname.includes('/app.html') ||
         typeof window.navigateToRoute === 'function' ||
         document.getElementById('main-content')
@@ -263,7 +263,7 @@ export const showHeadAdminCannotJoinModal = (currentWs, invite) => {
             <!-- Footer -->
             <div style="padding: 1.15rem 1.75rem; background: #fafafa; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; gap: 0.65rem;">
                 <button type="button" id="btn-cancel-head-admin" class="btn" style="padding: 0.6rem 1.15rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #ffffff; color: #18181b; border: 1.5px solid #d4d4d8; cursor: pointer;">Cancel</button>
-                <button type="button" id="btn-enter-head-admin-ws" class="btn" style="padding: 0.6rem 1.25rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer;">${isInsideWorkspace ? 'Go Workspace Hub &rarr;' : 'Enter Workspace &rarr;'}</button>
+                <button type="button" id="btn-enter-head-admin-ws" class="btn" style="padding: 0.6rem 1.25rem; font-weight: 700; font-size: 0.85rem; border-radius: 10px; background: #18181b; color: #ffffff; border: 1.5px solid #18181b; cursor: pointer;">${isInsideWorkspace ? 'Go Workspace Hub ;' : 'Enter Workspace ;'}</button>
             </div>
         </div>
     `;
@@ -543,10 +543,10 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1px solid #f1f5f9; background: #fafafa;">
                 <div style="display: flex; align-items: center; gap: 0.65rem;">
                     <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(24, 24, 27, 0.08); display: flex; align-items: center; justify-content: center; color: #18181b;">
-                        ${isSwitchEmail 
-                            ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`
-                            : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>`
-                        }
+                        ${isSwitchEmail
+            ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`
+            : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>`
+        }
                     </div>
                     <div>
                         <h3 id="auth-modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #18181b; letter-spacing: -0.02em;">
@@ -671,7 +671,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                         </div>
 
                         <button type="submit" id="modal-btn-send-otp" class="btn" style="width: 100%; padding: 0.75rem; border-radius: 12px; border: none; background: #18181b; color: #ffffff; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
-                            Send 6-Digit OTP &rarr;
+                            Send 6-Digit OTP ;
                         </button>
                     </form>
 
@@ -689,7 +689,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                         </div>
 
                         <button type="button" id="modal-btn-verify-otp" class="btn" style="width: 100%; padding: 0.75rem; border-radius: 12px; border: none; background: #18181b; color: #ffffff; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
-                            Verify Code &rarr;
+                            Verify Code ;
                         </button>
                     </div>
 
@@ -803,7 +803,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
             try {
                 const user = await authService.loginWithGoogle(true);
                 authService.saveAccountToRegistry(user, 'Google');
-                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                 overlay.remove();
                 showAlert.success('Signed in with Google successfully!');
                 setTimeout(() => {
@@ -832,7 +832,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 btn.textContent = 'Authenticating...';
                 const appUser = await authService.loginWithEmail(email, password);
                 authService.saveAccountToRegistry(appUser, 'Email & Password');
-                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                 overlay.remove();
                 showAlert.success('Signed in successfully!');
                 setTimeout(() => {
@@ -842,7 +842,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 console.error("Email login modal error:", err);
                 showAlert.error(err.message || 'Incorrect email or password.');
                 btn.disabled = false;
-                btn.innerHTML = `<span>${isSwitchEmail ? 'Sign In & Switch' : 'Sign In'}</span> &rarr;`;
+                btn.innerHTML = `<span>${isSwitchEmail ? 'Sign In & Switch' : 'Sign In'}</span> ;`;
             }
         };
     }
@@ -872,7 +872,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 btn.textContent = 'Creating account...';
                 const appUser = await authService.signupWithEmail(fullName, email, password);
                 authService.saveAccountToRegistry(appUser, 'Email & Password');
-                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                 overlay.remove();
                 showAlert.success('Account created successfully!');
                 setTimeout(() => {
@@ -882,7 +882,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 console.error("Signup modal error:", err);
                 showAlert.error(err.message || 'Failed to create account.');
                 btn.disabled = false;
-                btn.innerHTML = '<span>Create Account</span> &rarr;';
+                btn.innerHTML = '<span>Create Account</span> ;';
             }
         };
     }
@@ -991,7 +991,7 @@ export const openAuthModal = ({ mode = 'full', prefillEmail = '', returnToSwitch
                 const appUser = await authService.loginWithEmail(pendingResetEmail, newPwd);
                 authService.saveAccountToRegistry(appUser, 'Email & Password');
                 overlay.remove();
-                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                 setTimeout(() => {
                     window.location.href = '/index.html?view=connection';
                 }, 250);
@@ -1069,11 +1069,11 @@ export const openAccountSwitcherModal = (currentUser) => {
                 </div>
                 <div id="account-switcher-list" style="display: flex; flex-direction: column; gap: 0.65rem;">
                     ${savedAccounts.length > 0 ? savedAccounts.map(acc => {
-                        const accEmail = (acc.email || '').toLowerCase();
-                        const isActive = accEmail && accEmail === currentEmail;
-                        const initial = (acc.displayName || acc.email || 'U').charAt(0).toUpperCase();
-                        const isGoogle = acc.authType === 'Google';
-                        return `
+        const accEmail = (acc.email || '').toLowerCase();
+        const isActive = accEmail && accEmail === currentEmail;
+        const initial = (acc.displayName || acc.email || 'U').charAt(0).toUpperCase();
+        const isGoogle = acc.authType === 'Google';
+        return `
                             <div class="account-card-item ${isActive ? 'active' : ''}" data-email="${acc.email}" data-type="${acc.authType || 'Email & Password'}" style="
                                 display: flex;
                                 align-items: center;
@@ -1085,39 +1085,39 @@ export const openAccountSwitcherModal = (currentUser) => {
                                 transition: all 0.18s ease;
                             ">
                                 <div style="display: flex; align-items: center; gap: 0.85rem; overflow: hidden; flex: 1;">
-                                    ${acc.photoURL 
-                                        ? `<img src="${acc.photoURL}" style="width: 38px; height: 38px; min-width: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid #e4e4e7;" alt="${acc.displayName}">` 
-                                        : `<div style="width: 38px; height: 38px; min-width: 38px; border-radius: 50%; background: linear-gradient(135deg, #27272a 0%, #18181b 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem;">${initial}</div>`
-                                    }
+                                    ${acc.photoURL
+                ? `<img src="${acc.photoURL}" style="width: 38px; height: 38px; min-width: 38px; border-radius: 50%; object-fit: cover; border: 1.5px solid #e4e4e7;" alt="${acc.displayName}">`
+                : `<div style="width: 38px; height: 38px; min-width: 38px; border-radius: 50%; background: linear-gradient(135deg, #27272a 0%, #18181b 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem;">${initial}</div>`
+            }
                                     <div style="overflow: hidden; flex: 1;">
                                         <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
                                             <span style="font-weight: 700; font-size: 0.9rem; color: #18181b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${acc.displayName || acc.email}</span>
-                                            ${isGoogle 
-                                                ? `<span style="font-size: 0.66rem; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1.5px 6px; display: inline-flex; align-items: center; gap: 3px;">
+                                            ${isGoogle
+                ? `<span style="font-size: 0.66rem; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1.5px 6px; display: inline-flex; align-items: center; gap: 3px;">
                                                     <svg width="9" height="9" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
                                                     Google
                                                    </span>`
-                                                : `<span style="font-size: 0.66rem; font-weight: 700; color: #374151; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 999px; padding: 1.5px 6px; display: inline-flex; align-items: center; gap: 3px;">
+                : `<span style="font-size: 0.66rem; font-weight: 700; color: #374151; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 999px; padding: 1.5px 6px; display: inline-flex; align-items: center; gap: 3px;">
                                                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                                                     Email and Password
                                                    </span>`
-                                            }
+            }
                                         </div>
                                         <div style="font-size: 0.78rem; color: #71717a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">${acc.email}</div>
                                     </div>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 0.45rem;">
-                                    ${isActive 
-                                        ? `<span style="font-size: 0.72rem; font-weight: 800; color: #059669; background: rgba(16, 185, 129, 0.15); padding: 0.25rem 0.6rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 3px;">
+                                    ${isActive
+                ? `<span style="font-size: 0.72rem; font-weight: 800; color: #059669; background: rgba(16, 185, 129, 0.15); padding: 0.25rem 0.6rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 3px;">
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Active
-                                           </span>` 
-                                        : `<button type="button" class="btn btn-xs switch-to-acc-btn" data-email="${acc.email}" data-type="${acc.authType || 'Email & Password'}" style="padding: 0.35rem 0.75rem; font-weight: 700; font-size: 0.78rem; border-radius: 8px; background: #ffffff; color: #18181b; border: 1.5px solid #18181b; cursor: pointer; transition: all 0.15s ease;">Switch</button>
+                                           </span>`
+                : `<button type="button" class="btn btn-xs switch-to-acc-btn" data-email="${acc.email}" data-type="${acc.authType || 'Email & Password'}" style="padding: 0.35rem 0.75rem; font-weight: 700; font-size: 0.78rem; border-radius: 8px; background: #ffffff; color: #18181b; border: 1.5px solid #18181b; cursor: pointer; transition: all 0.15s ease;">Switch</button>
                                            <button type="button" class="btn-remove-acc" data-email="${acc.email}" title="Remove from this device" style="background: none; border: none; color: #a1a1aa; cursor: pointer; padding: 4px; font-size: 1rem; line-height: 1; transition: color 0.15s ease;">&times;</button>`
-                                    }
+            }
                                 </div>
                             </div>
                         `;
-                    }).join('') : `
+    }).join('') : `
                         <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; border-radius: 14px; border: 1.5px solid #10b981; background: rgba(16, 185, 129, 0.05);">
                             <div style="display: flex; align-items: center; gap: 0.85rem; overflow: hidden;">
                                 <div style="width: 38px; height: 38px; min-width: 38px; border-radius: 50%; background: #18181b; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700;">${(currentEmail || 'U').charAt(0).toUpperCase()}</div>
@@ -1191,7 +1191,7 @@ export const openAccountSwitcherModal = (currentUser) => {
                     const u = await authService.loginWithGoogle(true);
                     authService.saveAccountToRegistry(u, 'Google');
                     overlay.remove();
-                    try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                    try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                     showAlert.success('Switched to Google account successfully!');
                     setTimeout(() => {
                         window.location.href = '/index.html?view=connection';
@@ -1318,14 +1318,14 @@ export const updateLandingHeaderAuthState = async (user, cachedWorkspace = null)
         const titleEl = document.getElementById('header-connected-ws-title');
         if (titleEl) {
             const wsName = workspace.name || 'Workspace';
-            titleEl.innerHTML = `<span>${wsName}</span> &rarr;`;
+            titleEl.innerHTML = `<span>${wsName}</span> ;`;
         }
 
         const enterLink = document.getElementById('header-btn-enter-connected');
         if (enterLink) {
             enterLink.href = 'app.html';
             enterLink.onclick = () => {
-                try { sessionStorage.removeItem('pl_app_entered'); } catch(e) {}
+                try { sessionStorage.removeItem('pl_app_entered'); } catch (e) { }
             };
         }
     } else {
@@ -1450,10 +1450,10 @@ export const initAuthHandler = (pageType) => {
             if (setupContainer) setupContainer.style.display = 'none';
 
             const urlParams = new URLSearchParams(window.location.search);
-            const isConnectionRoute = urlParams.get('view') === 'connection' || 
-                                     window.location.pathname.endsWith('/connection') || 
-                                     window.location.hash === '#connection' ||
-                                     (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pricelister_last_landing_view') === 'connection');
+            const isConnectionRoute = urlParams.get('view') === 'connection' ||
+                window.location.pathname.endsWith('/connection') ||
+                window.location.hash === '#connection' ||
+                (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pricelister_last_landing_view') === 'connection');
 
             if (user) {
                 // If logged in on public page, check if workspace exists with Firestore
@@ -1519,7 +1519,7 @@ export const initAuthHandler = (pageType) => {
                                 logoFallback.style.display = 'flex';
                                 if (logoImg) logoImg.style.display = 'none';
                             }
-                            
+
                             const emailEl = document.getElementById('launcher-account-email');
                             if (emailEl) emailEl.textContent = user.email;
 
@@ -1534,19 +1534,19 @@ export const initAuthHandler = (pageType) => {
                                 avatarEl.style.display = 'flex';
                                 if (photoEl) photoEl.style.display = 'none';
                             }
-                            
+
                             const idEl = document.getElementById('launcher-workspace-id');
                             const wsIdStr = workspace.workspaceId || workspace.id;
                             if (idEl) idEl.textContent = wsIdStr;
-                            
+
                             const roleEl = document.getElementById('launcher-user-role');
                             formatRoleBadge(workspace.role, roleEl);
-                            
+
                             const dateEl = document.getElementById('launcher-joined-date');
                             if (dateEl) {
                                 if (workspace.createdAt) {
-                                    const d = typeof workspace.createdAt === 'number' 
-                                        ? new Date(workspace.createdAt) 
+                                    const d = typeof workspace.createdAt === 'number'
+                                        ? new Date(workspace.createdAt)
                                         : (workspace.createdAt.toDate ? workspace.createdAt.toDate() : new Date());
                                     dateEl.textContent = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
                                 } else {
@@ -1557,8 +1557,8 @@ export const initAuthHandler = (pageType) => {
                             // Workspace Size (Members Count)
                             const sizeEl = document.getElementById('launcher-workspace-size');
                             if (sizeEl) {
-                                const memberCount = (workspace.members && Array.isArray(workspace.members)) 
-                                    ? workspace.members.length 
+                                const memberCount = (workspace.members && Array.isArray(workspace.members))
+                                    ? workspace.members.length
                                     : (workspace.workersCount || workspace.memberCount || 1);
                                 sizeEl.textContent = `${memberCount} Member${memberCount === 1 ? '' : 's'}`;
                             }
@@ -1655,7 +1655,7 @@ export const initAuthHandler = (pageType) => {
                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
                                     `;
                                     enterBtn.onclick = () => {
-                                        try { sessionStorage.removeItem('pl_app_entered'); } catch(e) {}
+                                        try { sessionStorage.removeItem('pl_app_entered'); } catch (e) { }
                                         window.location.href = '/app.html';
                                     };
                                 }
@@ -1666,7 +1666,7 @@ export const initAuthHandler = (pageType) => {
                             if (launcherBackHomeBtn) {
                                 launcherBackHomeBtn.onclick = (e) => {
                                     e.preventDefault();
-                                    try { sessionStorage.setItem('pricelister_stay_on_home', 'true'); } catch(err) {}
+                                    try { sessionStorage.setItem('pricelister_stay_on_home', 'true'); } catch (err) { }
                                     if (typeof window.showLandingView === 'function') {
                                         window.showLandingView('home', true);
                                     } else {
@@ -1680,7 +1680,7 @@ export const initAuthHandler = (pageType) => {
                             if (launcherChangeAccBtn) {
                                 launcherChangeAccBtn.onclick = (e) => {
                                     e.preventDefault();
-                                    try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(err) {}
+                                    try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (err) { }
                                     openAccountSwitcherModal(user);
                                 };
                             }
@@ -1695,7 +1695,7 @@ export const initAuthHandler = (pageType) => {
                                         { confirmText: 'Logout', cancelText: 'Cancel', isDestructive: true }
                                     );
                                     if (confirmed) {
-                                        try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(err) {}
+                                        try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (err) { }
                                         await authService.logout();
                                         window.location.href = '/index.html';
                                     }
@@ -1791,7 +1791,7 @@ export const initAuthHandler = (pageType) => {
                                                 btn.disabled = true;
                                                 await firestoreService.rejectWorkspaceInvite(id);
                                                 renderLauncherMailbox();
-                                            } catch(e) {
+                                            } catch (e) {
                                                 btn.disabled = false;
                                             }
                                         };
@@ -1823,7 +1823,7 @@ export const initAuthHandler = (pageType) => {
                             // Transfer returning logged-in users with a workspace directly to connection view
                             const userChoseHome = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pricelister_stay_on_home') === 'true');
                             const explicitOtherView = (urlParams.get('view') && !['connection', 'home'].includes(urlParams.get('view').toLowerCase())) ||
-                                                      (window.location.hash && !['#connection', '#home', ''].includes(window.location.hash.toLowerCase()));
+                                (window.location.hash && !['#connection', '#home', ''].includes(window.location.hash.toLowerCase()));
 
                             if (!userChoseHome && !explicitOtherView && typeof window.showLandingView === 'function') {
                                 window.showLandingView('connection', false);
@@ -1836,7 +1836,7 @@ export const initAuthHandler = (pageType) => {
                         if (loadingIndicator) loadingIndicator.style.display = 'none';
                         if (launcherContainer) launcherContainer.style.display = 'none';
                         if (setupContainer) setupContainer.style.display = 'block';
-                        
+
                         // Populate account details in setup card
                         const setupEmail = document.getElementById('setup-account-email');
                         if (setupEmail) setupEmail.textContent = user.email;
@@ -1852,7 +1852,7 @@ export const initAuthHandler = (pageType) => {
                             setupAvatar.style.display = 'flex';
                             if (setupPhoto) setupPhoto.style.display = 'none';
                         }
-                        
+
                         // Dedicated Mailbox & Invitations Area
                         const section = document.getElementById('pending-invites-section');
                         const list = document.getElementById('pending-invites-list');
@@ -1947,7 +1947,7 @@ export const initAuthHandler = (pageType) => {
                         };
 
                         await renderSetupMailbox();
-                        
+
                         if (setupContainer) {
                             setupContainer.style.display = 'block';
                         }
@@ -1977,7 +1977,7 @@ export const initAuthHandler = (pageType) => {
                         if (setupBackHomeBtn) {
                             setupBackHomeBtn.onclick = (e) => {
                                 e.preventDefault();
-                                try { sessionStorage.setItem('pricelister_stay_on_home', 'true'); } catch(err) {}
+                                try { sessionStorage.setItem('pricelister_stay_on_home', 'true'); } catch (err) { }
                                 if (typeof window.showLandingView === 'function') {
                                     window.showLandingView('home', true);
                                 } else {
@@ -1991,7 +1991,7 @@ export const initAuthHandler = (pageType) => {
                         if (setupChangeAccBtn) {
                             setupChangeAccBtn.onclick = (e) => {
                                 e.preventDefault();
-                                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(err) {}
+                                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (err) { }
                                 openAccountSwitcherModal(user);
                             };
                         }
@@ -2005,7 +2005,7 @@ export const initAuthHandler = (pageType) => {
                                     { confirmText: 'Logout', cancelText: 'Cancel', isDestructive: true }
                                 );
                                 if (confirmed) {
-                                    try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(err) {}
+                                    try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (err) { }
                                     await authService.logout();
                                     window.location.href = '/index.html';
                                 }
@@ -2014,7 +2014,7 @@ export const initAuthHandler = (pageType) => {
 
                         const userChoseHomeSetup = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pricelister_stay_on_home') === 'true');
                         const explicitOtherViewSetup = (urlParams.get('view') && !['connection', 'home'].includes(urlParams.get('view').toLowerCase())) ||
-                                                       (window.location.hash && !['#connection', '#home', ''].includes(window.location.hash.toLowerCase()));
+                            (window.location.hash && !['#connection', '#home', ''].includes(window.location.hash.toLowerCase()));
 
                         if (isConnectionRoute && typeof window.showLandingView === 'function') {
                             window.showLandingView('connection', false);
@@ -2057,8 +2057,8 @@ export const initAuthHandler = (pageType) => {
             }
         } else if (pageType === 'app') {
             const isExplicitDemo = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pricelister_explicit_demo') === 'true') ||
-                                   (typeof localStorage !== 'undefined' && localStorage.getItem('pricelister_demo_mode') === 'true') ||
-                                   (typeof window !== 'undefined' && window.location.href.toLowerCase().includes('demo=true'));
+                (typeof localStorage !== 'undefined' && localStorage.getItem('pricelister_demo_mode') === 'true') ||
+                (typeof window !== 'undefined' && window.location.href.toLowerCase().includes('demo=true'));
 
             let activeUser = user;
             // Only activate mock demo if user explicitly requested Demo Sandbox
@@ -2137,7 +2137,7 @@ export const initAuthHandler = (pageType) => {
                     if (typeof window.__dismissWorkspaceLoader === 'function') {
                         window.__dismissWorkspaceLoader('workspace_loaded');
                     }
-                    
+
                     // Update bottom-left UI with user profile info
                     const userEmailEl = document.getElementById('user-email');
                     if (userEmailEl) userEmailEl.textContent = activeUser.email;
@@ -2205,7 +2205,7 @@ export const initAuthHandler = (pageType) => {
                                     showAlert.error("Access Suspended: Your access to this workspace is blocked.");
                                     setTimeout(() => window.location.replace('/index.html?view=connection'), 400);
                                 }
-                            } catch(e) {}
+                            } catch (e) { }
                         };
                         document.addEventListener('visibilitychange', () => {
                             if (document.visibilityState === 'visible') recheckConnectionState();
@@ -2239,7 +2239,7 @@ export const initAuthHandler = (pageType) => {
                     window.__activeWorkspace = workspace;
                     window.__activeWorkspaceId = workspace.id;
                     if (workspace.id) {
-                        try { localStorage.setItem('pricelister_active_ws', workspace.id); } catch(e) {}
+                        try { localStorage.setItem('pricelister_active_ws', workspace.id); } catch (e) { }
                     }
 
                     // Sync current active workspace into User Collection Workspace History
@@ -2356,10 +2356,10 @@ export const initAuthHandler = (pageType) => {
             <!-- Admin / Workspace Profile Pill Trigger -->
             <div class="topbar-profile-pill" id="topbar-profile-pill-trigger" title="Workspace Profile & Settings">
                 <div class="topbar-profile-avatar-wrap">
-                    ${user.photoURL 
-                        ? `<img src="${user.photoURL}" class="topbar-profile-avatar" alt="${displayName}">`
-                        : `<div class="topbar-profile-avatar">${initial}</div>`
-                    }
+                    ${user.photoURL
+                ? `<img src="${user.photoURL}" class="topbar-profile-avatar" alt="${displayName}">`
+                : `<div class="topbar-profile-avatar">${initial}</div>`
+            }
                     <span class="topbar-profile-status-dot" title="Online & Connected"></span>
                 </div>
                 <div class="topbar-profile-meta">
@@ -2451,19 +2451,19 @@ export const initAuthHandler = (pageType) => {
                     </div>
                 </div>
 
-                <!-- Critical Board Action Hero (New app option opener) -->
+                <!-- User Preference Action Hero (formerly Critical Board) -->
                 <div style="padding: 0.5rem 0.65rem 0.65rem; border-bottom: 1px solid var(--border-color); margin-bottom: 0.4rem;">
                     <button type="button" id="topbar-open-critical-board-btn" style="width: 100%; border: 1px solid var(--border-color); background: var(--surface-50); display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.18s ease;">
-                        <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--surface-100); color: var(--text-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border-color);">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                        <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--pl-plat-bg, #F1F4F8); color: var(--pl-plat-text, #17191D); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--pl-plat-border-subtle, #CBD5E1);">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
                         </div>
                         <div style="flex: 1; min-width: 0;">
                             <div style="display: flex; align-items: center; justify-content: space-between;">
-                                <strong style="font-size: 0.85rem; color: var(--text-primary); font-weight: 800;">Critical Board</strong>
-                                <span style="font-size: 0.65rem; font-weight: 800; background: var(--text-primary); color: var(--surface-main); padding: 1px 6px; border-radius: 999px;">Customizer</span>
+                                <strong style="font-size: 0.85rem; color: var(--text-primary); font-weight: 800;">User Preference</strong>
+                                <span style="font-size: 0.65rem; font-weight: 700; background: var(--pl-plat-bg, #F1F4F8); color: var(--pl-plat-text, #17191D); border: 1px solid var(--pl-plat-border-subtle, #CBD5E1); padding: 1px 6px; border-radius: 999px;">Prefs</span>
                             </div>
                             <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                Custom Fonts, UI Dividers and Layout
+                                Language, Display, Fonts &amp; Layout
                             </div>
                         </div>
                     </button>
@@ -2598,7 +2598,7 @@ export const initAuthHandler = (pageType) => {
 
         // 1. Invites Real-time Listener
         if (window.__topbarInvitesUnsub && typeof window.__topbarInvitesUnsub === 'function') {
-            try { window.__topbarInvitesUnsub(); } catch(e) {}
+            try { window.__topbarInvitesUnsub(); } catch (e) { }
             window.__topbarInvitesUnsub = null;
         }
         if (userEmail) {
@@ -2607,12 +2607,12 @@ export const initAuthHandler = (pageType) => {
                     pendingInvitesCount = (invs || []).filter(i => (i.status || 'PENDING').toUpperCase() === 'PENDING').length;
                     refreshBadgeUI();
                 });
-            } catch (e) {}
+            } catch (e) { }
         }
 
         // 2. Notifications Real-time Listener
         if (window.__topbarNotifsUnsub && typeof window.__topbarNotifsUnsub === 'function') {
-            try { window.__topbarNotifsUnsub(); } catch(e) {}
+            try { window.__topbarNotifsUnsub(); } catch (e) { }
             window.__topbarNotifsUnsub = null;
         }
         try {
@@ -2621,7 +2621,7 @@ export const initAuthHandler = (pageType) => {
                 unreadNotifsCount = (notifs || []).filter(n => !n.read && !n.archived).length;
                 refreshBadgeUI();
             });
-        } catch (e) {}
+        } catch (e) { }
 
         // 3. Custom DOM Event Dispatch Listener
         if (!window.__notifBadgeEventAttached) {
@@ -2633,8 +2633,8 @@ export const initAuthHandler = (pageType) => {
                     autoService.getUnreadCount().then(cnt => {
                         unreadNotifsCount = cnt;
                         refreshBadgeUI();
-                    }).catch(() => {});
-                } catch(e) {}
+                    }).catch(() => { });
+                } catch (e) { }
             };
             window.addEventListener('pricelister-new-notification', handleNotifEvent);
             window.addEventListener('notification-count-changed', handleNotifEvent);
@@ -2692,7 +2692,7 @@ export const initAuthHandler = (pageType) => {
 
     // Login Modal Logic
     const loginModal = document.getElementById('login-modal-container');
-    
+
     document.querySelectorAll('.open-login-modal').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -2708,7 +2708,7 @@ export const initAuthHandler = (pageType) => {
     }
 
     // Modal Google Login Button (Production Google OAuth)
-    
+
     // Modal Email/Password Login Option
     const modalEmailForm = document.getElementById('modal-email-login-form');
     if (modalEmailForm) {
@@ -2721,7 +2721,7 @@ export const initAuthHandler = (pageType) => {
                 emailInput.value = rememberedEmail;
                 if (rememberChk) rememberChk.checked = true;
             }
-        } catch (e) {}
+        } catch (e) { }
 
         modalEmailForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -2744,7 +2744,7 @@ export const initAuthHandler = (pageType) => {
                 } else {
                     localStorage.removeItem('pricelister_remembered_email');
                 }
-            } catch (e) {}
+            } catch (e) { }
 
             try {
                 if (submitBtn) {
@@ -2754,7 +2754,7 @@ export const initAuthHandler = (pageType) => {
                 await authService.loginWithEmail(email, password);
                 showAlert.success('Signed in successfully.');
                 if (loginModal) loginModal.style.display = 'none';
-                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                 setTimeout(() => {
                     window.location.href = '/index.html?view=connection';
                 }, 200);
@@ -2763,7 +2763,7 @@ export const initAuthHandler = (pageType) => {
                 showAlert.error(err.message || 'Incorrect email or password. Please try again.');
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span>Sign In with Email</span> &rarr;';
+                    submitBtn.innerHTML = '<span>Sign In with Email</span> ;';
                 }
             }
         });
@@ -2795,12 +2795,12 @@ export const initAuthHandler = (pageType) => {
             e.preventDefault();
             modalGoogleBtn.disabled = true;
             modalGoogleBtn.innerHTML = 'Connecting to Google...';
-            
+
             try {
                 await authService.loginWithGoogle(true);
                 showAlert.success('Google sign-in successful.');
                 if (loginModal) loginModal.style.display = 'none';
-                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch(e) {}
+                try { sessionStorage.removeItem('pricelister_stay_on_home'); } catch (e) { }
                 setTimeout(() => {
                     window.location.href = '/index.html?view=connection';
                 }, 200);
@@ -2819,7 +2819,7 @@ export const initAuthHandler = (pageType) => {
             e.preventDefault();
             modalTestBtn.disabled = true;
             modalTestBtn.innerHTML = '<span class="spinner-sm" style="display:inline-block; margin-right:6px;"></span> Preparing Demo Sandbox...';
-            
+
             try {
                 await authService.loginAsGuest();
                 showAlert.success('Entering Demo UI Sandbox with complete test data.');
@@ -3180,16 +3180,16 @@ export const initAuthHandler = (pageType) => {
                 termsBox.focus();
                 return;
             }
-            
+
             const btn = setupForm.querySelector('button[type="submit"]');
             btn.disabled = true;
             btn.textContent = 'Creating Workspace...';
-            
+
             const wsName = (document.getElementById('ws-name')?.value || "").trim();
             const wsTradeName = (document.getElementById('ws-trade-name')?.value || wsName).trim();
             const wsIndustry = (document.getElementById('ws-industry')?.value || "General Commercial").trim();
             const descInput = document.getElementById('ws-desc');
-            
+
             // Country & Region (Independent)
             const selectedCountryName = wsCountrySelect?.value || "United Kingdom";
             const matchedCountry = COUNTRIES_LIST.find(c => c.name === selectedCountryName) || {
@@ -3245,7 +3245,7 @@ export const initAuthHandler = (pageType) => {
                 email: (document.getElementById('ws-email')?.value || currentUser.email || "").trim(),
                 adminName: currentUser.displayName || wsName || "Admin",
                 adminEmail: currentUser.email || "",
-                
+
                 // Explicit Country and Region
                 country: selectedCountryName,
                 countryName: selectedCountryName,
@@ -3271,7 +3271,7 @@ export const initAuthHandler = (pageType) => {
                 bannerUrl: finalBannerUrl,
                 banner: finalBannerUrl
             };
-            
+
             try {
                 btn.textContent = 'Finalizing Workspace...';
                 setAppCurrencySymbol(chosenSymbol);
@@ -3351,7 +3351,7 @@ export function applyTheme(themeName) {
     }
     try {
         localStorage.setItem('pricelister_theme', valid);
-    } catch (e) {}
+    } catch (e) { }
     if (typeof window !== 'undefined') {
         window.__activeTheme = valid;
         window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: valid } }));
@@ -3362,6 +3362,6 @@ export function applyTheme(themeName) {
 try {
     const savedTheme = localStorage.getItem('pricelister_theme') || 'enterprise';
     applyTheme(savedTheme);
-} catch (e) {}
+} catch (e) { }
 
 

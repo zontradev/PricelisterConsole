@@ -19,7 +19,7 @@ export const renderProfile = async (container, workspaceId) => {
     // Clean up any previously attached active realtime listeners on this container
     if (container._profileUnsubs && Array.isArray(container._profileUnsubs)) {
         container._profileUnsubs.forEach(unsub => {
-            try { if (typeof unsub === 'function') unsub(); } catch(e) {}
+            try { if (typeof unsub === 'function') unsub(); } catch (e) { }
         });
         container._profileUnsubs = [];
     }
@@ -128,13 +128,13 @@ export const renderProfile = async (container, workspaceId) => {
         const displayRole = isPrimaryAdmin ? 'Creator Admin' : (isAdmin ? 'Admin' : (isCoAdmin ? 'Co-Admin' : 'Worker'));
 
         // Workspace-specific role tag (displayed in My Profile & Members Activity only)
-        const currentRoleTag = (isPrimaryAdmin 
-            ? (wsData?.adminRoleTag || wsData?.roleTag || 'Admin') 
+        const currentRoleTag = (isPrimaryAdmin
+            ? (wsData?.adminRoleTag || wsData?.roleTag || 'Admin')
             : (myMember?.roleTag || myMember?.tag || (isAdmin ? 'Admin' : (isCoAdmin ? 'Co-Admin' : 'Worker')))).trim();
 
-        const allowedTags = isAdmin 
+        const allowedTags = isAdmin
             ? ['Admin', 'Owner', 'Leader', 'Author', 'Administrator', 'Boss', 'Founder', 'Director']
-            : (isCoAdmin 
+            : (isCoAdmin
                 ? ['Co-Admin', 'Manager', 'Assistant', 'Co-Operator', 'Supervisor', 'Coordinator', 'Director', 'Deputy']
                 : ['Worker', 'Staff', 'Employee', 'Member', 'Associate', 'Specialist', 'Operator']);
 
@@ -144,9 +144,9 @@ export const renderProfile = async (container, workspaceId) => {
             : (myMember?.appWorkerId || myMember?.appWorkerID || myMember?.workerId || myMember?.id || (currentUser.uid ? currentUser.uid.substring(0, 14) : 'PL-WORKER-01'));
 
         // 2. Resolve Workspace ID (14-character workspaceId, NOT the Firestore document uid)
-        const displayWorkspaceId = wsData?.workspaceId 
+        const displayWorkspaceId = wsData?.workspaceId
             || (wsData?.adminId && wsData.adminId.length === 14 ? wsData.adminId : null)
-            || wsData?.uniqueId 
+            || wsData?.uniqueId
             || (workspaceId.length === 14 ? workspaceId : 'N/A');
 
         // All possible identity aliases for the current user to detect items created by her/him
@@ -176,8 +176,8 @@ export const renderProfile = async (container, workspaceId) => {
         let joinedTimestamp = isAdmin ? (wsData?.createdAt || Date.now()) : (myMember?.joinedAt || myMember?.timestamp || Date.now());
         const joinedDateFormatted = (() => {
             if (!joinedTimestamp) return 'Active Member';
-            const d = typeof joinedTimestamp === 'number' 
-                ? new Date(joinedTimestamp) 
+            const d = typeof joinedTimestamp === 'number'
+                ? new Date(joinedTimestamp)
                 : (joinedTimestamp.toDate ? joinedTimestamp.toDate() : new Date());
             return isNaN(d.getTime()) ? 'Active Member' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
         })();
@@ -308,10 +308,10 @@ export const renderProfile = async (container, workspaceId) => {
                 <div class="card" style="padding: 2rem; border-radius: var(--radius-card); box-shadow: var(--shadow-float); display:flex; flex-direction:column; justify-content:space-between;">
                     <div>
                         <div style="display:flex; align-items:center; gap:1.25rem; margin-bottom:1.5rem;">
-                            ${photoURL 
-                                ? `<img src="${photoURL}" alt="${displayName}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid var(--surface-200); box-shadow:0 4px 10px rgba(0,0,0,0.1);">` 
-                                : `<div style="width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg, #334155, #0f172a); color:white; font-size:1.75rem; font-weight:700; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.15);">${initial}</div>`
-                            }
+                            ${photoURL
+                ? `<img src="${photoURL}" alt="${displayName}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid var(--surface-200); box-shadow:0 4px 10px rgba(0,0,0,0.1);">`
+                : `<div style="width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg, #334155, #0f172a); color:white; font-size:1.75rem; font-weight:700; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.15);">${initial}</div>`
+            }
                             <div>
                                 <h3 id="prof-user-display-name" style="margin:0 0 0.25rem 0; font-size:1.35rem; color:var(--text-primary); font-weight:700;">${displayName}</h3>
                                 <div style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:0.4rem;">${email}</div>
@@ -504,7 +504,7 @@ export const renderProfile = async (container, workspaceId) => {
                                 </p>
                             </div>
                             <button type="button" id="prof-btn-choose-otp" class="btn" style="background:#18181B; color:#ffffff; font-weight:700; border-radius:9px; padding:0.6rem 1rem; border:none; cursor:pointer; font-size:0.85rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
-                                <span>Reset via OTP</span> &rarr;
+                                <span>Reset via OTP</span> ;
                             </button>
                         </div>
 
@@ -525,7 +525,7 @@ export const renderProfile = async (container, workspaceId) => {
                                 </p>
                             </div>
                             <button type="button" id="prof-btn-choose-current" class="btn" style="background:var(--surface-100); color:var(--text-primary); border:1.5px solid var(--border-color); font-weight:700; border-radius:9px; padding:0.6rem 1rem; cursor:pointer; font-size:0.85rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
-                                <span>Update via Current Password</span> &rarr;
+                                <span>Update via Current Password</span> ;
                             </button>
                         </div>
                     </div>
@@ -544,7 +544,7 @@ export const renderProfile = async (container, workspaceId) => {
                             Click below to generate a 6-digit verification code to <strong>${email}</strong>.
                         </p>
                         <button type="button" id="prof-btn-send-otp" class="btn" style="background:#18181B; color:#ffffff; font-weight:700; border-radius:9px; padding:0.65rem 1.25rem; border:none; cursor:pointer; font-size:0.88rem;">
-                            Send 6-Digit OTP to ${email} &rarr;
+                            Send 6-Digit OTP to ${email} ;
                         </button>
                     </div>
 
@@ -569,7 +569,7 @@ export const renderProfile = async (container, workspaceId) => {
                         </div>
 
                         <button type="button" id="prof-btn-verify-otp-first" class="btn" style="background:#0f172a; color:#ffffff; font-weight:700; border-radius:9px; padding:0.65rem 1.25rem; border:none; cursor:pointer; font-size:0.88rem;">
-                            Verify OTP to Unlock Password Reset &rarr;
+                            Verify OTP to Unlock Password Reset ;
                         </button>
                     </div>
 
@@ -602,7 +602,7 @@ export const renderProfile = async (container, workspaceId) => {
                             </div>
 
                             <button type="submit" id="prof-btn-save-otp-pwd" class="btn" style="background:#059669; color:#ffffff; font-weight:700; border-radius:9px; padding:0.7rem 1.25rem; border:none; cursor:pointer; font-size:0.9rem; margin-top:0.4rem;">
-                                Save & Apply New Password &rarr;
+                                Save & Apply New Password ;
                             </button>
                         </form>
                     </div>
@@ -647,7 +647,7 @@ export const renderProfile = async (container, workspaceId) => {
                         </div>
 
                         <button type="submit" id="prof-btn-save-cur-pwd" class="btn" style="background:#0f172a; color:#ffffff; font-weight:700; border-radius:9px; padding:0.7rem 1.25rem; border:none; cursor:pointer; font-size:0.9rem; margin-top:0.4rem;">
-                            Verify & Update Password &rarr;
+                            Verify & Update Password ;
                         </button>
                     </form>
                 </div>
@@ -701,7 +701,7 @@ export const renderProfile = async (container, workspaceId) => {
             const catCreated = liveCategories.filter(isUserItem).length;
             const clientCreated = liveClients.filter(isUserItem).length;
             const busCreated = liveBusinesses.filter(isUserItem).length;
-            
+
             // 2. Persistent Firestore counters from member / workspace doc
             const storedP = Number(isAdmin ? docMetrics?.adminProductCount : docMetrics?.productAdded) || 0;
             const storedInv = Number(isAdmin ? docMetrics?.adminInvoiceCount : docMetrics?.invoiceAdded) || 0;
@@ -830,7 +830,7 @@ export const renderProfile = async (container, workspaceId) => {
         container._cleanup = () => {
             if (Array.isArray(container._profileUnsubs)) {
                 container._profileUnsubs.forEach(u => {
-                    try { if (typeof u === 'function') u(); } catch(e) {}
+                    try { if (typeof u === 'function') u(); } catch (e) { }
                 });
                 container._profileUnsubs = [];
             }
@@ -1233,7 +1233,7 @@ export const renderProfile = async (container, workspaceId) => {
                                 displayName: cleanName,
                                 photoURL: finalPhotoUrl || null
                             });
-                        } catch (e) {}
+                        } catch (e) { }
                     }
 
                     // 3. Workspace-specific role tag saved in Workspaces/{adminUid}/Members/{email}
@@ -1308,11 +1308,11 @@ export const renderProfile = async (container, workspaceId) => {
         }
 
         container.querySelector('#btn-profile-export-fast')?.addEventListener('click', () => {
-            openExportModal(workspaceId, { 
-                products: liveProducts, 
-                categories: liveCategories, 
-                invoices: [...liveCustInvoices, ...liveBusInvoices], 
-                workspaceInfo: wsData 
+            openExportModal(workspaceId, {
+                products: liveProducts,
+                categories: liveCategories,
+                invoices: [...liveCustInvoices, ...liveBusInvoices],
+                workspaceInfo: wsData
             });
         });
 

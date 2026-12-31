@@ -78,7 +78,7 @@ let printState = {
 // =============================================================================
 export const renderBarcodeGenerator = async (container, workspaceId, subView = null) => {
     currentWorkspaceId = workspaceId || localStorage.getItem('pricelister_active_ws') || 'ws_dev_mock';
-    
+
     // Subview routing support
     if (subView) {
         const sv = subView.toLowerCase();
@@ -100,11 +100,11 @@ export const renderBarcodeGenerator = async (container, workspaceId, subView = n
         if (wsSettings) {
             wsCountry = wsSettings.country || wsSettings.countryCode || wsSettings.operatedCountry || 'United Kingdom';
         }
-    } catch (e) {}
+    } catch (e) { }
 
     const regConfig = getRegionConfig(wsCountry);
     activeRegionConfig = regConfig;
-    
+
     // Seed initial template blocks if needed
     try {
         const defaultTmpl = await codeService.getDefaultTemplate();
@@ -363,10 +363,10 @@ const renderCustomBuilderTab = (target) => {
                             Save Configuration as Template
                         </button>
                         <button id="btn-send-to-barcode" class="btn btn-primary" style="width:100%; font-weight:700; font-size:0.85rem; background:#18181B; border:1px solid #18181B; color:#FFFFFF; border-radius:8px; padding:0.6rem; cursor:pointer;">
-                            Generate Barcode for this Code &rarr;
+                            Generate Barcode for this Code ;
                         </button>
                         <button id="btn-send-to-qr" class="btn btn-secondary" style="width:100%; font-weight:700; font-size:0.85rem; background:#FFFFFF; border:1px solid #E4E4E7; color:#18181B; border-radius:8px; padding:0.6rem; cursor:pointer;">
-                            Generate QR Code &rarr;
+                            Generate QR Code ;
                         </button>
                     </div>
                 </div>
@@ -525,7 +525,7 @@ const renderBarcodeTab = async (target) => {
     let products = [];
     try {
         products = await prodService.getAllActiveProducts();
-    } catch (e) {}
+    } catch (e) { }
 
     target.innerHTML = `
         <div style="display:grid; grid-template-columns: minmax(360px, 1.2fr) minmax(340px, 1fr); gap:1.5rem; align-items:start;">
@@ -1351,8 +1351,8 @@ const downloadQRCodePNG = () => {
                 connectionId: 'unlinked',
                 purpose: 'general',
                 event: 'downloaded'
-            }).catch(() => {});
-        } catch (e) {}
+            }).catch(() => { });
+        } catch (e) { }
         try {
             const a = document.createElement("a");
             a.download = `qrcode_${Date.now()}.png`;
@@ -1468,7 +1468,7 @@ const renderBatchTab = async (target) => {
 
                     <div>
                         <button id="btn-run-batch-generate" class="btn btn-primary" style="width:100%; font-weight:700; font-size:0.85rem; background:#18181B; color:#FFFFFF; border:1px solid #18181B; border-radius:6px; padding:0.55rem; cursor:pointer;">
-                            Run Batch Pipeline &rarr;
+                            Run Batch Pipeline ;
                         </button>
                     </div>
                 </div>
@@ -1492,7 +1492,7 @@ const renderBatchTab = async (target) => {
         const host = target.querySelector('#batch-results-host');
 
         host.innerHTML = `<div style="text-align:center; padding:2.5rem; color:#71717A;">Executing collision detection and atomic sequence reservations...</div>`;
-        
+
         try {
             const summary = await svc.executeBatchGeneration({
                 templateId,
@@ -1734,10 +1734,10 @@ const renderHistoryTab = async (target) => {
                         </thead>
                         <tbody>
                             ${history.map(h => {
-                                const connId = h.connectionId || h.productId || h.invoiceNumber || 'unlinked';
-                                const isLinked = connId && connId !== 'unlinked' && connId !== 'draft';
-                                const realWs = h.workspaceId || (window.__activeWorkspace?.workspaceId) || currentWorkspaceId;
-                                return `
+        const connId = h.connectionId || h.productId || h.invoiceNumber || 'unlinked';
+        const isLinked = connId && connId !== 'unlinked' && connId !== 'draft';
+        const realWs = h.workspaceId || (window.__activeWorkspace?.workspaceId) || currentWorkspaceId;
+        return `
                                 <tr style="border-bottom:1px solid #E4E4E7;">
                                     <td style="padding:0.8rem 1rem; font-family:monospace; font-size:0.78rem; color:#71717A; white-space:nowrap;">
                                         ${new Date(h.timestamp || Date.now()).toLocaleString()}
@@ -1766,7 +1766,7 @@ const renderHistoryTab = async (target) => {
                                     </td>
                                 </tr>
                                 `;
-                            }).join('')}
+    }).join('')}
                         </tbody>
                     </table>
                 </div>
@@ -1792,7 +1792,7 @@ const renderPrintTab = async (target) => {
     try {
         products = await prodService.getAllActiveProducts();
         allProducts = products;
-    } catch (e) {}
+    } catch (e) { }
 
     const currSym = getAppCurrencySymbol();
 
@@ -2033,7 +2033,7 @@ const exportPDFSheet = async () => {
     if (typeof window !== 'undefined' && window.jspdf && window.jspdf.jsPDF) {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF('p', 'mm', 'a4');
-        
+
         doc.setFont('Helvetica', 'bold');
         doc.setFontSize(14);
         doc.setTextColor(24, 24, 27);

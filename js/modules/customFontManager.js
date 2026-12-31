@@ -5,6 +5,7 @@
 
 import { showAlert } from '../alert-handler.js';
 import { getThemeMode, applyThemeMode } from '../utils/themeManager.js';
+import { MobileThemeEngine, DENSITY_OPTIONS, LANGUAGE_OPTIONS } from '../mobile/mobileThemeEngine.js';
 
 // Pre-defined high-quality curated Google & System Fonts (Expanded Professional Suite)
 export const FONT_PRESETS = [
@@ -214,19 +215,27 @@ export const initCustomFontAndLayout = () => {
 
         const savedFont = localStorage.getItem('pricelister_custom_font');
         if (savedFont) {
-            const parsed = JSON.parse(savedFont);
-            if (parsed && parsed.name) {
-                applyCustomFont(parsed.name, parsed.dataUrl, parsed.isSystem).catch(e => {
-                    console.warn("Could not auto-apply custom font on init:", e);
-                });
+            try {
+                const parsed = JSON.parse(savedFont);
+                if (parsed && parsed.name) {
+                    applyCustomFont(parsed.name, parsed.dataUrl, parsed.isSystem).catch(e => {
+                        console.warn("Could not auto-apply custom font on init:", e);
+                    });
+                }
+            } catch (fontErr) {
+                console.warn("Ignored invalid saved font preference:", fontErr);
             }
         }
 
         const savedLayout = localStorage.getItem('pricelister_custom_layout');
         if (savedLayout) {
-            const lParsed = JSON.parse(savedLayout);
-            if (lParsed) {
-                applyCustomLayout(lParsed);
+            try {
+                const lParsed = JSON.parse(savedLayout);
+                if (lParsed) {
+                    applyCustomLayout(lParsed);
+                }
+            } catch (layoutErr) {
+                console.warn("Ignored invalid saved layout preference:", layoutErr);
             }
         }
     } catch (e) {
@@ -235,9 +244,10 @@ export const initCustomFontAndLayout = () => {
 };
 
 /**
- * Open the Critical Board / Advanced Browser Settings Modal
+ * Open the User Preference Modal (formerly Critical Board)
+ * Keeps openCriticalBoardModal export for full backward compatibility.
  */
-export const openCriticalBoardModal = (initialTab = 'font') => {
+export const openCriticalBoardModal = (initialTab = 'preferences') => {
     // Current layout configuration declared upfront
     let currentLayoutConfig = {
         sidebarPosition: 'left',
@@ -264,157 +274,373 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                 align-items: center;
                 justify-content: center;
                 padding: 1.25rem;
-                background: rgba(9, 9, 11, 0.72);
-                backdrop-filter: blur(10px);
-                -webkit-backdrop-filter: blur(10px);
-                animation: cbFadeIn 0.18s ease-out;
+                background: rgba(9, 9, 11, 0.52);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+                animation: cbFadeIn 0.16s ease-out;
             }
             @keyframes cbFadeIn {
                 from { opacity: 0; }
                 to { opacity: 1; }
             }
             .critical-board-dialog {
-                width: 96vw;
-                max-width: 1550px;
-                height: 92vh;
-                max-height: 94vh;
+                width: min(94vw, 1120px);
+                height: min(86vh, 780px);
+                max-height: 92vh;
                 background: var(--bg-card, #ffffff);
-                border: 1.5px solid var(--border-color, #e2e8f0);
-                border-radius: 8px;
-                box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.4);
+                border: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+                border-radius: 16px;
+                box-shadow: 0 24px 64px -16px rgba(15, 23, 42, 0.28);
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
-                animation: cbSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+                animation: cbSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
             }
             @keyframes cbSlideUp {
-                from { opacity: 0; transform: translateY(12px) scale(0.98); }
+                from { opacity: 0; transform: translateY(10px) scale(0.985); }
                 to { opacity: 1; transform: translateY(0) scale(1); }
             }
             .cb-header {
-                padding: 1.15rem 1.5rem;
-                border-bottom: 1.5px solid var(--border-color, #e2e8f0);
+                padding: 14px 20px;
+                border-bottom: 1px solid var(--pl-plat-border-muted, #e5e7eb);
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                background: var(--surface-50, #f8fafc);
+                gap: 12px;
+                background: var(--bg-card, #ffffff);
                 flex-shrink: 0;
             }
             .cb-header-icon {
-                width: 40px;
-                height: 40px;
-                border-radius: 4px;
-                background: rgba(24, 24, 27, 0.1);
-                color: var(--primary, #18181B);
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+                background: var(--pl-plat-bg, #f1f4f8);
+                color: var(--pl-plat-text, #17191d);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                border: 1px solid rgba(24, 24, 27, 0.2);
+                border: 1px solid var(--pl-plat-border-subtle, #cbd5e1);
                 flex-shrink: 0;
             }
             .cb-badge {
-                font-size: 0.7rem;
+                font-size: 0.68rem;
                 font-weight: 700;
-                padding: 0.18rem 0.55rem;
-                border-radius: 4px;
-                background: var(--surface-100, #f1f5f9);
-                border: 1px solid var(--border-color, #e2e8f0);
-                color: var(--text-secondary, #64748b);
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: var(--pl-plat-bg, #f1f4f8);
+                border: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+                color: var(--pl-plat-text-2, #52525b);
+                white-space: nowrap;
             }
             .cb-close-btn {
                 background: transparent;
-                border: 1.5px solid var(--border-color, #e2e8f0);
-                border-radius: 4px;
-                width: 32px;
-                height: 32px;
-                font-size: 1.1rem;
-                font-weight: 700;
-                color: var(--text-muted, #64748b);
+                border: none;
+                border-radius: 9px;
+                width: 36px;
+                height: 36px;
+                color: var(--pl-plat-text-muted, #64748b);
                 cursor: pointer;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                transition: all 0.15s ease;
+                transition: background-color 0.14s ease, color 0.14s ease;
             }
             .cb-close-btn:hover {
-                background: var(--surface-100, #f1f5f9);
-                color: var(--text-primary, #0f172a);
-                border-color: var(--text-primary, #0f172a);
+                background: var(--pl-plat-bg, #f1f4f8);
+                color: var(--pl-plat-text, #17191d);
+            }
+            .cb-workspace {
+                display: grid;
+                grid-template-columns: 224px minmax(0, 1fr);
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
             }
             .cb-tabs-bar {
                 display: flex;
-                gap: 0.35rem;
-                padding: 0.55rem 1.5rem;
-                background: var(--surface-50, #f8fafc);
-                border-bottom: 1.5px solid var(--border-color, #e2e8f0);
+                flex-direction: column;
+                gap: 4px;
+                padding: 14px 12px;
+                background: var(--pl-plat-bg-soft, #f7f8fa);
+                border-right: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+                overflow-y: auto;
                 flex-shrink: 0;
-                overflow-x: auto;
+            }
+            .cb-nav-sec-lbl {
+                font-size: 0.66rem;
+                font-weight: 800;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                color: var(--pl-plat-text-muted, #64748b);
+                padding: 4px 10px 6px;
             }
             .cb-tab-btn {
-                border-radius: 4px !important;
-                padding: 0.48rem 1rem;
-                font-size: 0.82rem;
-                font-weight: 700;
+                border-radius: 10px !important;
+                padding: 9px 11px;
+                font-size: 0.83rem;
+                font-weight: 600;
                 border: 1.5px solid transparent;
                 background: transparent;
-                color: var(--text-secondary, #64748b);
+                color: var(--pl-plat-text-2, #52525b);
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
-                gap: 0.45rem;
-                transition: all 0.15s ease;
+                gap: 9px;
+                transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
                 white-space: nowrap;
+                text-align: left;
+                width: 100%;
+                box-sizing: border-box;
             }
             .cb-tab-btn:hover {
-                color: var(--text-primary, #0f172a);
-                background: rgba(0, 0, 0, 0.03);
+                color: var(--pl-plat-text, #17191d);
+                background: var(--pl-plat-bg, #f1f4f8);
             }
             .cb-tab-btn.active {
-                background: var(--bg-card, #ffffff);
-                border-color: var(--border-color, #e2e8f0);
-                color: var(--text-primary, #0f172a);
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+                background: var(--pl-plat-bg, #f1f4f8) !important;
+                border: 1.5px solid var(--pl-plat-border, #52525b) !important;
+                color: var(--pl-plat-text, #17191d) !important;
+                font-weight: 700 !important;
+                box-shadow: none !important;
             }
             .cb-body {
-                padding: 1.5rem;
+                padding: 20px 24px;
                 overflow-y: auto;
-                flex: 1;
+                -webkit-overflow-scrolling: touch;
+                background: var(--bg-card, #ffffff);
+                min-height: 0;
+            }
+            .up-section {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding-bottom: 18px;
+                margin-bottom: 18px;
+                border-bottom: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+            }
+            .up-section:last-child {
+                border-bottom: none;
+                margin-bottom: 0;
+                padding-bottom: 4px;
+            }
+            .up-sec-head {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .up-sec-title {
+                margin: 0;
+                font-size: 0.94rem;
+                font-weight: 800;
+                color: var(--pl-plat-text, #17191d);
+                letter-spacing: -0.01em;
+            }
+            .up-sec-sub {
+                margin: 0;
+                font-size: 0.78rem;
+                color: var(--pl-plat-text-muted, #64748b);
+            }
+            .up-grid-3 {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .up-grid-2 {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .up-choice-card {
+                border: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+                background: var(--pl-plat-bg-soft, #f7f8fa);
+                color: var(--pl-plat-text, #17191d);
+                border-radius: 12px;
+                padding: 12px 13px;
+                text-align: left;
+                cursor: pointer;
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                font-family: inherit;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
+                min-height: 58px;
+            }
+            .up-choice-card:hover {
+                border-color: var(--pl-plat-border-subtle, #cbd5e1);
+                background: var(--pl-plat-bg, #f1f4f8);
+            }
+            .up-choice-card.is-selected {
+                background: var(--pl-plat-bg, #f1f4f8);
+                border: 1.5px solid var(--pl-plat-border, #52525b);
+            }
+            .up-choice-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-size: 0.86rem;
+                font-weight: 700;
+            }
+            .up-choice-desc {
+                font-size: 0.73rem;
+                color: var(--pl-plat-text-muted, #64748b);
+                line-height: 1.3;
+            }
+            .up-toggle-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 12px 14px;
+                border: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+                border-radius: 12px;
+                background: var(--pl-plat-bg-soft, #f7f8fa);
+            }
+            .up-switch {
+                position: relative;
+                width: 44px;
+                height: 26px;
+                min-height: 26px !important;
+                border-radius: 999px;
+                border: 1px solid var(--pl-plat-border-subtle, #cbd5e1);
+                background: var(--pl-plat-bg, #f1f4f8);
+                cursor: pointer;
+                flex-shrink: 0;
+                padding: 0;
+                transition: background-color 0.18s ease, border-color 0.18s ease;
+            }
+            .up-switch::after {
+                content: '';
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: var(--pl-plat-text-muted, #64748b);
+                transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+            }
+            .up-switch.is-on {
+                border-color: var(--pl-plat-border, #52525b);
+                background: var(--pl-plat-bg-hover, #e7ecf2);
+            }
+            .up-switch.is-on::after {
+                transform: translateX(18px);
+                background: var(--pl-plat-text, #17191d);
+            }
+            .up-action-row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .up-soft-btn {
+                height: 38px;
+                padding: 0 13px;
+                border-radius: 10px;
+                border: 1px solid var(--pl-plat-border-subtle, #cbd5e1);
+                background: var(--bg-card, #ffffff);
+                color: var(--pl-plat-text, #17191d);
+                font-size: 0.8rem;
+                font-weight: 700;
+                cursor: pointer;
+                font-family: inherit;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                transition: background-color 0.14s ease, border-color 0.14s ease;
+            }
+            .up-soft-btn:hover {
+                background: var(--pl-plat-bg, #f1f4f8);
+                border-color: var(--pl-plat-border, #52525b);
+            }
+            @media (max-width: 899px) {
+                .critical-board-overlay {
+                    padding: 0;
+                    align-items: stretch;
+                }
+                .critical-board-dialog {
+                    width: 100vw;
+                    max-width: 100vw;
+                    height: 100vh;
+                    height: 100dvh;
+                    max-height: 100dvh;
+                    border-radius: 0;
+                    border: none;
+                }
+                .cb-header {
+                    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
+                }
+                .cb-header-sub {
+                    display: none;
+                }
+                .cb-workspace {
+                    grid-template-columns: minmax(0, 1fr);
+                    grid-template-rows: auto minmax(0, 1fr);
+                }
+                .cb-tabs-bar {
+                    flex-direction: row;
+                    overflow-x: auto;
+                    border-right: none;
+                    border-bottom: 1px solid var(--pl-plat-border-muted, #e5e7eb);
+                    padding: 8px 12px;
+                    gap: 6px;
+                    scrollbar-width: none;
+                }
+                .cb-tabs-bar::-webkit-scrollbar {
+                    display: none;
+                }
+                .cb-nav-sec-lbl {
+                    display: none;
+                }
+                .cb-tab-btn {
+                    width: auto;
+                    flex-shrink: 0;
+                    padding: 8px 12px;
+                    font-size: 0.78rem;
+                }
+                .cb-body {
+                    padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+                }
+                .up-grid-3 {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .up-grid-2 {
+                    grid-template-columns: minmax(0, 1fr);
+                }
             }
             .cb-preset-btn {
-                border-radius: 4px !important;
+                border-radius: 10px !important;
                 padding: 0.65rem 0.85rem !important;
                 min-height: 60px !important;
-                background: var(--surface-50, #f8fafc) !important;
-                border: 1.5px solid var(--border-color, #e2e8f0) !important;
+                background: var(--pl-plat-bg-soft, #f7f8fa) !important;
+                border: 1px solid var(--pl-plat-border-muted, #e5e7eb) !important;
                 display: flex !important;
                 flex-direction: column !important;
                 justify-content: space-between !important;
                 cursor: pointer !important;
                 text-align: left !important;
-                transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                transition: all 0.16s ease !important;
                 box-sizing: border-box !important;
             }
             .cb-preset-btn:hover {
-                background: var(--surface-100, #f1f5f9) !important;
-                border-color: var(--primary, #18181B) !important;
-                transform: translateY(-1px);
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+                background: var(--pl-plat-bg, #f1f4f8) !important;
+                border-color: var(--pl-plat-border-subtle, #cbd5e1) !important;
             }
             .cb-preset-btn.active {
-                background: rgba(24, 24, 27, 0.08) !important;
-                border-color: var(--primary, #18181B) !important;
-                box-shadow: 0 0 0 1px var(--primary, #18181B) !important;
+                background: var(--pl-plat-bg, #f1f4f8) !important;
+                border: 1.5px solid var(--pl-plat-border, #52525b) !important;
+                box-shadow: none !important;
             }
             .cb-border-swatch, .cb-accent-swatch {
-                border-radius: 4px !important;
+                border-radius: 6px !important;
                 transition: transform 0.15s ease, box-shadow 0.15s ease;
             }
             .cb-border-swatch:hover, .cb-accent-swatch:hover {
-                transform: scale(1.15);
-                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                transform: scale(1.12);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.18);
             }
             .cb-density-btn, .cb-radius-btn, .cb-layout-sidebar-btn, .cb-divider-btn {
-                border-radius: 4px !important;
+                border-radius: 8px !important;
                 transition: all 0.15s ease;
             }
         `;
@@ -431,48 +657,56 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                 
                 <!-- HEADER -->
                 <div class="cb-header">
-                    <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <div style="display:flex; align-items:center; gap:0.75rem; min-width:0;">
                         <div class="cb-header-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
                         </div>
-                        <div>
-                            <div style="display:flex; align-items:center; gap:0.5rem;">
-                                <h3 id="cb-modal-title" style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.01em;">Critical Board</h3>
-                                <span class="cb-badge">Browser Customizer</span>
+                        <div style="min-width:0;">
+                            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                <h3 id="cb-modal-title" style="margin:0; font-size:1.15rem; font-weight:800; color:var(--text-primary); letter-spacing:-0.015em;">User Preference</h3>
+                                <span class="cb-badge">Device &amp; Workspace</span>
                             </div>
-                            <p style="margin:2px 0 0 0; font-size:0.8rem; color:var(--text-secondary);">Advanced Browser PriceLister Settings: Custom Font Manager, UI Divider Block Positions and Workspace Layout.</p>
+                            <p class="cb-header-sub" style="margin:2px 0 0 0; font-size:0.78rem; color:var(--text-secondary);">Language, display preferences, mobile controls, typography, and workspace layout.</p>
                         </div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:0.75rem;">
-                        <button type="button" id="cb-header-save-apply" class="btn btn-primary" style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.84rem; font-weight:700; padding:0.48rem 1.15rem; border-radius:6px; cursor:pointer;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Save and Apply
+                    <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
+                        <button type="button" id="cb-header-save-apply" class="btn btn-primary" style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; font-weight:700; padding:0.46rem 0.95rem; border-radius:9px; cursor:pointer;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            Save
                         </button>
-                        <button type="button" id="cb-close-btn" class="cb-close-btn" title="Close (Esc)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                        <button type="button" id="cb-close-btn" class="cb-close-btn" title="Close (Esc)" aria-label="Close User Preference"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
                     </div>
                 </div>
 
-                <!-- NAVIGATION TABS -->
-                <div class="cb-tabs-bar">
-                    <button type="button" class="cb-tab-btn active" data-tab="font">
+                <!-- SPLIT WORKSPACE (LEFT NAV RAIL + SCROLLABLE CONTENT) -->
+                <div class="cb-workspace">
+                <div class="cb-tabs-bar" role="tablist" aria-label="User Preference Sections">
+                    <div class="cb-nav-sec-lbl">Preferences</div>
+                    <button type="button" class="cb-tab-btn active" data-tab="preferences" role="tab">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+                        Display &amp; Mobile
+                    </button>
+                    <button type="button" class="cb-tab-btn" data-tab="font" role="tab">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
-                        Custom Font Manager
+                        Typography
                     </button>
-                    <button type="button" class="cb-tab-btn" data-tab="layout">
+                    <button type="button" class="cb-tab-btn" data-tab="layout" role="tab">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="12" x2="21" y2="12"></line><line x1="12" y1="3" x2="12" y2="21"></line></svg>
-                        UI Dividers and Layout
+                        Dividers &amp; Layout
                     </button>
-                    <button type="button" class="cb-tab-btn" data-tab="more">
+                    <button type="button" class="cb-tab-btn" data-tab="more" role="tab">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                        More Settings and Diagnostics
+                        Diagnostics
                     </button>
                 </div>
 
                 <!-- BODY -->
                 <div class="cb-body" id="cb-body-container">
-                    
+                    <!-- TAB 0: DISPLAY, LANGUAGE & MOBILE PREFERENCES -->
+                    <div class="cb-tab-pane active" id="cb-tab-preferences"></div>
+
                     <!-- TAB 1: CUSTOM FONT MANAGER -->
-                    <div class="cb-tab-pane active" id="cb-tab-font">
+                    <div class="cb-tab-pane" id="cb-tab-font" style="display:none;">
                         <div style="display:flex; flex-direction:column; gap:1.25rem;">
                             
                             <!-- Font Upload Dropzone -->
@@ -732,17 +966,18 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
                                 </div>
                             </div>
 
-                            <div style="background:var(--surface-50); border:1px solid var(--border-color); border-radius:12px; padding:1rem; font-size:0.8rem; color:var(--text-secondary); line-height:1.6;">
-                                <strong style="color:var(--text-primary); display:block; margin-bottom:0.25rem;">Critical Board Specifications:</strong>
-                                <div>• Browser PriceLister engine running in standalone client mode.</div>
-                                <div>• Custom font persists in <code>localStorage</code> and loads synchronously at document head to eliminate FOUT.</div>
-                                <div>• Custom UI divider blocks and sidebar alignment adapt dynamically via CSS data-attributes.</div>
+                            <div style="background:var(--pl-plat-bg-soft, #f7f8fa); border:1px solid var(--pl-plat-border-muted, #e5e7eb); border-radius:12px; padding:1rem; font-size:0.8rem; color:var(--text-secondary); line-height:1.6;">
+                                <strong style="color:var(--text-primary); display:block; margin-bottom:0.25rem;">User Preference Specifications:</strong>
+                                <div>• All preferences persist locally in <code>localStorage</code> across reloads and tabs.</div>
+                                <div>• Appearance, Language, Density, Motion, and Haptics sync live with the Mobile UX Engine.</div>
+                                <div>• Custom fonts and UI layout dividers load synchronously at boot to prevent layout shifts.</div>
                             </div>
 
                         </div>
                     </div>
 
                 </div>
+                </div><!-- /.cb-workspace -->
             </div>
         `;
 
@@ -750,9 +985,12 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
         try {
             attachCriticalBoardEvents(modalOverlay, currentLayoutConfig);
         } catch (e) {
-            console.error("Critical Board event attachment warning:", e);
+            console.error("User Preference event attachment warning:", e);
         }
     }
+
+    // Refresh Display & Mobile tab content so it always reflects latest saved prefs
+    renderUserPreferencesTab(modalOverlay);
 
     // Show modal
     modalOverlay.style.setProperty('display', 'flex', 'important');
@@ -761,8 +999,209 @@ export const openCriticalBoardModal = (initialTab = 'font') => {
     modalOverlay.style.opacity = '1';
     document.body.style.overflow = 'hidden';
 
+    if (window.__mobileDialogEngine && !modalOverlay.__plOverlayId) {
+        modalOverlay.__plOverlayId = window.__mobileDialogEngine.register({
+            type: 'dialog',
+            el: modalOverlay.querySelector('#critical-board-dialog') || modalOverlay,
+            lockScroll: true,
+            pushHistory: true,
+            close: () => {
+                modalOverlay.__plOverlayId = null;
+                modalOverlay.style.display = 'none';
+                document.body.style.overflow = '';
+            }
+        });
+    }
+
     // Switch to initial tab
-    switchCriticalBoardTab(modalOverlay, initialTab);
+    switchCriticalBoardTab(modalOverlay, initialTab || 'preferences');
+};
+
+export const openUserPreferencesModal = openCriticalBoardModal;
+
+const renderUserPreferencesTab = (overlay) => {
+    const pane = overlay.querySelector('#cb-tab-preferences');
+    if (!pane) return;
+
+    const themeMode = MobileThemeEngine.getMode();
+    const langCode = MobileThemeEngine.getLanguage();
+    const density = MobileThemeEngine.getDensity();
+    const motion = MobileThemeEngine.getReducedMotionSetting();
+    const haptics = MobileThemeEngine.isHapticsEnabled();
+    const peopleMode = (() => { try { return localStorage.getItem('pl_people_view_mode') || 'list'; } catch { return 'list'; } })();
+
+    const checkSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    pane.innerHTML = `
+        <section class="up-section">
+            <div class="up-sec-head">
+                <h4 class="up-sec-title">Appearance</h4>
+                <p class="up-sec-sub">Select the color mode used across desktop and mobile.</p>
+            </div>
+            <div class="up-grid-3">
+                ${[
+                    { k: 'light', t: 'Light', d: 'Platinum minimal enterprise canvas' },
+                    { k: 'dark', t: 'Dark', d: 'Layered graphite charcoal theme' },
+                    { k: 'system', t: 'System', d: 'Automatically match device setting' }
+                ].map((o) => `
+                    <button type="button" class="up-choice-card ${themeMode === o.k ? 'is-selected' : ''}" data-up-theme="${o.k}">
+                        <span class="up-choice-top"><span>${o.t}</span><span>${themeMode === o.k ? checkSvg : ''}</span></span>
+                        <span class="up-choice-desc">${o.d}</span>
+                    </button>
+                `).join('')}
+            </div>
+        </section>
+
+        <section class="up-section">
+            <div class="up-sec-head">
+                <h4 class="up-sec-title">Language</h4>
+                <p class="up-sec-sub">Preferred locale label stored for this browser and mobile device.</p>
+            </div>
+            <div class="up-grid-3">
+                ${LANGUAGE_OPTIONS.map((o) => `
+                    <button type="button" class="up-choice-card ${langCode === o.code ? 'is-selected' : ''}" data-up-lang="${o.code}">
+                        <span class="up-choice-top"><span>${o.native}</span><span>${langCode === o.code ? checkSvg : ''}</span></span>
+                        <span class="up-choice-desc">${o.region}</span>
+                    </button>
+                `).join('')}
+            </div>
+        </section>
+
+        <section class="up-section">
+            <div class="up-sec-head">
+                <h4 class="up-sec-title">Display Preferences</h4>
+                <p class="up-sec-sub">Adjust interface density, animation comfort, and mobile touch feedback.</p>
+            </div>
+            <div class="up-grid-3">
+                ${DENSITY_OPTIONS.map((o) => `
+                    <button type="button" class="up-choice-card ${density === o.code ? 'is-selected' : ''}" data-up-density="${o.code}">
+                        <span class="up-choice-top"><span>${o.label}</span><span>${density === o.code ? checkSvg : ''}</span></span>
+                        <span class="up-choice-desc">${o.desc}</span>
+                    </button>
+                `).join('')}
+            </div>
+
+            <div class="up-grid-3" style="margin-top:4px;">
+                ${[
+                    { k: 'system', t: 'System Motion', d: 'Follow device reduced-motion' },
+                    { k: 'on', t: 'Reduced Motion', d: 'Instant transitions, minimal movement' },
+                    { k: 'off', t: 'Full Motion', d: 'Smooth slide & fade transitions' }
+                ].map((o) => `
+                    <button type="button" class="up-choice-card ${motion === o.k ? 'is-selected' : ''}" data-up-motion="${o.k}">
+                        <span class="up-choice-top"><span>${o.t}</span><span>${motion === o.k ? checkSvg : ''}</span></span>
+                        <span class="up-choice-desc">${o.d}</span>
+                    </button>
+                `).join('')}
+            </div>
+
+            <div class="up-toggle-row" style="margin-top:4px;">
+                <div>
+                    <div style="font-size:0.86rem; font-weight:700; color:var(--pl-plat-text);">Subtle Haptic Feedback</div>
+                    <div style="font-size:0.74rem; color:var(--pl-plat-text-muted);">Light tactile vibration on taps and long-press select (supported Android devices).</div>
+                </div>
+                <button type="button" class="up-switch ${haptics ? 'is-on' : ''}" id="up-haptics-toggle" role="switch" aria-checked="${haptics ? 'true' : 'false'}" aria-label="Toggle subtle haptic feedback"></button>
+            </div>
+        </section>
+
+        <section class="up-section">
+            <div class="up-sec-head">
+                <h4 class="up-sec-title">Default Directory View</h4>
+                <p class="up-sec-sub">Choose how Customers, Clients &amp; Businesses open by default.</p>
+            </div>
+            <div class="up-grid-3">
+                ${[
+                    { k: 'list', t: 'List View', d: 'Full row details with insights rail' },
+                    { k: 'compact', t: 'Compact View', d: 'High-density scannable rows' },
+                    { k: 'card', t: 'Card View', d: 'Responsive grid profile cards' }
+                ].map((o) => `
+                    <button type="button" class="up-choice-card ${peopleMode === o.k ? 'is-selected' : ''}" data-up-ppl-mode="${o.k}">
+                        <span class="up-choice-top"><span>${o.t}</span><span>${peopleMode === o.k ? checkSvg : ''}</span></span>
+                        <span class="up-choice-desc">${o.d}</span>
+                    </button>
+                `).join('')}
+            </div>
+        </section>
+
+        <section class="up-section">
+            <div class="up-sec-head">
+                <h4 class="up-sec-title">Workspace Panels &amp; Mobile Reset</h4>
+                <p class="up-sec-sub">Quickly restore hidden right-hand insights panels across main services.</p>
+            </div>
+            <div class="up-action-row">
+                <button type="button" class="up-soft-btn" id="up-show-all-panels">Show All Insights Panels</button>
+                <button type="button" class="up-soft-btn" id="up-reset-mobile-prefs">Reset Mobile Preferences</button>
+            </div>
+        </section>
+    `;
+
+    pane.querySelectorAll('[data-up-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const m = btn.getAttribute('data-up-theme');
+            MobileThemeEngine.setMode(m);
+            renderUserPreferencesTab(overlay);
+            showAlert.success(`Appearance set to ${m.charAt(0).toUpperCase() + m.slice(1)}`);
+        });
+    });
+
+    pane.querySelectorAll('[data-up-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const c = btn.getAttribute('data-up-lang');
+            MobileThemeEngine.setLanguage(c);
+            renderUserPreferencesTab(overlay);
+            showAlert.success(`Language saved: ${MobileThemeEngine.getLanguageLabel()}`);
+        });
+    });
+
+    pane.querySelectorAll('[data-up-density]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const d = btn.getAttribute('data-up-density');
+            MobileThemeEngine.setDensity(d);
+            renderUserPreferencesTab(overlay);
+        });
+    });
+
+    pane.querySelectorAll('[data-up-motion]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const m = btn.getAttribute('data-up-motion');
+            MobileThemeEngine.setReducedMotionSetting(m);
+            renderUserPreferencesTab(overlay);
+        });
+    });
+
+    pane.querySelector('#up-haptics-toggle')?.addEventListener('click', () => {
+        const next = !MobileThemeEngine.isHapticsEnabled();
+        MobileThemeEngine.setHapticsEnabled(next);
+        renderUserPreferencesTab(overlay);
+    });
+
+    pane.querySelectorAll('[data-up-ppl-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const m = btn.getAttribute('data-up-ppl-mode');
+            try { localStorage.setItem('pl_people_view_mode', m); } catch {}
+            renderUserPreferencesTab(overlay);
+            showAlert.success(`Default directory view set to ${m.charAt(0).toUpperCase() + m.slice(1)}`);
+        });
+    });
+
+    pane.querySelector('#up-show-all-panels')?.addEventListener('click', () => {
+        try {
+            localStorage.removeItem('pl_ux_hide_insights_products');
+            localStorage.removeItem('pl_ux_hide_insights_invoices');
+            localStorage.removeItem('pl_ux_hide_insights_people');
+        } catch {}
+        document.querySelectorAll('.ux-split-layout').forEach((el) => el.classList.remove('ux-insights-hidden'));
+        showAlert.success('All Insights panels restored');
+    });
+
+    pane.querySelector('#up-reset-mobile-prefs')?.addEventListener('click', () => {
+        MobileThemeEngine.setDensity('comfortable');
+        MobileThemeEngine.setReducedMotionSetting('system');
+        MobileThemeEngine.setLanguage('en');
+        MobileThemeEngine.setHapticsEnabled(true);
+        try { localStorage.setItem('pl_people_view_mode', 'list'); } catch {}
+        renderUserPreferencesTab(overlay);
+        showAlert.success('Mobile preferences reset to defaults');
+    });
 };
 
 /**
@@ -788,6 +1227,11 @@ const switchCriticalBoardTab = (overlay, tabId) => {
 const attachCriticalBoardEvents = (overlay, existingLayoutConfig) => {
     const closeBtn = overlay.querySelector('#cb-close-btn');
     const closeModal = () => {
+        if (overlay.__plOverlayId && window.__mobileDialogEngine) {
+            const id = overlay.__plOverlayId;
+            overlay.__plOverlayId = null;
+            window.__mobileDialogEngine.unregister(id);
+        }
         overlay.style.display = 'none';
         document.body.style.overflow = '';
     };

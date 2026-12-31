@@ -81,7 +81,7 @@ export const renderMailbox = async (container, workspaceId) => {
                 <button id="mb-tab-invites" class="btn btn-secondary" style="font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
                     <span>Joining Requests</span>
-                    <span id="mb-badge-count" class="badge" style="background: #18181B; color: #ffffff; margin-left: 0.25rem; font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 800; display: none;">0</span>
+                    <span id="mb-badge-count" class="badge" style="background: var(--pl-plat-bg, #F1F4F8); color: var(--pl-plat-text, #17191D); border: 1px solid var(--pl-plat-border, #52525B); margin-left: 0.25rem; font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 700; display: none;">0</span>
                 </button>
                 <button id="mb-tab-updates" class="btn btn-secondary" style="font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.4rem;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -113,12 +113,12 @@ export const renderMailbox = async (container, workspaceId) => {
             </div>
 
             <!-- Status & Category Filter Strip -->
-            <div class="card" style="padding: 0.85rem 1.15rem; background:#FFFFFF; border:1.5px solid #E4E4E7; border-radius:12px; margin-bottom:1.15rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div class="card mb-notif-card-bar" style="background:var(--bg-card, #FFFFFF); border:1px solid var(--border-color, #E5E7EB); border-radius:14px; margin-bottom:1.1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
                 <div style="display:flex; gap:0.35rem; align-items:center; flex-wrap:wrap;" id="mb-notif-chips-container">
                     <button class="mb-chip-btn ${notifStatusFilter === 'all' ? 'active' : ''}" data-status="all">All</button>
                     <button class="mb-chip-btn ${notifStatusFilter === 'unread' ? 'active' : ''}" data-status="unread">Unread Only</button>
                     <button class="mb-chip-btn ${notifStatusFilter === 'archived' ? 'active' : ''}" data-status="archived">Archived</button>
-                    <span style="color:#E4E4E7; margin:0 0.25rem;">|</span>
+                    <span class="mb-chip-divider" aria-hidden="true"></span>
                     <button class="mb-chip-btn ${notifCategoryFilter === 'all' ? 'active' : ''}" data-cat="all">All Types</button>
                     <button class="mb-chip-btn ${notifCategoryFilter === 'roles' ? 'active' : ''}" data-cat="roles">Role Updates</button>
                     <button class="mb-chip-btn ${notifCategoryFilter === 'low_stock' ? 'active' : ''}" data-cat="low_stock">Low Stock</button>
@@ -183,24 +183,26 @@ export const renderMailbox = async (container, workspaceId) => {
 
         <style>
             .mb-chip-btn {
-                background: transparent;
-                border: 1px solid transparent;
-                color: #71717A;
+                background: var(--bg-card, #FFFFFF);
+                border: 1px solid var(--pl-plat-border-muted, #E5E7EB);
+                color: var(--pl-plat-text-2, #52525B);
                 font-size: 0.78rem;
-                font-weight: 700;
-                padding: 0.3rem 0.65rem;
-                border-radius: 6px;
+                font-weight: 600;
+                padding: 0.32rem 0.7rem;
+                border-radius: 8px;
                 cursor: pointer;
                 transition: all 0.15s ease;
             }
             .mb-chip-btn:hover {
-                background: #F4F4F5;
-                color: #18181B;
+                background: var(--pl-plat-bg-soft, #F7F8FA);
+                border-color: var(--pl-plat-border-subtle, #CBD5E1);
+                color: var(--pl-plat-text, #17191D);
             }
             .mb-chip-btn.active {
-                background: #18181B;
-                color: #FFFFFF;
-                border-color: #18181B;
+                background: var(--pl-plat-bg, #F1F4F8);
+                color: var(--pl-plat-text, #17191D);
+                border: 1.5px solid var(--pl-plat-border, #52525B);
+                font-weight: 700;
             }
         </style>
     `;

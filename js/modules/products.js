@@ -1,4 +1,5 @@
 import { getProductService } from '../services/productService.js';
+import { renderNestedCubesCatalog } from './nestedCubesView.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { getInvoiceService } from '../services/invoiceService.js';
 import { serverAnalyticsService, MAX_WINDOW_SIZE } from '../services/serverAnalyticsService.js';
@@ -12,11 +13,13 @@ import { formatCurrency, getAppCurrencySymbol, formatExactTimestamp, escapeHtml,
 import { openInvoiceViewerModal } from './invoiceViewer.js';
 import { draftManager } from '../services/draftManager.js';
 import { getCodeStudioService } from '../services/codeStudioService.js';
+import { enhanceProductsModule } from '../services/mainServicesEnhancer.js';
+import { syncMultiSelectClass } from '../services/workspaceUxEngine.js';
 import { saveScrollPosition, restoreScrollPosition, resetScrollToTop } from '../utils/scrollMemory.js';
-import { 
-    renderProductsInitialEmptyState, 
-    renderProductsSearchEmptyState, 
-    renderProductsCategoryEmptyState 
+import {
+    renderProductsInitialEmptyState,
+    renderProductsSearchEmptyState,
+    renderProductsCategoryEmptyState
 } from '../utils/emptyStateHelper.js';
 
 export const renderProducts = async (container, workspaceId) => {
@@ -41,6 +44,7 @@ export const renderProducts = async (container, workspaceId) => {
     const layoutDisplayNames = {
         'list': 'List',
         'large_list': 'Large List',
+        'nested_cubes': 'Nested Cubes',
         'grid_4': 'Grid (4x4)',
         'hexa': 'Hexa (6x6)',
         'octa': 'Octa (8x8)',
@@ -390,7 +394,7 @@ export const renderProducts = async (container, workspaceId) => {
 
         if (ratio >= 95 || daysRemaining <= 0) {
             statusLabel = 'Expired';
-            statusDesc = daysRemaining < 0 
+            statusDesc = daysRemaining < 0
                 ? `Product expired ${Math.abs(daysRemaining)} day(s) ago. Discontinue sale and remove from active shelves.`
                 : 'Product has reached terminal shelf life. Discontinue sale.';
             barColor = '#EF4444'; // Red
@@ -1741,9 +1745,174 @@ export const renderProducts = async (container, workspaceId) => {
                 </div>
             </div>
 
-            <!-- SLIDE-OVER LAYOUT DRAWER (Contains .prd-layout-selector with 7 layout modes) -->
+            <!-- SLIDE-OVER LAYOUT DRAWER (Portaled to document.body above sidebar) -->
             <div id="prd-layout-drawer-overlay" class="app-drawer-overlay" style="display:none;"></div>
             <div id="prd-layout-drawer" class="app-drawer" style="display:none;">
+                <style id="prd-layout-drawer-grid-styles">
+                    #prd-layout-drawer-overlay {
+                        position: fixed !important;
+                        inset: 0 !important;
+                        width: 100vw !important;
+                        height: 100dvh !important;
+                        z-index: 100020 !important;
+                        background: rgba(15, 23, 42, 0.28) !important;
+                        backdrop-filter: blur(8px) !important;
+                        -webkit-backdrop-filter: blur(8px) !important;
+                    }
+                    #prd-layout-drawer {
+                        position: fixed !important;
+                        top: 0 !important;
+                        right: 0 !important;
+                        bottom: 0 !important;
+                        height: 100dvh !important;
+                        width: min(400px, 94vw) !important;
+                        max-width: 94vw !important;
+                        z-index: 100030 !important;
+                        flex-direction: column !important;
+                        background: #ffffff !important;
+                        border-left: 1px solid #e4e6e9 !important;
+                        box-shadow: -18px 0 48px rgba(15, 23, 42, 0.14) !important;
+                    }
+                    #prd-layout-drawer .app-drawer-header {
+                        flex: 0 0 auto !important;
+                        position: relative !important;
+                        z-index: 2 !important;
+                        background: #ffffff !important;
+                        border-bottom: 1px solid #e4e6e9 !important;
+                    }
+                    #prd-layout-drawer .app-drawer-body {
+                        flex: 1 1 auto !important;
+                        min-height: 0 !important;
+                        overflow-y: auto !important;
+                        overflow-x: hidden !important;
+                        display: block !important;
+                        padding: 1.15rem 1.25rem 2rem !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid {
+                        display: grid !important;
+                        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                        grid-auto-rows: max-content !important;
+                        align-items: start !important;
+                        gap: 0.7rem !important;
+                        width: 100% !important;
+                        flex: none !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.prd-layout-pill-btn {
+                        width: 100% !important;
+                        height: auto !important;
+                        min-height: fit-content !important;
+                        max-height: none !important;
+                        padding: 0.78rem 0.8rem !important;
+                        border-radius: 13px !important;
+                        border: 1px solid #e4e6e9 !important;
+                        background: #ffffff !important;
+                        outline: none !important;
+                        box-shadow: none !important;
+                        display: flex !important;
+                        flex-direction: column !important;
+                        align-items: stretch !important;
+                        justify-content: flex-start !important;
+                        gap: 0.55rem !important;
+                        text-align: left !important;
+                        white-space: normal !important;
+                        flex-shrink: 0 !important;
+                        align-self: start !important;
+                        overflow: visible !important;
+                        cursor: pointer;
+                        transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+                        box-sizing: border-box !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.prd-layout-pill-btn:hover {
+                        background: #fafafa !important;
+                        border-color: #cbd5e1 !important;
+                        transform: none !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.prd-layout-pill-btn.active {
+                        background: #F4F5F6 !important;
+                        border-color: #94a3b8 !important;
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.prd-layout-pill-btn.nc-mode-hero {
+                        grid-column: 1 / -1 !important;
+                        padding: 0.95rem 1rem !important;
+                        gap: 0.7rem !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.prd-layout-pill-btn.nc-mode-compact-row {
+                        grid-column: 1 / -1 !important;
+                        flex-direction: row !important;
+                        align-items: center !important;
+                        justify-content: space-between !important;
+                        padding: 0.8rem 0.95rem !important;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-mode-wire {
+                        flex: 0 0 auto !important;
+                        height: 36px;
+                        border-radius: 8px;
+                        background: #F4F5F6;
+                        border: 1px solid #e6e8ec;
+                        padding: 5px;
+                        box-sizing: border-box;
+                        display: grid;
+                        gap: 3px;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.active .nc-mode-wire {
+                        background: #ffffff;
+                        border-color: #cbd5e1;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-mode-hero .nc-mode-wire {
+                        height: 70px;
+                        padding: 6px;
+                        gap: 4px;
+                        grid-template-columns: 1.25fr 1fr 1fr 1fr;
+                        grid-template-rows: repeat(2, 1fr);
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-wire-blk {
+                        border-radius: 3px;
+                        background: #cbd5e1;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-wire-blk.dark {
+                        background: #64748b;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-wire-mosaic {
+                        display: grid;
+                        grid-template-columns: repeat(2, 1fr);
+                        grid-template-rows: repeat(2, 1fr);
+                        gap: 2px;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-wire-mosaic > span {
+                        border-radius: 2px;
+                        background: #94a3b8;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-mode-name {
+                        font-size: 0.82rem;
+                        font-weight: 700;
+                        color: #09090b;
+                        line-height: 1.25;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-mode-meta {
+                        font-size: 0.68rem;
+                        font-weight: 600;
+                        color: #64748b;
+                        line-height: 1.3;
+                        margin-top: 2px;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .nc-mode-chip {
+                        font-size: 0.65rem;
+                        font-weight: 700;
+                        padding: 2px 7px;
+                        border-radius: 999px;
+                        background: #F4F5F6;
+                        border: 1px solid #d4d6d9;
+                        color: #334155;
+                        white-space: nowrap;
+                        flex-shrink: 0;
+                    }
+                    #prd-layout-selector.nc-drawer-grid .layout-drawer-card.active .nc-mode-chip {
+                        background: #ffffff;
+                        border-color: #94a3b8;
+                        color: #09090b;
+                    }
+                </style>
                 <div class="app-drawer-header">
                     <div>
                         <h3 class="app-drawer-title">
@@ -1756,92 +1925,113 @@ export const renderProducts = async (container, workspaceId) => {
                 </div>
                 <div class="app-drawer-body">
                     
-                    <!-- PRODUCT CATALOG LAYOUT SYSTEM (7 Layout Modes) -->
+                    <!-- PRODUCT CATALOG LAYOUT SYSTEM (8 Layout Modes) -->
                     <div>
                         <div class="app-drawer-section-title" style="justify-content:space-between; margin-bottom: 0.85rem;">
                             <div style="display:flex; align-items:center; gap:0.4rem;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                                 <span>Catalog Finding Modes</span>
                             </div>
-                            <span style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">7 Modes</span>
+                            <span style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">8 Modes</span>
                         </div>
 
-                        <div class="prd-layout-selector layout-drawer-options" id="prd-layout-selector">
-                            <!-- 1. Default List -->
+                        <div class="prd-layout-selector layout-drawer-options nc-drawer-grid" id="prd-layout-selector">
+                            <!-- Featured 4x4 Area: Nested Cubes -->
+                            <button type="button" class="layout-drawer-card prd-layout-pill-btn nc-mode-hero ${currentLayout === 'nested_cubes' ? 'active' : ''}" data-layout="nested_cubes">
+                                <div class="nc-mode-wire" aria-hidden="true">
+                                    <div class="nc-wire-blk dark" style="grid-row: span 2;"></div>
+                                    <div class="nc-wire-mosaic"><span></span><span></span><span></span><span></span></div>
+                                    <div class="nc-wire-blk"></div>
+                                    <div class="nc-wire-blk"></div>
+                                    <div class="nc-wire-blk"></div>
+                                    <div class="nc-wire-mosaic"><span></span><span></span><span></span><span></span></div>
+                                    <div class="nc-wire-blk"></div>
+                                </div>
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                                    <div>
+                                        <div class="nc-mode-name" style="font-size:0.9rem;">Nested Cubes</div>
+                                        <div class="nc-mode-meta">Hero bento, 2x2 groups, and drag-to-move</div>
+                                    </div>
+                                    <span class="nc-mode-chip">4x4 Area</span>
+                                </div>
+                            </button>
+
+                            <!-- 1/2: List -->
                             <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'list' ? 'active' : ''}" data-layout="list">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                                        <strong style="font-size:0.86rem; color:var(--text-primary);">List (Default Table)</strong>
-                                    </div>
-                                    <span class="badge" style="background:var(--surface-100); color:var(--text-secondary); border:1px solid var(--border-color); font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">Table</span>
+                                <div class="nc-mode-wire" aria-hidden="true" style="grid-template-rows:repeat(3,1fr);">
+                                    <div class="nc-wire-blk dark"></div>
+                                    <div class="nc-wire-blk"></div>
+                                    <div class="nc-wire-blk"></div>
+                                </div>
+                                <div>
+                                    <div class="nc-mode-name">List</div>
+                                    <div class="nc-mode-meta">Default table</div>
                                 </div>
                             </button>
 
-                            <!-- 2. Large List -->
+                            <!-- 1/2: Large List -->
                             <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'large_list' ? 'active' : ''}" data-layout="large_list">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="7" rx="2"></rect><rect x="3" y="14" width="18" height="7" rx="2"></rect></svg>
-                                        <strong style="font-size:0.86rem; color:#0f172a;">Large List</strong>
-                                    </div>
-                                    <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">Expanded</span>
+                                <div class="nc-mode-wire" aria-hidden="true" style="grid-template-rows:repeat(2,1fr);">
+                                    <div class="nc-wire-blk dark"></div>
+                                    <div class="nc-wire-blk"></div>
+                                </div>
+                                <div>
+                                    <div class="nc-mode-name">Large List</div>
+                                    <div class="nc-mode-meta">Expanded rows</div>
                                 </div>
                             </button>
 
-                            <!-- 3. Grid 4x4 (4 Cube View) -->
+                            <!-- 1/2: Grid 4x4 -->
                             <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'grid_4' ? 'active' : ''}" data-layout="grid_4">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                                        <strong style="font-size:0.86rem; color:#0f172a;">Grid 4x4 (4 Cube View)</strong>
-                                    </div>
-                                    <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">4 Cubes / Row</span>
+                                <div class="nc-mode-wire" aria-hidden="true" style="grid-template-columns:repeat(4,1fr);">
+                                    <div class="nc-wire-blk dark"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div>
+                                </div>
+                                <div>
+                                    <div class="nc-mode-name">Grid 4x4</div>
+                                    <div class="nc-mode-meta">4 cubes / row</div>
                                 </div>
                             </button>
 
-                            <!-- 4. Hexa (6x6 Grid) -->
+                            <!-- 1/2: Hexa -->
                             <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'hexa' ? 'active' : ''}" data-layout="hexa">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"></path></svg>
-                                        <strong style="font-size:0.86rem; color:#0f172a;">Hexa (6 per Row)</strong>
-                                    </div>
-                                    <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">6 Cubes / Row</span>
+                                <div class="nc-mode-wire" aria-hidden="true" style="grid-template-columns:repeat(6,1fr);">
+                                    <div class="nc-wire-blk dark"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div>
+                                </div>
+                                <div>
+                                    <div class="nc-mode-name">Hexa</div>
+                                    <div class="nc-mode-meta">6 cubes / row</div>
                                 </div>
                             </button>
 
-                            <!-- 5. Octa (8x8 Grid) -->
+                            <!-- 1/2: Octa -->
                             <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'octa' ? 'active' : ''}" data-layout="octa">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon></svg>
-                                        <strong style="font-size:0.86rem; color:#0f172a;">Octa (8 per Row)</strong>
-                                    </div>
-                                    <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">8 Cubes / Row</span>
+                                <div class="nc-mode-wire" aria-hidden="true" style="grid-template-columns:repeat(8,1fr); gap:2px;">
+                                    <div class="nc-wire-blk dark"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div><div class="nc-wire-blk"></div>
+                                </div>
+                                <div>
+                                    <div class="nc-mode-name">Octa</div>
+                                    <div class="nc-mode-meta">8 cubes / row</div>
                                 </div>
                             </button>
 
-                            <!-- 6. Hexadecagon (16x16 Grid - 16 cubes in a row for maximum products) -->
+                            <!-- 1/2: 16x16 Cube -->
                             <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'hexadecagon' ? 'active' : ''}" data-layout="hexadecagon">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-                                        <strong style="font-size:0.86rem; color:#0f172a;">16x16 Cube (16 in a Row)</strong>
-                                    </div>
-                                    <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">16 Cubes / Row</span>
+                                <div class="nc-mode-wire" aria-hidden="true" style="grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(2,1fr); gap:2px;">
+                                    ${Array(16).fill('<div class="nc-wire-blk"></div>').join('')}
+                                </div>
+                                <div>
+                                    <div class="nc-mode-name">16x16 Cube</div>
+                                    <div class="nc-mode-meta">16 cubes / row</div>
                                 </div>
                             </button>
 
-                            <!-- 7. Hexa-Octa (32x32 Grid - 32 cubes in a row for maximum products) -->
-                            <button type="button" class="layout-drawer-card prd-layout-pill-btn ${currentLayout === 'hexa_octa' ? 'active' : ''}" data-layout="hexa_octa">
-                                <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
-                                    <div style="display:flex; align-items:center; gap:0.6rem;">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><line x1="2" y1="9" x2="22" y2="9"></line><line x1="2" y1="15" x2="22" y2="15"></line></svg>
-                                        <strong style="font-size:0.86rem; color:#0f172a;">32x32 Cube (32 in a Row)</strong>
-                                    </div>
-                                    <span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:0.7rem; font-weight:700; padding:2px 6px; border-radius:4px;">32 Cubes / Row</span>
+                            <!-- 32x32 Cube -->
+                            <button type="button" class="layout-drawer-card prd-layout-pill-btn nc-mode-compact-row ${currentLayout === 'hexa_octa' ? 'active' : ''}" data-layout="hexa_octa">
+                                <div>
+                                    <div class="nc-mode-name">32x32 Cube</div>
+                                    <div class="nc-mode-meta">Ultra-dense 32 cubes / row</div>
                                 </div>
+                                <span class="nc-mode-chip">Compact</span>
                             </button>
                         </div>
                     </div>
@@ -1945,6 +2135,7 @@ export const renderProducts = async (container, workspaceId) => {
             if (gridCardContainer) {
                 const gridClassMap = {
                     'large_list': 'prd-large-list-container',
+                    'nested_cubes': 'prd-nested-cubes-host',
                     'grid_4': 'prd-grid prd-grid-4',
                     'hexa': 'prd-grid prd-grid-hexa',
                     'octa': 'prd-grid prd-grid-octa',
@@ -1955,6 +2146,8 @@ export const renderProducts = async (container, workspaceId) => {
                 if (currentLayout === 'large_list') {
                     gridCardContainer.style.setProperty('display', 'flex', 'important');
                     gridCardContainer.style.setProperty('flex-direction', 'column', 'important');
+                } else if (currentLayout === 'nested_cubes') {
+                    gridCardContainer.style.setProperty('display', 'block', 'important');
                 } else {
                     gridCardContainer.style.setProperty('display', 'grid', 'important');
                 }
@@ -2026,10 +2219,10 @@ export const renderProducts = async (container, workspaceId) => {
             const catColor = catObj?.color || '#18181B';
 
             const isCreatorSelf = (prd.creatorId && (
-                prd.creatorId === currentUser.uid || 
+                prd.creatorId === currentUser.uid ||
                 (currentUser.email && prd.creatorId.toLowerCase() === (currentUser.email || '').toLowerCase())
             )) || (prd.createdBy && (
-                prd.createdBy === currentUser.uid || 
+                prd.createdBy === currentUser.uid ||
                 (currentUser.email && prd.createdBy.toLowerCase() === (currentUser.email || '').toLowerCase())
             ));
 
@@ -2080,10 +2273,10 @@ export const renderProducts = async (container, workspaceId) => {
                     <td style="padding:0.95rem 1.15rem;">
                         <div style="display:flex; align-items:center; gap:0.85rem;">
                             <div class="prd-thumb-box view-prd-img" data-id="${prd.id}" style="cursor:pointer;" title="Click to view details">
-                                ${prd.imageUri 
-                                    ? `<img src="${prd.imageUri}" alt="${prd.name}">` 
-                                    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>`
-                                }
+                                ${prd.imageUri
+                    ? `<img src="${prd.imageUri}" alt="${prd.name}">`
+                    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>`
+                }
                             </div>
                             <div>
                                 <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
@@ -2148,9 +2341,25 @@ export const renderProducts = async (container, workspaceId) => {
             `;
         }).join('');
 
-        // 2. Render Cards for Large List & Finding Grids
+        // 2. Render Cards for Large List, Nested Cubes & Finding Grids
         if (gridCardContainer) {
-            if (currentLayout === 'large_list') {
+            if (currentLayout === 'nested_cubes') {
+                renderNestedCubesCatalog(gridCardContainer, {
+                    products: pageItems,
+                    categoriesList,
+                    selectedProductIds,
+                    formatCurrency,
+                    onOpenProduct: (prdId) => {
+                        const target = activeProducts.find((p) => String(p.id) === String(prdId));
+                        if (target) renderProductDetailView(target);
+                    },
+                    onToggleSelect: (prdId, checked) => {
+                        if (checked) selectedProductIds.add(prdId);
+                        else selectedProductIds.delete(prdId);
+                        updateBatchBar();
+                    }
+                });
+            } else if (currentLayout === 'large_list') {
                 gridCardContainer.innerHTML = pageItems.map(prd => {
                     const catObj = categoriesList.find(c => c.uniqueId === prd.category || c.id === prd.category || c.name === prd.category);
                     const catName = catObj?.name || prd.category || 'General';
@@ -2238,6 +2447,22 @@ export const renderProducts = async (container, workspaceId) => {
         }
 
         attachListEvents();
+        enhanceProductsModule({
+            container,
+            products: filtered,
+            categories: categoriesList,
+            selectedIds: selectedProductIds,
+            userRestrictions,
+            onToggleSelect: (id) => {
+                if (selectedProductIds.has(id)) selectedProductIds.delete(id);
+                else selectedProductIds.add(id);
+                updateBatchBar();
+            },
+            onClearSelect: () => {
+                selectedProductIds.clear();
+                updateBatchBar();
+            }
+        });
     };
 
     function updateBatchBar() {
@@ -2282,23 +2507,25 @@ export const renderProducts = async (container, workspaceId) => {
         }
 
         // Real-time synchronization of rows and action buttons across all layouts
+        const listWrapUx = container.querySelector('#product-list-container');
+        if (listWrapUx) syncMultiSelectClass(listWrapUx, count);
         container.querySelectorAll('.prd-item-row, .prd-large-list-card, .prd-find-card').forEach(row => {
             const rowId = row.getAttribute('data-id');
             const isSel = rowId && selectedProductIds.has(rowId);
+            row.classList.toggle('ux-selected', Boolean(isSel));
             if (row.tagName === 'TR') {
-                row.style.background = isSel ? 'rgba(0,0,0,0.035)' : '';
+                row.style.background = isSel ? 'var(--pl-plat-bg, #F1F4F8)' : '';
             } else {
-                row.style.borderColor = isSel ? '#18181B' : '';
-                row.style.background = isSel ? 'rgba(0,0,0,0.02)' : '';
+                row.style.borderColor = isSel ? 'var(--pl-plat-border, #52525B)' : '';
+                row.style.background = isSel ? 'var(--pl-plat-bg, #F1F4F8)' : '';
             }
         });
 
-        // During multi-select mode: Hide individual row action buttons (View, Edit, Duplicate, Delete) in table & large list to keep focus on batch operations!
-        container.querySelectorAll('button.view-prd, .edit-prd, .dup-prd, .del-prd, .restricted-action').forEach(btn => {
-            if (isMulti) {
-                btn.style.display = 'none';
-            } else {
-                btn.style.display = 'inline-flex';
+        // During multi-select mode: Hide borderless quick icons so user focuses on batch bar
+        container.querySelectorAll('.ux-row-actions').forEach(wrap => {
+            if (wrap.dataset.uxEnhanced === '1') {
+                wrap.style.visibility = isMulti ? 'hidden' : 'visible';
+                return;
             }
         });
     }
@@ -2333,7 +2560,7 @@ export const renderProducts = async (container, workspaceId) => {
                         if (activeProductDetail && activeProductDetail.id === id) {
                             renderProductDetailView(fullPrd);
                         }
-                    }).catch(() => {});
+                    }).catch(() => { });
                 }
             }
         };
@@ -2381,7 +2608,7 @@ export const renderProducts = async (container, workspaceId) => {
                     return;
                 }
                 if (e.target.closest('.edit-prd, .dup-prd, .del-prd, .prd-select-chk, .restricted-action')) return;
-                
+
                 // If multi-select mode is active, clicking card toggles selection instead of opening view!
                 if (selectedProductIds.size > 0) {
                     e.preventDefault();
@@ -2420,10 +2647,10 @@ export const renderProducts = async (container, workspaceId) => {
                 const prd = activeProducts.find(p => p.id === id);
                 if (prd) {
                     const isCreatorSelf = (prd.creatorId && (
-                        prd.creatorId === currentUser.uid || 
+                        prd.creatorId === currentUser.uid ||
                         (currentUser.email && prd.creatorId.toLowerCase() === (currentUser.email || '').toLowerCase())
                     )) || (prd.createdBy && (
-                        prd.createdBy === currentUser.uid || 
+                        prd.createdBy === currentUser.uid ||
                         (currentUser.email && prd.createdBy.toLowerCase() === (currentUser.email || '').toLowerCase())
                     ));
 
@@ -2560,10 +2787,10 @@ export const renderProducts = async (container, workspaceId) => {
                 const prd = activeProducts.find(p => p.id === id);
                 if (prd) {
                     const isCreatorSelf = (prd.creatorId && (
-                        prd.creatorId === currentUser.uid || 
+                        prd.creatorId === currentUser.uid ||
                         (currentUser.email && prd.creatorId.toLowerCase() === (currentUser.email || '').toLowerCase())
                     )) || (prd.createdBy && (
-                        prd.createdBy === currentUser.uid || 
+                        prd.createdBy === currentUser.uid ||
                         (currentUser.email && prd.createdBy.toLowerCase() === (currentUser.email || '').toLowerCase())
                     ));
 
@@ -2964,7 +3191,7 @@ export const renderProducts = async (container, workspaceId) => {
                                         if (codes && codes.length > 0 && codes[0].rawValue) {
                                             applyCode(codes[0].rawValue);
                                         }
-                                    } catch (err) {}
+                                    } catch (err) { }
                                 }
                             }, 450);
                         } catch (e) {
@@ -3113,7 +3340,7 @@ export const renderProducts = async (container, workspaceId) => {
                         </div>
                         <div style="font-family: monospace; font-size: 0.82rem; font-weight: 700; color: #18181B; background: #FAFAFA; padding: 0.45rem 0.65rem; border-radius: 6px; border: 1px solid #E4E4E7; display:flex; align-items:center; justify-content:space-between;">
                             <span>Sample: <strong>${escapeHtml(sample)}</strong></span>
-                            <span style="font-size:0.72rem; color:#71717A; white-space:nowrap;">Select &rarr;</span>
+                            <span style="font-size:0.72rem; color:#71717A; white-space:nowrap;">Select ;</span>
                         </div>
                     </div>
                 `;
@@ -3125,7 +3352,7 @@ export const renderProducts = async (container, workspaceId) => {
                     let tmpl = null;
                     try {
                         tmpl = await codeService.getTemplateById(targetId);
-                    } catch (e) {}
+                    } catch (e) { }
                     if (!tmpl) {
                         tmpl = templates.find(t => t.id === targetId);
                     }
@@ -3164,7 +3391,7 @@ export const renderProducts = async (container, workspaceId) => {
         const row = document.createElement('div');
         row.className = 'prd-variation-item-row';
         row.style.cssText = 'display:flex; flex-direction:column; gap:0.6rem; background:#FFFFFF; padding:0.85rem 1rem; border-radius:12px; border:1.5px solid var(--border-color); box-shadow:0 1px 3px rgba(0,0,0,0.02); transition:all 0.15s ease;';
-        
+
         row.innerHTML = `
             <!-- Row 1: Variation Name -->
             <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
@@ -3342,40 +3569,48 @@ export const renderProducts = async (container, workspaceId) => {
             renderProductList();
         });
 
-        // 1. Layout & Theme Drawer Controls (per User Request)
+        // 1. Layout & Theme Drawer Controls — portal to document.body so blur covers left sidebar
+        const drawerEl = container.querySelector('#prd-layout-drawer');
+        const overlayEl = container.querySelector('#prd-layout-drawer-overlay');
+        document.querySelectorAll('body > #prd-layout-drawer, body > #prd-layout-drawer-overlay').forEach(node => {
+            if (node !== drawerEl && node !== overlayEl) node.remove();
+        });
+        if (overlayEl && overlayEl.parentElement !== document.body) {
+            document.body.appendChild(overlayEl);
+        }
+        if (drawerEl && drawerEl.parentElement !== document.body) {
+            document.body.appendChild(drawerEl);
+        }
+
         const openLayoutDrawer = () => {
-            const drawer = container.querySelector('#prd-layout-drawer');
-            const overlay = container.querySelector('#prd-layout-drawer-overlay');
-            if (drawer && overlay) {
-                drawer.style.display = 'flex';
-                overlay.style.display = 'block';
+            if (drawerEl && overlayEl) {
+                drawerEl.style.display = 'flex';
+                overlayEl.style.display = 'block';
                 setTimeout(() => {
-                    drawer.classList.add('open');
-                    overlay.classList.add('open');
+                    drawerEl.classList.add('open');
+                    overlayEl.classList.add('open');
                 }, 10);
             }
         };
 
         const closeLayoutDrawer = () => {
-            const drawer = container.querySelector('#prd-layout-drawer');
-            const overlay = container.querySelector('#prd-layout-drawer-overlay');
-            if (drawer && overlay) {
-                drawer.classList.remove('open');
-                overlay.classList.remove('open');
+            if (drawerEl && overlayEl) {
+                drawerEl.classList.remove('open');
+                overlayEl.classList.remove('open');
                 setTimeout(() => {
-                    drawer.style.display = 'none';
-                    overlay.style.display = 'none';
+                    drawerEl.style.display = 'none';
+                    overlayEl.style.display = 'none';
                 }, 280);
             }
         };
 
         container.querySelector('#btn-open-layout-drawer')?.addEventListener('click', openLayoutDrawer);
-        container.querySelector('#prd-layout-drawer-close')?.addEventListener('click', closeLayoutDrawer);
-        container.querySelector('#prd-layout-drawer-overlay')?.addEventListener('click', closeLayoutDrawer);
+        drawerEl?.querySelector('#prd-layout-drawer-close')?.addEventListener('click', closeLayoutDrawer);
+        overlayEl?.addEventListener('click', closeLayoutDrawer);
 
         // 2. Theme Selection inside Drawer
         const currentTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('pricelister_theme') || 'monochrome';
-        container.querySelectorAll('.prd-theme-btn').forEach(btn => {
+        drawerEl?.querySelectorAll('.prd-theme-btn').forEach(btn => {
             const th = btn.getAttribute('data-theme');
             if (th === currentTheme) {
                 btn.style.borderColor = '#0f172a';
@@ -3385,7 +3620,7 @@ export const renderProducts = async (container, workspaceId) => {
             btn.addEventListener('click', () => {
                 document.documentElement.setAttribute('data-theme', th);
                 localStorage.setItem('pricelister_theme', th);
-                container.querySelectorAll('.prd-theme-btn').forEach(b => {
+                drawerEl?.querySelectorAll('.prd-theme-btn').forEach(b => {
                     const isActive = (b.getAttribute('data-theme') === th);
                     b.style.borderColor = isActive ? '#0f172a' : '#cbd5e1';
                     b.style.background = isActive ? '#f8fafc' : '#ffffff';
@@ -3395,14 +3630,14 @@ export const renderProducts = async (container, workspaceId) => {
             });
         });
 
-        // 3. Layout Selector (Inside Drawer: 7 Layout Modes)
-        container.querySelectorAll('.prd-layout-pill-btn').forEach(btn => {
+        // 3. Layout Selector (Inside Drawer: 8 Layout Modes)
+        drawerEl?.querySelectorAll('.prd-layout-pill-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const layout = e.currentTarget.getAttribute('data-layout');
                 if (layout) {
                     currentLayout = layout;
                     localStorage.setItem('pricelister_product_layout', layout);
-                    container.querySelectorAll('.prd-layout-pill-btn').forEach(b => b.classList.remove('active'));
+                    drawerEl?.querySelectorAll('.prd-layout-pill-btn').forEach(b => b.classList.remove('active'));
                     e.currentTarget.classList.add('active');
 
                     const labelEl = container.querySelector('#current-layout-label');
@@ -4208,7 +4443,7 @@ export const renderProducts = async (container, workspaceId) => {
                     if (data.upcCode) {
                         try {
                             await codeService.commitReservedCode(data.upcCode, id || 'catalog');
-                        } catch (e) {}
+                        } catch (e) { }
                     }
                     showAlert.success('Product added');
                 }
@@ -4270,8 +4505,8 @@ export const renderProducts = async (container, workspaceId) => {
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
                 ${prdWindowState.hasMore
-                    ? `<button type="button" id="btn-prd-load-next-window" ${prdWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${prdWindowState.loading ? 'Loading...' : 'Load More'}</button>`
-                    : `<span style="font-size:11px; font-weight:600; color:#16a34a;">All products loaded</span>`}
+                ? `<button type="button" id="btn-prd-load-next-window" ${prdWindowState.loading ? 'disabled' : ''} style="height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--text-primary, #09090b); background:var(--text-primary, #09090b); color:var(--bg-card, #ffffff); font-size:11px; font-weight:700; cursor:pointer;">${prdWindowState.loading ? 'Loading...' : 'Load More'}</button>`
+                : `<span style="font-size:11px; font-weight:600; color:#16a34a;">All products loaded</span>`}
             </div>
         `;
         bar.querySelector('#btn-prd-load-next-window')?.addEventListener('click', async () => {
