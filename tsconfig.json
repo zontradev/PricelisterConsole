@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -13,8 +13,6 @@
   },
   "include": [
     "types/**/*.d.ts",
-    "js/utils/planTierTheme.js",
-    "js/modules/activationOverlay.js",
-    "js/modules/workers.js"
+    "js/utils/security.js"
   ]
 }

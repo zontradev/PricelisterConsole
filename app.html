@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/css/modern-ui.css">
     <link rel="stylesheet" href="/css/app.css?v=20261125">
     <link rel="stylesheet" href="/css/responsive.css">
+    <link rel="stylesheet" href="/css/mobile-tablet.css">
     
     <!-- Cloud Client Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -737,6 +738,7 @@
     <script type="module">
         import { initAuthHandler } from './js/auth-handler.js';
         import { initWorkspace } from './js/workspace.js';
+        import { initMobileNav } from './js/modules/mobileNav.js';
         import { initCustomFontAndLayout, openCriticalBoardModal } from './js/modules/customFontManager.js';
         import { initThemeSystem } from './js/utils/themeManager.js';
         import { initGlobalCustomDatePickers } from './js/utils/customDatePicker.js';
@@ -753,6 +755,7 @@
                 initSyncStatusWidget();
                 await initAuthHandler('app');
                 initWorkspace();
+                initMobileNav();
                 window.addEventListener('pl:workspace-created', () => {
                     setTimeout(() => { checkAndPlayPendingActivation().catch(() => {}); }, 250);
                 });

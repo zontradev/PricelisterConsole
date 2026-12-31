@@ -1,0 +1,668 @@
+/* ==========================================================================
+   PRICELISTER — DEDICATED MOBILE & TABLET UI + CUSTOM NAVIGATION
+   Strictly scoped to mobile & tablet (<= 1024px). Desktop is untouched.
+   Neutral Platinum (#F4F5F6) aesthetic · Brand red active indicator
+   ========================================================================== */
+
+/* Desktop (> 1024px): keep all mobile-only navigation hidden */
+@media (min-width: 1025px) {
+    #pl-mobile-topbar,
+    #pl-mobile-bottom-nav,
+    #pl-mobile-more-sheet,
+    #pl-mobile-more-backdrop {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   MOBILE & TABLET SHELL (max-width: 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+    /* Hide desktop topbar on mobile/tablet and show native app header */
+    #app-topbar,
+    .topbar {
+        display: none !important;
+    }
+
+    /* Full-width content area with bottom nav clearance */
+    .main-content {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .workspace-area {
+        padding: 0.75rem 0.9rem calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Smooth off-canvas drawer on tablets as well */
+    .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: 288px !important;
+        max-width: 84vw !important;
+        height: 100% !important;
+        transform: translateX(0);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        z-index: 1200 !important;
+        box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18) !important;
+    }
+
+    #app-shell.sidebar-collapsed .sidebar {
+        transform: translateX(-100%) !important;
+        width: 288px !important;
+    }
+
+    .sidebar-backdrop {
+        display: block !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(15, 23, 42, 0.32) !important;
+        backdrop-filter: blur(2px) !important;
+        -webkit-backdrop-filter: blur(2px) !important;
+        z-index: 1150 !important;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.24s ease !important;
+    }
+
+    #app-shell:not(.sidebar-collapsed) .sidebar-backdrop {
+        pointer-events: auto !important;
+        opacity: 1 !important;
+    }
+
+    /* ------------------------------------------------------------------
+       NATIVE MOBILE TOP BAR
+       ------------------------------------------------------------------ */
+    #pl-mobile-topbar {
+        position: sticky;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(56px + env(safe-area-inset-top, 0px));
+        padding: env(safe-area-inset-top, 0px) 0.9rem 0;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-bottom: 1px solid #e6e8ec;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        z-index: 950;
+        box-sizing: border-box;
+    }
+
+    .pl-m-top-left {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 0;
+    }
+
+    .pl-m-icon-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #18181b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        padding: 0;
+        transition: background-color 0.16s ease;
+    }
+
+    .pl-m-icon-btn:active {
+        background: #F4F5F6;
+    }
+
+    .pl-m-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        text-decoration: none;
+        color: #09090b;
+        font-weight: 800;
+        font-size: 1.05rem;
+        letter-spacing: -0.025em;
+        white-space: nowrap;
+    }
+
+    .pl-m-brand img {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        object-fit: contain;
+        display: block;
+    }
+
+    .pl-m-top-right {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        flex-shrink: 0;
+    }
+
+    .pl-m-demo-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #fef9c3;
+        border: 1px solid #fde047;
+        color: #854d0e;
+        font-size: 0.68rem;
+        font-weight: 700;
+        margin-right: 0.2rem;
+        white-space: nowrap;
+    }
+
+    .pl-m-avatar-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1.5px solid #e2e8f0;
+        background: #18181b;
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        position: relative;
+        overflow: visible;
+        padding: 0;
+        margin-left: 0.15rem;
+    }
+
+    .pl-m-avatar-btn img {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .pl-m-avatar-dot {
+        position: absolute;
+        bottom: -1px;
+        right: -1px;
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: #10b981;
+        border: 2px solid #ffffff;
+    }
+
+    /* Compact breadcrumb trail right below mobile top bar */
+    .pl-m-crumb {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #64748b;
+        padding: 0.45rem 0.2rem 0.1rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ------------------------------------------------------------------
+       NATIVE BOTTOM NAVIGATION BAR (5 Tabs + Top Brand Red Active Bar)
+       ------------------------------------------------------------------ */
+    #pl-mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-top: 1px solid #e4e6e9;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        padding: 0 0.25rem env(safe-area-inset-bottom, 0px);
+        z-index: 960;
+        box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.04);
+        transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    #pl-mobile-bottom-nav.is-keyboard-hidden {
+        transform: translateY(110%);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .pl-m-nav-item {
+        position: relative;
+        height: 60px;
+        border: none;
+        background: transparent;
+        color: #52525b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 0.67rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        text-decoration: none;
+        padding: 4px 2px;
+        transition: color 0.16s ease, background-color 0.16s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .pl-m-nav-item::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 16%;
+        right: 16%;
+        height: 2.5px;
+        border-radius: 0 0 4px 4px;
+        background: #991b1b;
+        transform: scaleX(0);
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pl-m-nav-item.active {
+        color: #991b1b;
+        font-weight: 700;
+    }
+
+    .pl-m-nav-item.active::before {
+        transform: scaleX(1);
+    }
+
+    .pl-m-nav-item:active {
+        background: #F4F5F6;
+    }
+
+    /* ------------------------------------------------------------------
+       MORE BOTTOM SHEET DRAWER
+       ------------------------------------------------------------------ */
+    #pl-mobile-more-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.34);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        z-index: 1090;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.24s ease;
+    }
+
+    #pl-mobile-more-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    #pl-mobile-more-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1100;
+        background: #ffffff;
+        border-radius: 22px 22px 0 0;
+        border-top: 1px solid #e4e6e9;
+        box-shadow: 0 -18px 48px rgba(15, 23, 42, 0.14);
+        padding: 0.6rem 1rem calc(22px + env(safe-area-inset-bottom, 0px));
+        max-height: 78vh;
+        overflow-y: auto;
+        transform: translateY(105%);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        box-sizing: border-box;
+    }
+
+    #pl-mobile-more-sheet.open {
+        transform: translateY(0);
+    }
+
+    .pl-m-sheet-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: #d4d4d8;
+        margin: 0 auto 0.85rem;
+    }
+
+    .pl-m-sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 0.25rem 0.75rem;
+        border-bottom: 1px solid #f1f5f9;
+        margin-bottom: 0.85rem;
+    }
+
+    .pl-m-sheet-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #09090b;
+    }
+
+    .pl-m-sheet-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #e4e6e9;
+        background: #F4F5F6;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .pl-m-sheet-group {
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #64748b;
+        margin: 0.85rem 0 0.45rem 0.2rem;
+    }
+
+    .pl-m-sheet-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.55rem;
+    }
+
+    .pl-m-sheet-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.42rem;
+        padding: 0.82rem 0.45rem;
+        border-radius: 12px;
+        border: 1px solid #e6e8ec;
+        background: #F4F5F6;
+        color: #18181b;
+        text-decoration: none;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.25;
+        transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .pl-m-sheet-tile:active {
+        background: #e9ebee;
+        border-color: #cbd5e1;
+    }
+
+    .pl-m-sheet-tile.active {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #991b1b;
+    }
+
+    /* ------------------------------------------------------------------
+       DASHBOARD & EXECUTIVE SUMMARY MOBILE/TABLET REFINEMENT
+       ------------------------------------------------------------------ */
+    .quantum-dash-container {
+        padding: 0.25rem 0 1.75rem !important;
+        gap: 1rem !important;
+    }
+
+    .quantum-header-bar {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 0.65rem !important;
+        padding-bottom: 0.75rem !important;
+    }
+
+    .quantum-brand-title {
+        font-size: 1.38rem !important;
+        line-height: 1.2 !important;
+    }
+
+    .quantum-brand-subtitle {
+        font-size: 0.78rem !important;
+    }
+
+    .quantum-toolbar-group {
+        width: 100%;
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+
+    .quantum-toolbar-group::-webkit-scrollbar {
+        display: none;
+    }
+
+    .quantum-toolbar-group .quantum-btn {
+        min-height: 36px;
+        flex-shrink: 0;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 9px !important;
+    }
+
+    /* Executive Summary: Exact 2-column KPI grid & Neutral Platinum pills */
+    .pl-an-wrap {
+        padding: 1rem !important;
+        border-radius: 16px !important;
+        gap: 0.9rem !important;
+    }
+
+    .pl-an-head {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+        padding-bottom: 0.75rem !important;
+    }
+
+    .pl-an-controls {
+        width: 100%;
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
+    }
+
+    .pl-an-seg {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .pl-an-seg::-webkit-scrollbar {
+        display: none;
+    }
+
+    .pl-an-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.65rem !important;
+    }
+
+    .pl-an-kpi {
+        padding: 0.82rem 0.88rem !important;
+        border-radius: 12px !important;
+        background: #ffffff !important;
+        border: 1px solid #e6e8ec !important;
+    }
+
+    .pl-an-kpi-lbl {
+        font-size: 0.62rem !important;
+        letter-spacing: 0.04em !important;
+    }
+
+    .pl-an-kpi-val {
+        font-size: 1.08rem !important;
+        line-height: 1.2 !important;
+    }
+
+    .pl-an-kpi-sub {
+        font-size: 0.68rem !important;
+    }
+
+    .pl-an-grid-2 {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 0.75rem !important;
+    }
+
+    .pl-an-card {
+        padding: 0.95rem 1rem !important;
+        border-radius: 12px !important;
+    }
+
+    /* Multi-Level Executive Analysis Ribbon: 2-col on phone, 3-col on tablet */
+    .exec-ml-ribbon {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .exec-ml-cell {
+        padding: 0.85rem 0.9rem !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+    }
+
+    .exec-ml-cell-value {
+        font-size: 1.1rem !important;
+    }
+
+    .exec-ml-body {
+        padding: 0.95rem !important;
+    }
+
+    .exec-ml-metrics-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.85rem !important;
+    }
+
+    /* Scrollable tab strips on mobile/tablet so buttons never wrap into tall clutter */
+    .chart-mode-tabs,
+    .chart-calc-toggles,
+    .geo-style-tabs,
+    .exec-ml-lens-tabs,
+    .ci-nav-bar,
+    .ci-chips-row {
+        max-width: 100%;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .chart-mode-tabs::-webkit-scrollbar,
+    .chart-calc-toggles::-webkit-scrollbar,
+    .geo-style-tabs::-webkit-scrollbar,
+    .exec-ml-lens-tabs::-webkit-scrollbar,
+    .ci-nav-bar::-webkit-scrollbar,
+    .ci-chips-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .chart-mode-btn,
+    .chart-calc-btn,
+    .geo-style-btn,
+    .exec-ml-lens-btn,
+    .ci-chip {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    /* Live Exact Readout Bar — crisp stacked mobile layout */
+    .pl-exact-readout {
+        padding: 0.8rem 0.9rem !important;
+        gap: 0.65rem !important;
+        background: #F4F5F6 !important;
+    }
+
+    .pl-exact-items {
+        justify-content: flex-start !important;
+        gap: 0.65rem 1.1rem !important;
+        width: 100%;
+    }
+
+    .pl-exact-item {
+        min-width: calc(50% - 0.65rem);
+    }
+
+    /* Geographical Analytics — 1 column on phone, 2 on tablet */
+    #dash-geo-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 0.8rem !important;
+    }
+
+    /* Scope & Control bar popovers stay cleanly inside viewport */
+    .quantum-scope-dialog {
+        left: 0 !important;
+        right: 0 !important;
+        width: calc(100vw - 2rem) !important;
+        max-width: 440px !important;
+    }
+
+    #dash-metric-drawer {
+        left: 0.5rem !important;
+        right: 0.5rem !important;
+        width: auto !important;
+    }
+
+    /* Hide floating desktop-only badges that crowd mobile bottom nav */
+    .pl-sync-floating-widget,
+    #pl-sync-status-widget {
+        bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Business Insights mobile comfort */
+    .ci-scope-toolbar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.65rem !important;
+    }
+
+    .ci-scope-toolbar-right {
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+    }
+
+    .ci-top-bar {
+        gap: 0.65rem !important;
+    }
+}
+
+/* Tablet refinements (681px - 1024px) */
+@media (min-width: 681px) and (max-width: 1024px) {
+    .workspace-area {
+        padding: 1rem 1.25rem calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .pl-an-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    .exec-ml-ribbon {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    #dash-geo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .pl-m-sheet-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .pl-exact-item {
+        min-width: 96px;
+    }
+}
