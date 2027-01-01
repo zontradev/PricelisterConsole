@@ -2,6 +2,7 @@ import { getProductService } from '../services/productService.js';
 import { renderNestedCubesCatalog } from './nestedCubesView.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { getInvoiceService } from '../services/invoiceService.js';
+import { getPeopleService } from '../services/peopleService.js';
 import { serverAnalyticsService, MAX_WINDOW_SIZE } from '../services/serverAnalyticsService.js';
 import { authService } from '../../firebase/auth.js';
 import { getRepoCache } from '../../firebase/firestore.js';
@@ -9,7 +10,7 @@ import { getUserRestrictions } from '../auth-handler.js';
 import { showAlert } from '../alert-handler.js';
 import { storageService } from '../../supabase/storage.js';
 import { openExcelImportModal, openExportModal } from './importExportModal.js';
-import { formatCurrency, getAppCurrencySymbol, formatExactTimestamp, escapeHtml, normalizeProductDate, parseProductDate } from '../utilities.js';
+import { formatCurrency, getAppCurrencySymbol, formatExactTimestamp, escapeHtml, normalizeProductDate, parseProductDate, formatDateByPattern } from '../utilities.js';
 import { openInvoiceViewerModal } from './invoiceViewer.js';
 import { draftManager } from '../services/draftManager.js';
 import { getCodeStudioService } from '../services/codeStudioService.js';
@@ -27,16 +28,25 @@ export const renderProducts = async (container, workspaceId) => {
     const productService = getProductService(effectiveWsId);
     const categoryService = getCategoryService(effectiveWsId);
     const invoiceService = getInvoiceService(effectiveWsId);
+    const peopleService = getPeopleService(effectiveWsId);
     const currentUser = authService.getCurrentUser();
 
     // Pre-populate with cached items for instant first-paint
     const cachedProds = (getRepoCache(`${effectiveWsId}:Products`) || []).filter(p => !p.isArchive);
     const cachedCats = getRepoCache(`${effectiveWsId}:Categories`) || [];
+    const cachedClientProfiles = getRepoCache(`${effectiveWsId}:ClientProfiles`) || [];
+    const cachedBusinessProfiles = getRepoCache(`${effectiveWsId}:BusinessProfiles`) || [];
     let categoriesList = cachedCats;
     let activeProducts = cachedProds;
     let prdWindowState = { active: false, offset: 0, totalCount: cachedProds.length, hasMore: false, loading: false };
     let allInvoices = [];
+    let peopleProfilesList = [...cachedClientProfiles, ...cachedBusinessProfiles];
     let activeProductDetail = null; // When set, renders dedicated analytical Product Detail View
+    let trendCustomStart = '';
+    let trendCustomEnd = '';
+    let trendSeries = { revenue: true, profit: true, units: true };
+    let favCustomerFilter = 'ALL'; // 'ALL' | 'CUSTOMER' | 'CLIENT'
+    let activeDetailTrendRange = '6_MONTHS';
     let currentLayout = localStorage.getItem('pricelister_product_layout') || 'list';
     let currentPage = 1;
     const pageSize = 15;
@@ -52,18 +62,82 @@ export const renderProducts = async (container, workspaceId) => {
         'hexa_octa': '32x32 Cube'
     };
 
-    // Fetch all historical invoices to power real product sales analytics
+    // Fetch all historical invoices & buyer profiles to power real product sales analytics
     async function fetchAllInvoices() {
         try {
-            const [custInvs, busInvs] = await Promise.all([
+            const [custInvs, busInvs, custList, clientList, bizList] = await Promise.all([
                 invoiceService.getAllInvoices(false).catch(() => []),
-                invoiceService.getAllInvoices(true).catch(() => [])
+                invoiceService.getAllInvoices(true).catch(() => []),
+                peopleService.getAllCustomers().catch(() => []),
+                peopleService.getAllClients().catch(() => []),
+                peopleService.getAllBusinesses().catch(() => [])
             ]);
             allInvoices = [...custInvs, ...busInvs];
+            const merged = [
+                ...(Array.isArray(custList) ? custList.map(p => ({ ...p, __profileType: 'CUSTOMER' })) : []),
+                ...(Array.isArray(clientList) ? clientList.map(p => ({ ...p, __profileType: 'CLIENT' })) : []),
+                ...(Array.isArray(bizList) ? bizList.map(p => ({ ...p, __profileType: 'CLIENT' })) : [])
+            ];
+            if (merged.length > 0) peopleProfilesList = merged;
         } catch (e) {
             console.warn("Could not fetch invoices for product analytics:", e);
             allInvoices = [];
         }
+    }
+
+    function resolveBuyerProfile(inv) {
+        if (!inv || !Array.isArray(peopleProfilesList) || peopleProfilesList.length === 0) return null;
+        const candidateIds = [
+            inv.clientId, inv.clientUniqueId, inv.clientDocId,
+            inv.customerId, inv.customerUniqueId, inv.customerDocId,
+            inv.businessId, inv.businessUniqueId, inv.businessDocId,
+            inv.recipientId
+        ].filter(Boolean).map(v => String(v).trim());
+
+        if (candidateIds.length > 0) {
+            const byId = peopleProfilesList.find(p => {
+                if (!p) return false;
+                const pIds = [p.id, p.uniqueId, p.docId].filter(Boolean).map(v => String(v).trim());
+                return candidateIds.some(cid => pIds.includes(cid));
+            });
+            if (byId) return byId;
+        }
+
+        const targetName = String(inv.customerName || inv.clientName || inv.businessName || '').trim().toLowerCase();
+        const targetContact = String(inv.customerNumber || inv.clientPhone || inv.clientEmail || inv.customerEmail || '').trim().toLowerCase();
+        if (targetName || targetContact) {
+            const byMeta = peopleProfilesList.find(p => {
+                if (!p) return false;
+                const pn = String(p.name || p.businessName || p.companyName || '').trim().toLowerCase();
+                const ph = String(p.phone || p.number || p.mobile || p.email || '').trim().toLowerCase();
+                return (targetName && pn && pn === targetName) || (targetContact && ph && ph === targetContact);
+            });
+            if (byMeta) return byMeta;
+        }
+        return null;
+    }
+
+    function getBuyerImageUrl(profile, inv) {
+        return (
+            profile?.imageUrl ||
+            profile?.imageUri ||
+            profile?.photoURL ||
+            profile?.avatar ||
+            profile?.logoUrl ||
+            profile?.logoUri ||
+            inv?.clientImageUrl ||
+            inv?.customerImageUrl ||
+            inv?.clientImage ||
+            inv?.customerImage ||
+            ''
+        );
+    }
+
+    function getBuyerInitials(name) {
+        const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
 
     // Calculate detailed real-time analytics for a specific product
@@ -114,17 +188,43 @@ export const renderProducts = async (container, workspaceId) => {
 
                 const custName = inv.customerName || inv.clientName || inv.businessName || 'Walk-in Customer';
                 const custContact = inv.customerNumber || inv.clientPhone || inv.clientEmail || '';
+                const matchedProfile = resolveBuyerProfile(inv);
+                const buyerImg = getBuyerImageUrl(matchedProfile, inv);
+                const isClientInv = Boolean(
+                    inv.isBusinessInvoice ||
+                    inv.busInvNumber ||
+                    inv.clientId ||
+                    inv.clientUniqueId ||
+                    inv.clientDocId ||
+                    inv.clientName ||
+                    inv.businessName ||
+                    matchedProfile?.isClient === true ||
+                    matchedProfile?.__profileType === 'CLIENT'
+                );
+                const custType = isClientInv ? 'CLIENT' : 'CUSTOMER';
                 const custKey = (custName + '_' + custContact).toLowerCase();
 
                 if (!customerPurchases[custKey]) {
                     customerPurchases[custKey] = {
                         name: custName,
                         contact: custContact,
+                        imageUrl: buyerImg || '',
+                        type: custType,
+                        hasClient: isClientInv,
+                        hasCustomer: !isClientInv,
+                        profileId: matchedProfile?.id || '',
                         totalUnits: 0,
                         totalSpent: 0,
                         lastTimestamp: inv.timestamp || Date.now(),
                         invoicesCount: 0
                     };
+                } else {
+                    if (!customerPurchases[custKey].imageUrl && buyerImg) {
+                        customerPurchases[custKey].imageUrl = buyerImg;
+                    }
+                    if (isClientInv) customerPurchases[custKey].hasClient = true;
+                    else customerPurchases[custKey].hasCustomer = true;
+                    if (customerPurchases[custKey].hasClient) customerPurchases[custKey].type = 'CLIENT';
                 }
                 customerPurchases[custKey].totalUnits += invUnitsForProd;
                 customerPurchases[custKey].totalSpent += invRevForProd;
@@ -158,11 +258,88 @@ export const renderProducts = async (container, workspaceId) => {
         const now = new Date();
         let monthlyTrend = [];
 
-        if (timeRange === 'TODAY') {
+        if (timeRange === 'CUSTOM' && trendCustomStart && trendCustomEnd) {
+            let startD = new Date(trendCustomStart + 'T00:00:00');
+            let endD = new Date(trendCustomEnd + 'T23:59:59.999');
+            if (!isNaN(startD.getTime()) && !isNaN(endD.getTime())) {
+                if (startD > endD) {
+                    const tmp = startD;
+                    startD = new Date(trendCustomEnd + 'T00:00:00');
+                    endD = new Date(trendCustomStart + 'T23:59:59.999');
+                }
+                const spanDays = Math.max(1, Math.ceil((endD.getTime() - startD.getTime()) / (1000 * 60 * 60 * 24)));
+                if (spanDays <= 1) {
+                    for (let h = 0; h < 24; h += 4) {
+                        const slotStart = new Date(startD);
+                        slotStart.setHours(h, 0, 0, 0);
+                        const slotEnd = new Date(startD);
+                        slotEnd.setHours(h + 3, 59, 59, 999);
+                        monthlyTrend.push({
+                            label: `${h.toString().padStart(2, '0')}:00`,
+                            startMs: slotStart.getTime(),
+                            endMs: slotEnd.getTime(),
+                            units: 0, revenue: 0, profit: 0, orders: 0
+                        });
+                    }
+                } else if (spanDays <= 14) {
+                    for (let i = 0; i < spanDays; i++) {
+                        const dayStart = new Date(startD.getTime() + i * 86400000);
+                        dayStart.setHours(0, 0, 0, 0);
+                        const dayEnd = new Date(dayStart);
+                        dayEnd.setHours(23, 59, 59, 999);
+                        monthlyTrend.push({
+                            label: dayStart.toLocaleDateString('default', { month: 'short', day: 'numeric' }),
+                            startMs: dayStart.getTime(),
+                            endMs: dayEnd.getTime(),
+                            units: 0, revenue: 0, profit: 0, orders: 0
+                        });
+                    }
+                } else if (spanDays <= 95) {
+                    const bucketCount = Math.min(12, Math.max(6, Math.ceil(spanDays / 7)));
+                    const stepMs = (endD.getTime() - startD.getTime()) / bucketCount;
+                    for (let i = 0; i < bucketCount; i++) {
+                        const bStart = startD.getTime() + i * stepMs;
+                        const bEnd = (i === bucketCount - 1) ? endD.getTime() : (bStart + stepMs - 1);
+                        const lbl = new Date(bStart).toLocaleDateString('default', { month: 'short', day: 'numeric' });
+                        monthlyTrend.push({
+                            label: lbl,
+                            startMs: bStart,
+                            endMs: bEnd,
+                            units: 0, revenue: 0, profit: 0, orders: 0
+                        });
+                    }
+                } else {
+                    const cursor = new Date(startD.getFullYear(), startD.getMonth(), 1);
+                    const lastMonth = new Date(endD.getFullYear(), endD.getMonth(), 1);
+                    while (cursor <= lastMonth && monthlyTrend.length < 24) {
+                        const bStart = new Date(cursor.getFullYear(), cursor.getMonth(), 1).getTime();
+                        const bEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0, 23, 59, 59, 999).getTime();
+                        monthlyTrend.push({
+                            label: cursor.toLocaleDateString('default', { month: 'short', year: '2-digit' }),
+                            startMs: Math.max(bStart, startD.getTime()),
+                            endMs: Math.min(bEnd, endD.getTime()),
+                            units: 0, revenue: 0, profit: 0, orders: 0
+                        });
+                        cursor.setMonth(cursor.getMonth() + 1);
+                    }
+                }
+                matchedInvoicesWithItems.forEach(entry => {
+                    const ts = Number(entry.timestamp) || 0;
+                    if (ts < startD.getTime() || ts > endD.getTime()) return;
+                    const slot = monthlyTrend.find(s => ts >= s.startMs && ts <= s.endMs);
+                    if (slot) {
+                        slot.units += entry.unitsSold;
+                        slot.revenue += entry.revenue;
+                        slot.profit += entry.profit;
+                        slot.orders = (slot.orders || 0) + 1;
+                    }
+                });
+            }
+        } else if (timeRange === 'TODAY') {
             // Hourly breakdown for today
             for (let h = 0; h < 24; h += 4) {
                 const label = `${h.toString().padStart(2, '0')}:00`;
-                monthlyTrend.push({ label, hour: h, units: 0, revenue: 0, profit: 0 });
+                monthlyTrend.push({ label, hour: h, units: 0, revenue: 0, profit: 0, orders: 0 });
             }
             const todayStr = now.toDateString();
             matchedInvoicesWithItems.forEach(entry => {
@@ -174,6 +351,7 @@ export const renderProducts = async (container, workspaceId) => {
                         slot.units += entry.unitsSold;
                         slot.revenue += entry.revenue;
                         slot.profit += entry.profit;
+                        slot.orders = (slot.orders || 0) + 1;
                     }
                 }
             });
@@ -187,7 +365,8 @@ export const renderProducts = async (container, workspaceId) => {
                     dateStr: d.toDateString(),
                     units: 0,
                     revenue: 0,
-                    profit: 0
+                    profit: 0,
+                    orders: 0
                 });
             }
             matchedInvoicesWithItems.forEach(entry => {
@@ -197,6 +376,7 @@ export const renderProducts = async (container, workspaceId) => {
                     slot.units += entry.unitsSold;
                     slot.revenue += entry.revenue;
                     slot.profit += entry.profit;
+                    slot.orders = (slot.orders || 0) + 1;
                 }
             });
         } else if (timeRange === '1_YEAR') {
@@ -209,7 +389,8 @@ export const renderProducts = async (container, workspaceId) => {
                     month: d.getMonth(),
                     units: 0,
                     revenue: 0,
-                    profit: 0
+                    profit: 0,
+                    orders: 0
                 });
             }
             matchedInvoicesWithItems.forEach(entry => {
@@ -221,6 +402,7 @@ export const renderProducts = async (container, workspaceId) => {
                     slot.units += entry.unitsSold;
                     slot.revenue += entry.revenue;
                     slot.profit += entry.profit;
+                    slot.orders = (slot.orders || 0) + 1;
                 }
             });
         } else {
@@ -233,7 +415,8 @@ export const renderProducts = async (container, workspaceId) => {
                     month: d.getMonth(),
                     units: 0,
                     revenue: 0,
-                    profit: 0
+                    profit: 0,
+                    orders: 0
                 });
             }
             matchedInvoicesWithItems.forEach(entry => {
@@ -245,9 +428,37 @@ export const renderProducts = async (container, workspaceId) => {
                     slot.units += entry.unitsSold;
                     slot.revenue += entry.revenue;
                     slot.profit += entry.profit;
+                    slot.orders = (slot.orders || 0) + 1;
                 }
             });
         }
+
+        // Broad range summary metrics for the Sales & Revenue Trend header strip
+        const rangeRevenue = monthlyTrend.reduce((acc, s) => acc + (s.revenue || 0), 0);
+        const rangeProfit = monthlyTrend.reduce((acc, s) => acc + (s.profit || 0), 0);
+        const rangeUnits = monthlyTrend.reduce((acc, s) => acc + (s.units || 0), 0);
+        const rangeOrders = monthlyTrend.reduce((acc, s) => acc + (s.orders || 0), 0);
+        const rangeMargin = rangeRevenue > 0 ? ((rangeProfit / rangeRevenue) * 100) : 0;
+        const avgPeriodRevenue = monthlyTrend.length > 0 ? (rangeRevenue / monthlyTrend.length) : 0;
+        const peakSlot = monthlyTrend.reduce((best, s) => (!best || (s.revenue || 0) > (best.revenue || 0)) ? s : best, null);
+        const halfIdx = Math.floor(monthlyTrend.length / 2);
+        const firstHalfRev = monthlyTrend.slice(0, halfIdx).reduce((a, b) => a + (b.revenue || 0), 0);
+        const secondHalfRev = monthlyTrend.slice(halfIdx).reduce((a, b) => a + (b.revenue || 0), 0);
+        const revGrowthPct = firstHalfRev > 0
+            ? Math.round(((secondHalfRev - firstHalfRev) / firstHalfRev) * 100)
+            : (secondHalfRev > 0 ? 100 : 0);
+
+        const rangeSummary = {
+            rangeRevenue,
+            rangeProfit,
+            rangeUnits,
+            rangeOrders,
+            rangeMargin: Math.round(rangeMargin * 10) / 10,
+            avgPeriodRevenue,
+            peakLabel: peakSlot && peakSlot.revenue > 0 ? peakSlot.label : '—',
+            peakRevenue: peakSlot ? (peakSlot.revenue || 0) : 0,
+            revGrowthPct
+        };
 
         // Market Demand & Inventory Velocity Analysis
         // Average units sold per month over recent window
@@ -308,6 +519,7 @@ export const renderProducts = async (container, workspaceId) => {
             lastSale,
             topCustomers,
             monthlyTrend,
+            rangeSummary,
             demandRating,
             demandBadgeClass,
             monthlyVelocity: Math.round(monthlyVelocity * 10) / 10,
@@ -426,8 +638,8 @@ export const renderProducts = async (container, workspaceId) => {
             badgeStyle = 'background:#ECFDF5; color:#047857; border:1.5px solid #10B981;';
         }
 
-        const mfgFormatted = mfgTime ? new Date(mfgTime).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not Set';
-        const expFormatted = expTime ? new Date(expTime).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not Set';
+        const mfgFormatted = mfgTime ? formatDateByPattern(mfgTime) : 'Not Set';
+        const expFormatted = expTime ? formatDateByPattern(expTime) : 'Not Set';
 
         return {
             hasDates: true,
@@ -444,74 +656,432 @@ export const renderProducts = async (container, workspaceId) => {
         };
     };
 
-    // Helper: Generate Smooth Interactive SVG Curve Area Chart (Pure Enterprise Monochrome)
-    const generateProductTrendSvg = (monthlyTrend) => {
-        const width = 640;
-        const height = 200;
-        const padding = { top: 20, right: 30, bottom: 35, left: 50 };
+    // Helper: Generate Broad Multi-Series Blue Analytics SVG Chart with Grey Dotted Reference Margins
+    const generateProductTrendSvg = (monthlyTrend, options = {}) => {
+        const {
+            showRevenue = true,
+            showProfit = true,
+            showUnits = true,
+            hideProfit = false
+        } = options;
+        const canShowProfit = showProfit && !hideProfit;
+        const safeTrend = (Array.isArray(monthlyTrend) && monthlyTrend.length > 0)
+            ? monthlyTrend
+            : [{ label: 'Now', revenue: 0, profit: 0, units: 0, orders: 0 }];
 
-        const maxRev = Math.max(...monthlyTrend.map(m => m.revenue), 100);
+        const width = Math.max(760, safeTrend.length * 92 + 120);
+        const height = 250;
+        const padding = { top: 24, right: 54, bottom: 38, left: 66 };
+
+        const maxRevVal = Math.max(
+            ...safeTrend.map(m => Math.max(showRevenue ? (m.revenue || 0) : 0, canShowProfit ? (m.profit || 0) : 0)),
+            100
+        );
+        const maxRev = maxRevVal * 1.12; // Headroom so peaks don't touch top border
+        const maxUnits = Math.max(...safeTrend.map(m => m.units || 0), 4) * 1.25;
         const chartW = width - padding.left - padding.right;
         const chartH = height - padding.top - padding.bottom;
+        const avgRev = safeTrend.reduce((a, b) => a + (b.revenue || 0), 0) / (safeTrend.length || 1);
+        const avgY = padding.top + chartH - ((avgRev / maxRev) * chartH);
 
-        const points = monthlyTrend.map((d, i) => {
-            const x = padding.left + (i * (chartW / (monthlyTrend.length - 1 || 1)));
-            const y = padding.top + chartH - ((d.revenue / maxRev) * chartH);
-            return { x, y, ...d };
+        const stepX = safeTrend.length > 1 ? (chartW / (safeTrend.length - 1)) : 0;
+        const barW = Math.min(28, Math.max(10, (chartW / Math.max(safeTrend.length, 1)) * 0.42));
+
+        const points = safeTrend.map((d, i) => {
+            const x = safeTrend.length > 1
+                ? padding.left + (i * stepX)
+                : padding.left + chartW / 2;
+            const yRev = padding.top + chartH - (((d.revenue || 0) / maxRev) * chartH);
+            const yProf = padding.top + chartH - ((Math.max(0, d.profit || 0) / maxRev) * chartH);
+            const barH = ((d.units || 0) / maxUnits) * chartH;
+            const yBar = padding.top + chartH - barH;
+            const marginPct = (d.revenue || 0) > 0 ? Math.round(((d.profit || 0) / d.revenue) * 100) : 0;
+            return { x, yRev, yProf, barH, yBar, marginPct, ...d };
         });
 
-        const lineD = points.reduce((acc, p, i, arr) => {
-            if (i === 0) return `M ${p.x} ${p.y}`;
+        const buildSmoothPath = (pts, yKey) => pts.reduce((acc, p, i, arr) => {
+            if (i === 0) return `M ${p.x.toFixed(1)} ${p[yKey].toFixed(1)}`;
             const prev = arr[i - 1];
-            const cx1 = prev.x + (p.x - prev.x) / 2;
-            const cy1 = prev.y;
-            const cx2 = prev.x + (p.x - prev.x) / 2;
-            const cy2 = p.y;
-            return `${acc} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${p.x} ${p.y}`;
+            const cx1 = (prev.x + (p.x - prev.x) / 2).toFixed(1);
+            const cy1 = prev[yKey].toFixed(1);
+            const cx2 = (prev.x + (p.x - prev.x) / 2).toFixed(1);
+            const cy2 = p[yKey].toFixed(1);
+            return `${acc} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${p.x.toFixed(1)} ${p[yKey].toFixed(1)}`;
         }, '');
 
-        const areaD = `${lineD} L ${points[points.length - 1].x} ${height - padding.bottom} L ${points[0].x} ${height - padding.bottom} Z`;
+        const revLineD = buildSmoothPath(points, 'yRev');
+        const revAreaD = `${revLineD} L ${points[points.length - 1].x.toFixed(1)} ${(height - padding.bottom).toFixed(1)} L ${points[0].x.toFixed(1)} ${(height - padding.bottom).toFixed(1)} Z`;
+        const profLineD = buildSmoothPath(points, 'yProf');
+
+        const yTicks = [0, 0.25, 0.5, 0.75, 1];
+        const compactMoney = (val) => {
+            if (val >= 1000000) return `${getAppCurrencySymbol()}${(val / 1000000).toFixed(1)}M`;
+            if (val >= 1000) return `${getAppCurrencySymbol()}${(val / 1000).toFixed(1)}k`;
+            return formatCurrency(val);
+        };
 
         return `
-            <svg viewBox="0 0 ${width} ${height}" style="width:100%; height:auto; overflow:visible; display:block;">
-                <defs>
-                    <linearGradient id="prdGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#18181B" stop-opacity="0.22" />
-                        <stop offset="100%" stop-color="#18181B" stop-opacity="0.01" />
-                    </linearGradient>
-                </defs>
-                
-                <!-- Grid Lines -->
-                <line x1="${padding.left}" y1="${padding.top}" x2="${width - padding.right}" y2="${padding.top}" stroke="rgba(0,0,0,0.06)" stroke-dasharray="4" />
-                <line x1="${padding.left}" y1="${padding.top + chartH / 2}" x2="${width - padding.right}" y2="${padding.top + chartH / 2}" stroke="rgba(0,0,0,0.06)" stroke-dasharray="4" />
-                <line x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}" stroke="rgba(0,0,0,0.12)" />
+            <div class="prd-trend-scroll-viewport" title="Right-click and drag to move horizontally" style="position:relative; width:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; user-select:none; padding-bottom:6px; scrollbar-width:thin; scrollbar-color:#CBD5E1 transparent;">
+                <div class="prd-trend-svg-wrap" style="position:relative; width:${width}px; min-width:100%;">
+                    <svg viewBox="0 0 ${width} ${height}" class="prd-trend-svg" style="width:${width}px; min-width:100%; height:auto; overflow:visible; display:block;">
+                    <defs>
+                        <linearGradient id="prdRevBlueGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#2563EB" stop-opacity="0.22" />
+                            <stop offset="65%" stop-color="#3B82F6" stop-opacity="0.06" />
+                            <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.0" />
+                        </linearGradient>
+                        <linearGradient id="prdBarBlueGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.38" />
+                            <stop offset="100%" stop-color="#93C5FD" stop-opacity="0.10" />
+                        </linearGradient>
+                    </defs>
 
-                <!-- Y-Axis Values -->
-                <text x="${padding.left - 8}" y="${padding.top + 4}" font-size="10" fill="#71717A" text-anchor="end" font-weight="600">${formatCurrency(maxRev)}</text>
-                <text x="${padding.left - 8}" y="${padding.top + chartH / 2 + 4}" font-size="10" fill="#71717A" text-anchor="end">${formatCurrency(maxRev / 2)}</text>
-                <text x="${padding.left - 8}" y="${height - padding.bottom + 4}" font-size="10" fill="#71717A" text-anchor="end">0</text>
+                    <!-- Grey Dotted Reference Plot Margin Border -->
+                    <rect x="${padding.left}" y="${padding.top}" width="${chartW}" height="${chartH}" rx="8"
+                        fill="rgba(241, 245, 249, 0.35)"
+                        stroke="#94A3B8" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.65" />
 
-                <!-- Area Fill (Pure Monochrome Fade) -->
-                <path d="${areaD}" fill="url(#prdGrad)" />
+                    <!-- Horizontal Grey Dotted Reference Grid Lines & Left Y-Axis Labels -->
+                    ${yTicks.map(t => {
+                        const y = padding.top + chartH - (t * chartH);
+                        const val = t * maxRev;
+                        return `
+                            <line x1="${padding.left}" y1="${y.toFixed(1)}" x2="${width - padding.right}" y2="${y.toFixed(1)}"
+                                stroke="#CBD5E1" stroke-width="${t === 0 ? '1.1' : '0.9'}" stroke-dasharray="${t === 0 ? 'none' : '3 4'}" stroke-opacity="0.8" />
+                            <text x="${padding.left - 10}" y="${(y + 3.5).toFixed(1)}" font-size="10" fill="#64748B" text-anchor="end" font-weight="${t === 1 || t === 0.5 ? '700' : '500'}">
+                                ${t === 0 ? '0' : compactMoney(val)}
+                            </text>
+                        `;
+                    }).join('')}
 
-                <!-- Line Curve (Crisp Enterprise Black/Charcoal) -->
-                <path d="${lineD}" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <!-- Right Y-Axis (Units Sold) -->
+                    ${showUnits ? `
+                        <text x="${width - padding.right + 10}" y="${padding.top + 4}" font-size="10" fill="#3B82F6" text-anchor="start" font-weight="700">${Math.round(maxUnits)}u</text>
+                        <text x="${width - padding.right + 10}" y="${padding.top + chartH / 2 + 4}" font-size="10" fill="#60A5FA" text-anchor="start">${Math.round(maxUnits / 2)}u</text>
+                        <text x="${width - padding.right + 10}" y="${height - padding.bottom + 4}" font-size="10" fill="#94A3B8" text-anchor="start">0u</text>
+                    ` : ''}
 
-                <!-- Data Dots & X-Labels -->
-                ${points.map((p) => `
-                    <g class="chart-point-group" style="cursor:pointer;">
-                        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#ffffff" stroke="#18181B" stroke-width="2.5" />
-                        <text x="${p.x}" y="${height - 10}" font-size="11" fill="#71717A" text-anchor="middle" font-weight="600">${p.label}</text>
-                        <title>${p.label}: ${formatCurrency(p.revenue)} (${p.units} units sold, ${formatCurrency(p.profit)} profit)</title>
-                    </g>
-                `).join('')}
-            </svg>
+                    <!-- Vertical Grey Dotted Reference Guides -->
+                    ${points.map(p => `
+                        <line x1="${p.x.toFixed(1)}" y1="${padding.top}" x2="${p.x.toFixed(1)}" y2="${height - padding.bottom}"
+                            stroke="#CBD5E1" stroke-width="0.8" stroke-dasharray="2 5" stroke-opacity="0.55" />
+                    `).join('')}
+
+                    <!-- Units Sold Bars (Soft Translucent Blue) -->
+                    ${showUnits ? points.map(p => p.barH > 0.5 ? `
+                        <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yBar.toFixed(1)}" width="${barW.toFixed(1)}" height="${p.barH.toFixed(1)}" rx="4"
+                            fill="url(#prdBarBlueGrad)" stroke="#60A5FA" stroke-width="0.75" stroke-opacity="0.55" />
+                    ` : '').join('') : ''}
+
+                    <!-- Average Revenue Reference Dotted Line -->
+                    ${showRevenue && avgRev > 0 ? `
+                        <line x1="${padding.left}" y1="${avgY.toFixed(1)}" x2="${width - padding.right}" y2="${avgY.toFixed(1)}"
+                            stroke="#2563EB" stroke-width="1" stroke-dasharray="5 4" stroke-opacity="0.5" />
+                        <g transform="translate(${padding.left + 8}, ${Math.max(padding.top + 4, avgY - 17).toFixed(1)})">
+                            <rect x="0" y="0" width="76" height="15" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8" />
+                            <text x="38" y="10.5" font-size="8.8" fill="#1D4ED8" text-anchor="middle" font-weight="700">AVG ${compactMoney(avgRev)}</text>
+                        </g>
+                    ` : ''}
+
+                    <!-- Revenue Area Fill & Curve (Primary Blue) -->
+                    ${showRevenue ? `
+                        <path d="${revAreaD}" fill="url(#prdRevBlueGrad)" />
+                        <path d="${revLineD}" fill="none" stroke="#2563EB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    ` : ''}
+
+                    <!-- Gross Profit Dashed Curve (Sky / Cyan Blue) -->
+                    ${canShowProfit ? `
+                        <path d="${profLineD}" fill="none" stroke="#0284C7" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round" />
+                    ` : ''}
+
+                    <!-- Interactive Data Points & X-Axis Labels -->
+                    ${points.map((p, idx) => `
+                        <g class="prd-chart-pt"
+                           data-idx="${idx}"
+                           data-label="${escapeHtml(p.label)}"
+                           data-rev="${escapeHtml(formatCurrency(p.revenue || 0))}"
+                           data-profit="${hideProfit ? 'Hidden' : escapeHtml(formatCurrency(p.profit || 0))}"
+                           data-margin="${hideProfit ? '••' : p.marginPct + '%'}"
+                           data-units="${p.units || 0}"
+                           data-orders="${p.orders || 0}"
+                           data-x="${p.x.toFixed(1)}"
+                           data-y="${p.yRev.toFixed(1)}"
+                           style="cursor:pointer;">
+                            <rect x="${(p.x - Math.max(16, stepX / 2 || 24)).toFixed(1)}" y="${padding.top}" width="${Math.max(32, stepX || 48).toFixed(1)}" height="${chartH}" fill="transparent" />
+                            ${showRevenue ? `<circle cx="${p.x.toFixed(1)}" cy="${p.yRev.toFixed(1)}" r="4.5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2.4" />` : ''}
+                            ${canShowProfit ? `<circle cx="${p.x.toFixed(1)}" cy="${p.yProf.toFixed(1)}" r="3.4" fill="#FFFFFF" stroke="#0284C7" stroke-width="2" />` : ''}
+                            <text x="${p.x.toFixed(1)}" y="${height - 14}" font-size="10.5" fill="#64748B" text-anchor="middle" font-weight="600">${escapeHtml(p.label)}</text>
+                            <title>${escapeHtml(p.label)}: ${formatCurrency(p.revenue || 0)} rev · ${hideProfit ? '' : formatCurrency(p.profit || 0) + ' profit · '}${p.units || 0} units</title>
+                        </g>
+                    `).join('')}
+                </svg>
+
+                    <!-- Floating Hover Tooltip -->
+                    <div class="prd-trend-tooltip" style="display:none; position:absolute; pointer-events:none; z-index:10; min-width:168px; background:rgba(255,255,255,0.97); border:1px solid #BFDBFE; border-radius:10px; padding:0.55rem 0.75rem; box-shadow:0 8px 24px rgba(15,23,42,0.12); font-size:0.76rem; color:#17191D; backdrop-filter:blur(6px);"></div>
+                </div>
+            </div>
         `;
     };
+
+    // Render inner content for Sales & Revenue Trend card (enables in-place updates with zero scroll reset)
+    function renderTrendCardBodyHtml(analytics, activeRange, userRestrictions) {
+        const rs = analytics.rangeSummary || {
+            rangeRevenue: 0, rangeProfit: 0, rangeUnits: 0, rangeOrders: 0,
+            rangeMargin: 0, avgPeriodRevenue: 0, peakLabel: '—', peakRevenue: 0, revGrowthPct: 0
+        };
+        const growthUp = rs.revGrowthPct >= 0;
+        const hideProfit = Boolean(userRestrictions?.cannotSeeProfit);
+
+        return `
+            <!-- Broad High-Level Analytics Summary Strip -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:0.65rem; margin-bottom:0.9rem;">
+                <div style="padding:0.65rem 0.85rem; border-radius:10px; background:#F8FAFC; border:1px dashed #CBD5E1;">
+                    <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Period Revenue</div>
+                    <div style="font-size:1.05rem; font-weight:800; color:#1D4ED8; margin-top:2px;">${formatCurrency(rs.rangeRevenue)}</div>
+                    <div style="font-size:0.7rem; font-weight:600; color:${growthUp ? '#0284C7' : '#64748B'}; margin-top:2px;">
+                        ${growthUp ? '▲' : '▼'} ${Math.abs(rs.revGrowthPct)}% half-over-half
+                    </div>
+                </div>
+                <div style="padding:0.65rem 0.85rem; border-radius:10px; background:#F8FAFC; border:1px dashed #CBD5E1;">
+                    <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Gross Profit</div>
+                    <div style="font-size:1.05rem; font-weight:800; color:#0284C7; margin-top:2px;">${hideProfit ? '••••' : formatCurrency(rs.rangeProfit)}</div>
+                    <div style="font-size:0.7rem; font-weight:600; color:#64748B; margin-top:2px;">${hideProfit ? 'Restricted' : `${rs.rangeMargin}% margin`}</div>
+                </div>
+                <div style="padding:0.65rem 0.85rem; border-radius:10px; background:#F8FAFC; border:1px dashed #CBD5E1;">
+                    <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Units Sold</div>
+                    <div style="font-size:1.05rem; font-weight:800; color:#17191D; margin-top:2px;">${rs.rangeUnits} <span style="font-size:0.74rem; font-weight:600; color:#64748B;">pcs</span></div>
+                    <div style="font-size:0.7rem; font-weight:600; color:#64748B; margin-top:2px;">${rs.rangeOrders} order${rs.rangeOrders === 1 ? '' : 's'} in range</div>
+                </div>
+                <div style="padding:0.65rem 0.85rem; border-radius:10px; background:#F8FAFC; border:1px dashed #CBD5E1;">
+                    <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Peak Period</div>
+                    <div style="font-size:1.05rem; font-weight:800; color:#17191D; margin-top:2px;">${escapeHtml(rs.peakLabel)}</div>
+                    <div style="font-size:0.7rem; font-weight:600; color:#64748B; margin-top:2px;">${rs.peakRevenue > 0 ? formatCurrency(rs.peakRevenue) : 'No sales yet'}</div>
+                </div>
+            </div>
+
+            <!-- Interactive Series Legend / Toggles -->
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+                <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                    <button type="button" class="prd-series-toggle" data-series="revenue"
+                        style="display:inline-flex; align-items:center; gap:6px; padding:0.28rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${trendSeries.revenue ? '#93C5FD' : '#CBD5E1'}; background:${trendSeries.revenue ? '#EFF6FF' : '#FFFFFF'}; color:${trendSeries.revenue ? '#1D4ED8' : '#64748B'};">
+                        <span style="width:9px; height:3px; border-radius:2px; background:#2563EB;"></span> Revenue
+                    </button>
+                    ${!hideProfit ? `
+                        <button type="button" class="prd-series-toggle" data-series="profit"
+                            style="display:inline-flex; align-items:center; gap:6px; padding:0.28rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${trendSeries.profit ? '#7DD3FC' : '#CBD5E1'}; background:${trendSeries.profit ? '#F0F9FF' : '#FFFFFF'}; color:${trendSeries.profit ? '#0369A1' : '#64748B'};">
+                            <span style="width:9px; height:0; border-top:2px dashed #0284C7;"></span> Gross Profit
+                        </button>
+                    ` : ''}
+                    <button type="button" class="prd-series-toggle" data-series="units"
+                        style="display:inline-flex; align-items:center; gap:6px; padding:0.28rem 0.65rem; border-radius:999px; font-size:0.74rem; font-weight:700; cursor:pointer; border:1px solid ${trendSeries.units ? '#BFDBFE' : '#CBD5E1'}; background:${trendSeries.units ? '#EFF6FF' : '#FFFFFF'}; color:${trendSeries.units ? '#2563EB' : '#64748B'};">
+                        <span style="width:7px; height:9px; border-radius:2px; background:#60A5FA; opacity:0.7;"></span> Units Sold
+                    </button>
+                </div>
+                <span style="font-size:0.72rem; color:#64748B; font-weight:600; display:inline-flex; align-items:center; gap:0.4rem;">
+                    <span>Right-click drag to pan</span>
+                    <span style="color:#CBD5E1;">&bull;</span>
+                    <span>Hover points to inspect</span>
+                </span>
+            </div>
+
+            <!-- Dynamic Multi-Analysis SVG Chart (Blue + Grey Dotted Reference Margin) -->
+            <div style="background:#FFFFFF; padding:0.85rem 0.75rem 0.5rem 0.5rem; border-radius:12px; border:1px dashed #CBD5E1;">
+                ${generateProductTrendSvg(analytics.monthlyTrend, {
+                    showRevenue: trendSeries.revenue,
+                    showProfit: trendSeries.profit,
+                    showUnits: trendSeries.units,
+                    hideProfit
+                })}
+            </div>
+        `;
+    }
+
+    // Render Favorite Customers List HTML with Images & Type Badges
+    function renderFavoriteCustomersListHtml(topCustomers, filterMode = 'ALL') {
+        const list = (Array.isArray(topCustomers) ? topCustomers : []).filter(c => {
+            if (filterMode === 'CLIENT') return Boolean(c.hasClient || c.type === 'CLIENT');
+            if (filterMode === 'CUSTOMER') return Boolean(c.hasCustomer || c.type === 'CUSTOMER');
+            return true;
+        });
+
+        if (list.length === 0) {
+            const label = filterMode === 'CLIENT' ? 'client' : (filterMode === 'CUSTOMER' ? 'customer' : 'buyer');
+            return `
+                <div style="padding:1.5rem; text-align:center; color:#64748B; font-size:0.84rem; background:#F8FAFC; border-radius:10px; border:1px dashed #CBD5E1;">
+                    No ${label} purchase history available for this product.
+                </div>
+            `;
+        }
+
+        return list.slice(0, 8).map((cust, idx) => {
+            const safeName = escapeHtml(cust.name || 'Buyer');
+            const initials = escapeHtml(getBuyerInitials(cust.name));
+            const isClient = Boolean(cust.hasClient || cust.type === 'CLIENT');
+            const avatarBg = isClient ? '#EFF6FF' : '#F1F4F8';
+            const avatarColor = isClient ? '#1D4ED8' : '#334155';
+            const rankBadgeBg = idx === 0 ? '#2563EB' : '#FFFFFF';
+            const rankBadgeColor = idx === 0 ? '#FFFFFF' : '#475569';
+            const typeBadgeStyle = isClient
+                ? 'background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;'
+                : 'background:#F1F4F8; color:#475569; border:1px solid #CBD5E1;';
+
+            return `
+                <div class="fav-customer-item" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; padding:0.7rem 0.9rem; background:#F8FAFC; border-radius:10px; border:1px solid #E5E7EB;">
+                    <div style="display:flex; align-items:center; gap:0.75rem; min-width:0; flex:1;">
+                        <div style="position:relative; width:40px; height:40px; flex-shrink:0;">
+                            ${cust.imageUrl
+                                ? `<img src="${escapeHtml(cust.imageUrl)}" alt="${safeName}" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:1.5px solid #CBD5E1; background:${avatarBg}; display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
+                                   <div style="display:none; width:40px; height:40px; border-radius:50%; background:${avatarBg}; color:${avatarColor}; border:1.5px solid #CBD5E1; align-items:center; justify-content:center; font-weight:800; font-size:0.8rem;">${initials}</div>`
+                                : `<div style="width:40px; height:40px; border-radius:50%; background:${avatarBg}; color:${avatarColor}; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.8rem;">${initials}</div>`
+                            }
+                            <span style="position:absolute; right:-3px; bottom:-2px; min-width:16px; height:16px; padding:0 3px; border-radius:999px; background:${rankBadgeBg}; color:${rankBadgeColor}; border:1px solid #CBD5E1; font-size:0.62rem; font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1;">
+                                ${idx === 0 ? '★' : (idx + 1)}
+                            </span>
+                        </div>
+                        <div style="min-width:0; flex:1;">
+                            <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                                <span style="font-weight:800; font-size:0.89rem; color:#17191D; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${safeName}</span>
+                                <span style="font-size:0.64rem; font-weight:700; padding:0.1rem 0.42rem; border-radius:999px; ${typeBadgeStyle}">${isClient ? 'Client' : 'Customer'}</span>
+                            </div>
+                            <div style="font-size:0.74rem; color:#64748B; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(cust.contact || `${cust.invoicesCount} order${cust.invoicesCount === 1 ? '' : 's'}`)} &bull; Last: ${formatDateByPattern(cust.lastTimestamp)}</div>
+                        </div>
+                    </div>
+                    <div style="text-align:right; flex-shrink:0;">
+                        <div style="font-weight:800; color:#17191D; font-size:0.92rem;">${cust.totalUnits} Units</div>
+                        <div style="font-size:0.76rem; font-weight:700; color:#2563EB;">${formatCurrency(cust.totalSpent)}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // Bind hover tooltip & series toggles inside Sales & Revenue Trend card
+    function bindTrendBodyInteractions(prd, userRestrictions) {
+        const bodyEl = container.querySelector('#prd-trend-card-body');
+        if (!bodyEl) return;
+
+        // Series toggle buttons (Revenue / Gross Profit / Units)
+        bodyEl.querySelectorAll('.prd-series-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.series;
+                if (!key) return;
+                const next = { ...trendSeries, [key]: !trendSeries[key] };
+                // Ensure at least one series stays visible
+                if (!next.revenue && !next.profit && !next.units) return;
+                trendSeries = next;
+                const updatedAnalytics = calculateProductAnalytics(prd, activeDetailTrendRange);
+                bodyEl.innerHTML = renderTrendCardBodyHtml(updatedAnalytics, activeDetailTrendRange, userRestrictions);
+                bindTrendBodyInteractions(prd, userRestrictions);
+            });
+        });
+
+        // Interactive right-click drag to pan horizontally inside scrollable analytics chart
+        const scrollViewport = bodyEl.querySelector('.prd-trend-scroll-viewport');
+        const wrap = bodyEl.querySelector('.prd-trend-svg-wrap');
+        const tooltip = bodyEl.querySelector('.prd-trend-tooltip');
+
+        if (scrollViewport) {
+            let isRightPanning = false;
+            let panStartX = 0;
+            let panStartScroll = 0;
+            let didPan = false;
+
+            const stopPan = () => {
+                if (!isRightPanning) return;
+                isRightPanning = false;
+                scrollViewport.style.cursor = 'default';
+                document.removeEventListener('mousemove', onPanMove);
+                document.removeEventListener('mouseup', stopPan);
+            };
+
+            const onPanMove = (e) => {
+                if (!isRightPanning) return;
+                const dx = e.clientX - panStartX;
+                if (Math.abs(dx) > 2) didPan = true;
+                scrollViewport.scrollLeft = panStartScroll - dx;
+                if (tooltip) tooltip.style.display = 'none';
+            };
+
+            scrollViewport.addEventListener('mousedown', (e) => {
+                if (e.button !== 2) return;
+                e.preventDefault();
+                isRightPanning = true;
+                didPan = false;
+                panStartX = e.clientX;
+                panStartScroll = scrollViewport.scrollLeft;
+                scrollViewport.style.cursor = 'grabbing';
+                if (tooltip) tooltip.style.display = 'none';
+                document.addEventListener('mousemove', onPanMove);
+                document.addEventListener('mouseup', stopPan);
+            });
+
+            scrollViewport.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (didPan) {
+                    didPan = false;
+                }
+            });
+        }
+
+        // Interactive hover tooltip
+        if (!wrap || !tooltip) return;
+
+        bodyEl.querySelectorAll('.prd-chart-pt').forEach(pt => {
+            pt.addEventListener('mouseenter', () => {
+                const label = pt.dataset.label || '';
+                const rev = pt.dataset.rev || '';
+                const profit = pt.dataset.profit || '';
+                const margin = pt.dataset.margin || '';
+                const units = pt.dataset.units || '0';
+                const orders = pt.dataset.orders || '0';
+
+                tooltip.innerHTML = `
+                    <div style="font-weight:800; color:#17191D; margin-bottom:0.3rem; border-bottom:1px dashed #CBD5E1; padding-bottom:0.2rem;">${escapeHtml(label)}</div>
+                    <div style="display:flex; justify-content:space-between; gap:0.75rem; margin-bottom:2px;">
+                        <span style="color:#64748B;">Revenue</span>
+                        <strong style="color:#1D4ED8;">${rev}</strong>
+                    </div>
+                    ${profit !== 'Hidden' ? `
+                        <div style="display:flex; justify-content:space-between; gap:0.75rem; margin-bottom:2px;">
+                            <span style="color:#64748B;">Profit (${margin})</span>
+                            <strong style="color:#0284C7;">${profit}</strong>
+                        </div>
+                    ` : ''}
+                    <div style="display:flex; justify-content:space-between; gap:0.75rem;">
+                        <span style="color:#64748B;">Volume</span>
+                        <strong style="color:#17191D;">${units} pcs &bull; ${orders} ord</strong>
+                    </div>
+                `;
+                tooltip.style.display = 'block';
+
+                const wrapRect = wrap.getBoundingClientRect();
+                const svgEl = wrap.querySelector('svg');
+                const svgW = svgEl ? svgEl.viewBox.baseVal.width : 760;
+                const svgH = svgEl ? svgEl.viewBox.baseVal.height : 250;
+                const px = (Number(pt.dataset.x) / svgW) * wrapRect.width;
+                const py = (Number(pt.dataset.y) / svgH) * wrapRect.height;
+
+                const tipW = tooltip.offsetWidth || 168;
+                const visibleLeft = scrollViewport ? scrollViewport.scrollLeft : 0;
+                const visibleRight = scrollViewport ? (visibleLeft + scrollViewport.clientWidth) : wrapRect.width;
+                let left = px - tipW / 2;
+                if (left < visibleLeft + 6) left = visibleLeft + 6;
+                if (left + tipW > visibleRight - 6) left = Math.max(visibleLeft + 6, visibleRight - tipW - 6);
+                let top = py - (tooltip.offsetHeight || 86) - 12;
+                if (top < 0) top = py + 14;
+                tooltip.style.left = `${left}px`;
+                tooltip.style.top = `${top}px`;
+            });
+            pt.addEventListener('mouseleave', () => {
+                tooltip.style.display = 'none';
+            });
+        });
+    }
 
     // Render Dedicated Product Detail View
     function renderProductDetailView(prd, activeTrendRange = '6_MONTHS') {
         activeProductDetail = prd;
+        activeDetailTrendRange = activeTrendRange;
         const userRestrictions = getUserRestrictions();
         const analytics = calculateProductAnalytics(prd, activeTrendRange);
         const health = calculateProductHealth(prd);
@@ -520,146 +1090,139 @@ export const renderProducts = async (container, workspaceId) => {
         container.innerHTML = `
             <div class="detail-view-container">
                 <!-- Top Navigation & Action Bar -->
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom: 0.5rem;">
-                    <button type="button" id="btn-back-to-products" class="btn btn-secondary" style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:700; padding:0.55rem 1.1rem; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF; color:#18181B;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                        Back to Products List
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom: 0.75rem;">
+                    <button type="button" id="btn-back-to-products" class="btn btn-secondary" style="display:inline-flex; align-items:center; gap:0.4rem; font-weight:600; font-size:0.82rem; padding:0.48rem 0.9rem; border:1px solid #E5E7EB; border-radius:8px; background:#FFFFFF; color:#111827;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                        Back
                     </button>
-                    <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
-                        <button type="button" id="btn-detail-adjust-stock" class="btn btn-secondary" style="font-weight:700; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF; color:#18181B;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-                            Adjust Stock
+                    <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
+                        <button type="button" id="btn-detail-adjust-stock" class="btn btn-secondary" style="font-weight:600; font-size:0.82rem; padding:0.48rem 0.85rem; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid #E5E7EB; border-radius:8px; background:#FFFFFF; color:#111827;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                            Stock
                         </button>
-                        <button type="button" id="btn-detail-duplicate" class="btn btn-secondary" style="font-weight:700; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid #E4E4E7; border-radius:8px; background:#FFFFFF; color:#18181B;">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <button type="button" id="btn-detail-duplicate" class="btn btn-secondary" style="font-weight:600; font-size:0.82rem; padding:0.48rem 0.85rem; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid #E5E7EB; border-radius:8px; background:#FFFFFF; color:#111827;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                             Duplicate
                         </button>
-                        <button type="button" id="btn-detail-schema-analyze" class="btn btn-secondary" style="font-weight:700; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid #E4E4E7; color:#18181B; background:#FFFFFF; border-radius:8px;" title="Analyze connections, demand velocity & affinity in Schema Analyzer">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                            Schema Analysis
+                        <button type="button" id="btn-detail-schema-analyze" class="btn btn-secondary" style="font-weight:600; font-size:0.82rem; padding:0.48rem 0.85rem; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid #E5E7EB; color:#111827; background:#FFFFFF; border-radius:8px;" title="Open in Schema Analyzer">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                            Schema
                         </button>
-                        <button type="button" id="btn-detail-edit" class="btn btn-primary" style="font-weight:700; display:inline-flex; align-items:center; gap:0.4rem; background:#18181B; color:#FFFFFF; border:1px solid #18181B; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                            Edit Product
+                        <button type="button" id="btn-detail-edit" class="btn btn-primary" style="font-weight:600; font-size:0.82rem; padding:0.48rem 0.95rem; display:inline-flex; align-items:center; gap:0.35rem; background:#FFFFFF; color:#111827; border:1px solid #52525B; border-radius:8px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            Edit
                         </button>
                     </div>
                 </div>
 
-                <!-- HERO PRODUCT CARD (Crisp Grey/Black Monochrome) -->
-                <div class="detail-hero-card" style="border:1.5px solid #E4E4E7; border-radius:14px; background:#FFFFFF; padding:1.5rem; margin-bottom:1.5rem;">
-                    <div style="display:flex; gap:1.5rem; align-items:flex-start; flex-wrap:wrap;">
-                        <!-- Product Image Box + Instant Upload Button -->
-                        <div style="position:relative; width:115px; height:115px; flex-shrink:0;">
+                <!-- PRODUCT OVERVIEW CARD (Minimal Black Theme) -->
+                <div class="detail-hero-card" style="border:1px solid #E5E7EB; border-radius:14px; background:#FFFFFF; padding:1.35rem; margin-bottom:1.25rem;">
+                    <div style="display:flex; gap:1.25rem; align-items:flex-start; flex-wrap:wrap;">
+                        <!-- Product Image + Upload -->
+                        <div style="position:relative; width:96px; height:96px; flex-shrink:0;">
                             ${prd.imageUri
-                ? `<img id="detail-prd-avatar" src="${prd.imageUri}" style="width:100%; height:100%; object-fit:cover; border-radius:14px; border:1.5px solid #E4E4E7; box-shadow:0 2px 8px rgba(0,0,0,0.04);">`
-                : `<div id="detail-prd-avatar-placeholder" style="width:100%; height:100%; border-radius:14px; background:#F4F4F5; color:#18181B; display:flex; align-items:center; justify-content:center; font-weight:800; border:1.5px solid #E4E4E7;">
-                                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                ? `<img id="detail-prd-avatar" src="${prd.imageUri}" style="width:100%; height:100%; object-fit:cover; border-radius:12px; border:1px solid #E5E7EB;">`
+                : `<div id="detail-prd-avatar-placeholder" style="width:100%; height:100%; border-radius:12px; background:#F8FAFC; color:#111827; display:flex; align-items:center; justify-content:center; border:1px solid #E5E7EB;">
+                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
                                    </div>`
             }
-                            <label for="detail-img-file-input" style="position:absolute; bottom:-6px; right:-6px; width:34px; height:34px; border-radius:50%; background:#18181B; color:#ffffff; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.15); border:2px solid #ffffff; transition:transform 0.2s;" title="Upload or change product photo">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                            <label for="detail-img-file-input" style="position:absolute; bottom:-5px; right:-5px; width:28px; height:28px; border-radius:50%; background:#111827; color:#FFFFFF; display:flex; align-items:center; justify-content:center; cursor:pointer; border:2px solid #FFFFFF;" title="Change photo">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                                 <input type="file" id="detail-img-file-input" accept="image/*" style="display:none;">
                             </label>
                         </div>
 
-                        <!-- Product Identity & Meta Information -->
-                        <div style="flex:1; min-width:260px;">
-                            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
-                                <h1 style="margin:0; font-size:1.65rem; font-weight:800; color:#18181B; letter-spacing:-0.02em;">${prd.name}</h1>
-                                <span class="badge" style="background:#F4F4F5; color:#18181B; font-weight:700; padding:0.25rem 0.65rem; border-radius:6px; border:1px solid #E4E4E7;">${catName}</span>
-                                <span class="${analytics.demandBadgeClass}">${analytics.demandRating}</span>
+                        <!-- Identity & Metadata -->
+                        <div style="flex:1; min-width:240px;">
+                            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.4rem;">
+                                <h1 style="margin:0; font-size:1.45rem; font-weight:700; color:#111827; letter-spacing:-0.025em; line-height:1.2;">${prd.name}</h1>
+                                <span class="badge" style="background:#F3F4F6; color:#111827; font-weight:600; font-size:0.72rem; padding:0.2rem 0.55rem; border-radius:6px; border:1px solid #E5E7EB;">${catName}</span>
+                                <span class="${analytics.demandBadgeClass}" style="font-size:0.7rem; font-weight:600; padding:0.18rem 0.55rem; border-radius:999px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">${analytics.demandRating}</span>
                             </div>
 
-                            <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-bottom:0.75rem; font-size:0.85rem; color:#71717A;">
-                                ${prd.sizeWeight ? `<span style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; padding:0.2rem 0.5rem; border-radius:5px; font-weight:600; display:inline-flex; align-items:center; gap:3px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg> ${prd.sizeWeight}</span>` : ''}
-                                ${prd.upcCode ? `<span style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; padding:0.2rem 0.5rem; border-radius:5px; font-family:monospace; font-weight:700;">Barcode: ${prd.upcCode}</span>` : ''}
-                                <span style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; padding:0.2rem 0.5rem; border-radius:5px;">ID: <code style="font-family:monospace; font-size:0.8rem; color:#18181B;">${prd.uniqueId || prd.id}</code></span>
-                                ${prd.expDate ? `<span style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; padding:0.2rem 0.5rem; border-radius:5px; font-weight:600; display:inline-flex; align-items:center; gap:3px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Exp: ${prd.expDate}</span>` : ''}
+                            <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap; margin-bottom:0.55rem; font-size:0.76rem; color:#64748B;">
+                                ${prd.sizeWeight ? `<span style="background:#F8FAFC; color:#334155; border:1px solid #E5E7EB; padding:0.15rem 0.45rem; border-radius:5px; font-weight:600;">${prd.sizeWeight}</span>` : ''}
+                                ${prd.upcCode ? `<span style="background:#F8FAFC; color:#334155; border:1px solid #E5E7EB; padding:0.15rem 0.45rem; border-radius:5px; font-family:monospace; font-weight:600;">${prd.upcCode}</span>` : ''}
+                                <span style="background:#F8FAFC; color:#475569; border:1px solid #E5E7EB; padding:0.15rem 0.45rem; border-radius:5px;">ID <code style="font-family:monospace; font-size:0.74rem; color:#111827;">${prd.uniqueId || prd.id}</code></span>
+                                ${prd.expDate ? `<span style="background:#F8FAFC; color:#334155; border:1px solid #E5E7EB; padding:0.15rem 0.45rem; border-radius:5px; font-weight:600;">Exp ${escapeHtml(formatDateByPattern(prd.expDate))}</span>` : ''}
                             </div>
 
-                            <p style="margin:0; font-size:0.88rem; color:#71717A; max-width:750px;">
-                                ${prd.note ? `<strong style="color:#18181B;">Note:</strong> ${prd.note}` : '<em style="color:#A1A1AA">No description note provided.</em>'}
+                            <p style="margin:0; font-size:0.82rem; color:#64748B; max-width:720px; line-height:1.45;">
+                                ${prd.note ? `${prd.note}` : '<span style="color:#94A3B8;">No notes.</span>'}
                             </p>
                         </div>
 
-                        <!-- Quick Inventory & Price Summary Tag -->
-                        <div style="text-align:right; min-width:180px; padding:0.85rem 1.15rem; background:#FAFAFA; border-radius:12px; border:1.5px solid #E4E4E7;">
-                            <div style="font-size:0.75rem; font-weight:700; color:#71717A; text-transform:uppercase;">Selling Price</div>
-                            <div style="font-size:1.6rem; font-weight:800; color:#18181B; line-height:1.1;">${formatCurrency(prd.salePrice)}</div>
-                            <div style="font-size:0.8rem; color:#71717A; margin-top:0.2rem;">
-                                Cost: <strong style="color:#18181B;">${userRestrictions.cannotSeeCost ? '••••' : formatCurrency(prd.price || 0)}</strong> &bull; Profit: <strong style="color:#18181B;">${userRestrictions.cannotSeeProfit ? '••••' : '+' + formatCurrency(analytics.unitGrossProfit)}</strong>
+                        <!-- Unit Price Summary -->
+                        <div style="text-align:right; min-width:168px; padding:0.8rem 1rem; background:#F8FAFC; border-radius:10px; border:1px solid #E5E7EB;">
+                            <div style="font-size:0.68rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.05em;">Unit Price</div>
+                            <div style="font-size:1.5rem; font-weight:800; color:#111827; line-height:1.15; letter-spacing:-0.02em; margin-top:2px;">${formatCurrency(prd.salePrice)}</div>
+                            <div style="font-size:0.74rem; color:#64748B; margin-top:0.2rem;">
+                                Cost <strong style="color:#111827;">${userRestrictions.cannotSeeCost ? '••••' : formatCurrency(prd.price || 0)}</strong> &bull; <strong style="color:#2563EB;">${userRestrictions.cannotSeeProfit ? '••••' : '+' + formatCurrency(analytics.unitGrossProfit)}</strong>
                             </div>
-                            <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid #E4E4E7; font-size:0.82rem; font-weight:700; color:#18181B; display:flex; align-items:center; justify-content:flex-end; gap:4px;">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
-                                ${(prd.quantity || 0) > 0 ? `${prd.quantity} Units in Stock` : 'Out of Stock (0 Units)'}
+                            <div style="margin-top:0.45rem; padding-top:0.45rem; border-top:1px dashed #CBD5E1; font-size:0.76rem; font-weight:700; color:#111827;">
+                                ${(prd.quantity || 0) > 0 ? `${prd.quantity} in stock` : 'Out of stock'}
                             </div>
                         </div>
                     </div>
 
-                    <!-- 6 ANALYTICAL KPI METRIC CARDS -->
-                    <div class="detail-kpi-grid" style="margin-top:1.5rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:0.85rem;">
-                        <!-- KPI 1: Invoices Made -->
-                        <div class="detail-kpi-card" style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:12px; padding:1rem;">
-                            <div class="detail-kpi-label" style="display:flex; justify-content:space-between; align-items:center; color:#71717A; font-size:0.8rem; font-weight:600;">
-                                <span>Invoices Generated</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    <!-- 6 KPI METRICS (Black Theme Structure, Blue Analytics Values) -->
+                    <div class="detail-kpi-grid" style="margin-top:1.25rem; display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:0.7rem;">
+                        <div class="detail-kpi-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.85rem 0.95rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; color:#64748B; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">
+                                <span>Invoices</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
                             </div>
-                            <div class="detail-kpi-value" style="color:#18181B; font-size:1.45rem; font-weight:800; margin:0.35rem 0 0.15rem 0;">${analytics.invoiceCount}</div>
-                            <div class="detail-kpi-sub" style="font-size:0.75rem; color:#71717A;">Total sales receipts issued</div>
+                            <div style="color:#111827; font-size:1.3rem; font-weight:800; margin:0.3rem 0 0.1rem 0; letter-spacing:-0.02em;">${analytics.invoiceCount}</div>
+                            <div style="font-size:0.71rem; color:#64748B;">Issued orders</div>
                         </div>
 
-                        <!-- KPI 2: Total Revenue -->
-                        <div class="detail-kpi-card" style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:12px; padding:1rem;">
-                            <div class="detail-kpi-label" style="display:flex; justify-content:space-between; align-items:center; color:#71717A; font-size:0.8rem; font-weight:600;">
-                                <span>Total Revenue</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                        <div class="detail-kpi-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.85rem 0.95rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; color:#64748B; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">
+                                <span>Revenue</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
                             </div>
-                            <div class="detail-kpi-value" style="color:#18181B; font-size:1.45rem; font-weight:800; margin:0.35rem 0 0.15rem 0;">${formatCurrency(analytics.totalRevenue)}</div>
-                            <div class="detail-kpi-sub" style="font-size:0.75rem; color:#71717A;">Gross sales from this item</div>
+                            <div style="color:#1D4ED8; font-size:1.3rem; font-weight:800; margin:0.3rem 0 0.1rem 0; letter-spacing:-0.02em;">${formatCurrency(analytics.totalRevenue)}</div>
+                            <div style="font-size:0.71rem; color:#64748B;">Gross sales</div>
                         </div>
 
-                        <!-- KPI 3: Total Gross Profit -->
-                        <div class="detail-kpi-card" style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:12px; padding:1rem;">
-                            <div class="detail-kpi-label" style="display:flex; justify-content:space-between; align-items:center; color:#71717A; font-size:0.8rem; font-weight:600;">
+                        <div class="detail-kpi-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.85rem 0.95rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; color:#64748B; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">
                                 <span>Gross Profit</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
                             </div>
-                            <div class="detail-kpi-value" style="color:#18181B; font-size:1.45rem; font-weight:800; margin:0.35rem 0 0.15rem 0;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(analytics.totalProfit)}</div>
-                            <div class="detail-kpi-sub" style="font-size:0.75rem; color:#71717A;">${userRestrictions.cannotSeeProfit ? '•••• margin' : `${Math.round(analytics.overallMarginPercent)}% net gross margin`}</div>
+                            <div style="color:#0284C7; font-size:1.3rem; font-weight:800; margin:0.3rem 0 0.1rem 0; letter-spacing:-0.02em;">${userRestrictions.cannotSeeProfit ? '••••' : formatCurrency(analytics.totalProfit)}</div>
+                            <div style="font-size:0.71rem; color:#64748B;">${userRestrictions.cannotSeeProfit ? 'Restricted' : `${Math.round(analytics.overallMarginPercent)}% margin`}</div>
                         </div>
 
-                        <!-- KPI 4: Total Units Sold -->
-                        <div class="detail-kpi-card" style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:12px; padding:1rem;">
-                            <div class="detail-kpi-label" style="display:flex; justify-content:space-between; align-items:center; color:#71717A; font-size:0.8rem; font-weight:600;">
-                                <span>Total Units Sold</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        <div class="detail-kpi-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.85rem 0.95rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; color:#64748B; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">
+                                <span>Units Sold</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
                             </div>
-                            <div class="detail-kpi-value" style="color:#18181B; font-size:1.45rem; font-weight:800; margin:0.35rem 0 0.15rem 0;">${analytics.totalUnitsSold}</div>
-                            <div class="detail-kpi-sub" style="font-size:0.75rem; color:#71717A;">${analytics.monthlyVelocity} units / mo velocity</div>
+                            <div style="color:#111827; font-size:1.3rem; font-weight:800; margin:0.3rem 0 0.1rem 0; letter-spacing:-0.02em;">${analytics.totalUnitsSold}</div>
+                            <div style="font-size:0.71rem; color:#2563EB; font-weight:600;">${analytics.monthlyVelocity} / mo</div>
                         </div>
 
-                        <!-- KPI 5: Last Sale Report -->
-                        <div class="detail-kpi-card" style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:12px; padding:1rem;">
-                            <div class="detail-kpi-label" style="display:flex; justify-content:space-between; align-items:center; color:#71717A; font-size:0.8rem; font-weight:600;">
-                                <span>Last Sale Report</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        <div class="detail-kpi-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.85rem 0.95rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; color:#64748B; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">
+                                <span>Last Sale</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                             </div>
-                            <div class="detail-kpi-value" style="color:#18181B; font-size:1.15rem; font-weight:800; margin:0.35rem 0 0.15rem 0;">
-                                ${analytics.lastSale ? (analytics.lastSale.timestamp ? new Date(analytics.lastSale.timestamp).toLocaleDateString() : 'Recent') : 'No Sales Yet'}
+                            <div style="color:#111827; font-size:1.08rem; font-weight:800; margin:0.36rem 0 0.15rem 0;">
+                                ${analytics.lastSale ? (analytics.lastSale.timestamp ? formatDateByPattern(analytics.lastSale.timestamp) : 'Recent') : '—'}
                             </div>
-                            <div class="detail-kpi-sub" style="font-size:0.75rem; color:#71717A;">
-                                ${analytics.lastSale ? `Buyer: ${analytics.lastSale.invoice.customerName || 'Customer'} (${analytics.lastSale.unitsSold} pcs)` : 'Awaiting first order'}
+                            <div style="font-size:0.71rem; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                ${analytics.lastSale ? `${analytics.lastSale.invoice.customerName || 'Buyer'} · ${analytics.lastSale.unitsSold} pcs` : 'No orders yet'}
                             </div>
                         </div>
 
-                        <!-- KPI 6: Stock Runout Forecast -->
-                        <div class="detail-kpi-card" style="background:#FAFAFA; border:1px solid #E4E4E7; border-radius:12px; padding:1rem;">
-                            <div class="detail-kpi-label" style="display:flex; justify-content:space-between; align-items:center; color:#71717A; font-size:0.8rem; font-weight:600;">
-                                <span>Stock Runout</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                        <div class="detail-kpi-card" style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; padding:0.85rem 0.95rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; color:#64748B; font-size:0.72rem; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">
+                                <span>Runout</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
                             </div>
-                            <div class="detail-kpi-value" style="color:#18181B; font-size:1.45rem; font-weight:800; margin:0.35rem 0 0.15rem 0;">${analytics.stockRunoutDays}</div>
-                            <div class="detail-kpi-sub" style="font-size:0.75rem; color:#71717A;">${analytics.stockRunoutMsg}</div>
+                            <div style="color:#111827; font-size:1.3rem; font-weight:800; margin:0.3rem 0 0.1rem 0; letter-spacing:-0.02em;">${analytics.stockRunoutDays}</div>
+                            <div style="font-size:0.71rem; color:#64748B;">${analytics.stockRunoutMsg}</div>
                         </div>
                     </div>
                 </div>
@@ -670,80 +1233,99 @@ export const renderProducts = async (container, workspaceId) => {
                     <!-- LEFT COLUMN: TREND & INVOICE HISTORY -->
                     <div style="display:flex; flex-direction:column; gap:1.5rem;">
                         
-                        <!-- Sales & Revenue Trend Chart with Time Filter -->
-                        <div class="card" style="padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:0.75rem;">
+                        <!-- Sales Trend Chart (Blue Analytics inside Black Main Theme) -->
+                        <div class="card" id="prd-trend-card" style="padding:1.35rem; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
                                 <div>
-                                    <h3 style="margin:0 0 0.2rem 0; font-size:1.15rem; font-weight:800; color:#18181B;">Sales & Revenue Trend</h3>
-                                    <p style="margin:0; font-size:0.82rem; color:#71717A;">Revenue, sales volume, and demand fluctuations over time</p>
+                                    <div style="display:flex; align-items:center; gap:0.45rem;">
+                                        <span style="width:7px; height:7px; border-radius:50%; background:#2563EB; display:inline-block;"></span>
+                                        <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em;">Sales Trend</h3>
+                                        <span style="font-size:0.65rem; font-weight:600; padding:0.12rem 0.42rem; border-radius:999px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">Analytics</span>
+                                    </div>
+                                    <p style="margin:0.18rem 0 0 0; font-size:0.76rem; color:#64748B;">Revenue, profit & volume</p>
                                 </div>
-                                <div style="display:flex; align-items:center; gap:0.6rem;">
-                                    <select id="prd-detail-trend-range" class="form-control" style="width:auto; padding:0.35rem 0.75rem; border-radius:8px; font-size:0.8rem; height:34px; font-weight:700; border:1px solid #E4E4E7; background:#F4F4F5; color:#18181B;">
-                                        <option value="6_MONTHS" ${activeTrendRange === '6_MONTHS' ? 'selected' : ''}>Last 6 Months</option>
-                                        <option value="1_YEAR" ${activeTrendRange === '1_YEAR' ? 'selected' : ''}>Last 1 Year</option>
-                                        <option value="THIS_WEEK" ${activeTrendRange === 'THIS_WEEK' ? 'selected' : ''}>This Week (7 Days)</option>
-                                        <option value="TODAY" ${activeTrendRange === 'TODAY' ? 'selected' : ''}>Today (Hourly)</option>
+                                <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                                    <select id="prd-detail-trend-range" class="form-control" style="width:auto; padding:0.3rem 0.65rem; border-radius:8px; font-size:0.78rem; height:32px; font-weight:600; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827;">
+                                        <option value="6_MONTHS" ${activeTrendRange === '6_MONTHS' ? 'selected' : ''}>6 Months</option>
+                                        <option value="1_YEAR" ${activeTrendRange === '1_YEAR' ? 'selected' : ''}>1 Year</option>
+                                        <option value="THIS_WEEK" ${activeTrendRange === 'THIS_WEEK' ? 'selected' : ''}>7 Days</option>
+                                        <option value="TODAY" ${activeTrendRange === 'TODAY' ? 'selected' : ''}>Today</option>
+                                        <option value="CUSTOM" ${activeTrendRange === 'CUSTOM' ? 'selected' : ''}>Custom...</option>
                                     </select>
                                 </div>
                             </div>
-                            
-                            <!-- Dynamic SVG Trend Curve (Crisp Charcoal/Grey) -->
-                            <div style="background:#FAFAFA; padding:1rem; border-radius:12px; border:1px solid #E4E4E7;">
-                                ${generateProductTrendSvg(analytics.monthlyTrend)}
+
+                            <!-- Inline Custom Date Range Picker -->
+                            <div id="prd-trend-custom-bar" style="display:${activeTrendRange === 'CUSTOM' ? 'flex' : 'none'}; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem; padding:0.55rem 0.7rem; border-radius:9px; background:#F8FAFC; border:1px dashed #CBD5E1;">
+                                <label style="font-size:0.72rem; font-weight:600; color:#64748B; display:flex; align-items:center; gap:0.35rem;">
+                                    From
+                                    <input type="date" id="prd-trend-custom-start" value="${escapeHtml(trendCustomStart || new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10))}" style="height:28px; padding:0 0.45rem; border-radius:6px; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827; font-size:0.76rem; font-weight:600;" />
+                                </label>
+                                <label style="font-size:0.72rem; font-weight:600; color:#64748B; display:flex; align-items:center; gap:0.35rem;">
+                                    To
+                                    <input type="date" id="prd-trend-custom-end" value="${escapeHtml(trendCustomEnd || new Date().toISOString().slice(0, 10))}" style="height:28px; padding:0 0.45rem; border-radius:6px; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827; font-size:0.76rem; font-weight:600;" />
+                                </label>
+                                <button type="button" id="prd-trend-custom-apply" style="height:28px; padding:0 0.8rem; border-radius:6px; border:1px solid #52525B; background:#FFFFFF; color:#111827; font-size:0.74rem; font-weight:600; cursor:pointer;">
+                                    Apply
+                                </button>
+                            </div>
+
+                            <div id="prd-trend-card-body">
+                                ${renderTrendCardBodyHtml(analytics, activeTrendRange, userRestrictions)}
                             </div>
                         </div>
 
-                        <!-- Invoices History Table for this Product -->
-                        <div class="card" style="padding:0; overflow:hidden; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                            <div style="padding:1.25rem 1.5rem; border-bottom:1px solid #E4E4E7; display:flex; justify-content:space-between; align-items:center;">
+                        <!-- Invoices Table -->
+                        <div class="card" style="padding:0; overflow:hidden; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                            <div style="padding:1.1rem 1.35rem; border-bottom:1px solid #E5E7EB; display:flex; justify-content:space-between; align-items:center;">
                                 <div>
-                                    <h3 style="margin:0 0 0.2rem 0; font-size:1.15rem; font-weight:800; color:#18181B;">Invoices History</h3>
-                                    <p style="margin:0; font-size:0.82rem; color:#71717A;">All invoices containing <strong style="color:#18181B;">${prd.name}</strong></p>
+                                    <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em;">Invoices</h3>
+                                    <p style="margin:0.15rem 0 0 0; font-size:0.76rem; color:#64748B;">Orders including ${prd.name}</p>
                                 </div>
-                                <span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; font-weight:800; padding:0.25rem 0.65rem; border-radius:6px;">
-                                    ${analytics.invoicesList.length} Records
+                                <span class="badge" style="background:#F3F4F6; color:#111827; border:1px solid #E5E7EB; font-weight:700; font-size:0.72rem; padding:0.2rem 0.55rem; border-radius:999px;">
+                                    ${analytics.invoicesList.length}
                                 </span>
                             </div>
 
                             <div class="table-container">
                                 <table style="width:100%; border-collapse:collapse; text-align:left;">
                                     <thead>
-                                        <tr style="background:#FAFAFA; border-bottom:1px solid #E4E4E7; color:#71717A; font-size:0.75rem; text-transform:uppercase;">
-                                            <th style="padding:0.75rem 1.25rem;">Invoice #</th>
-                                            <th style="padding:0.75rem;">Date</th>
-                                            <th style="padding:0.75rem;">Customer / Client</th>
-                                            <th style="padding:0.75rem; text-align:center;">Qty</th>
-                                            <th style="padding:0.75rem;">Line Total</th>
-                                            <th style="padding:0.75rem 1.25rem; text-align:right;">Action</th>
+                                        <tr style="background:#F8FAFC; border-bottom:1px solid #E5E7EB; color:#64748B; font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">
+                                            <th style="padding:0.7rem 1.25rem;">Invoice</th>
+                                            <th style="padding:0.7rem;">Date</th>
+                                            <th style="padding:0.7rem;">Buyer</th>
+                                            <th style="padding:0.7rem; text-align:center;">Qty</th>
+                                            <th style="padding:0.7rem;">Total</th>
+                                            <th style="padding:0.7rem 1.25rem; text-align:right;"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         ${analytics.invoicesList.length === 0 ? `
                                             <tr>
-                                                <td colspan="6" style="padding:2.5rem; text-align:center; color:#71717A;">
-                                                    No invoices have included this product yet.
+                                                <td colspan="6" style="padding:2rem; text-align:center; color:#64748B; font-size:0.82rem;">
+                                                    No invoices yet.
                                                 </td>
                                             </tr>
                                         ` : analytics.invoicesList.slice(0, 15).map(item => `
-                                            <tr style="border-bottom:1px solid #E4E4E7; font-size:0.88rem;">
-                                                <td style="padding:0.85rem 1.25rem;">
-                                                    <code style="font-weight:800; color:#18181B; font-size:0.82rem; font-family:monospace;">${item.invoice.invoiceNumber || item.invoice.busInvNumber || item.invoice.uniqueId || 'INV'}</code>
+                                            <tr style="border-bottom:1px solid #F1F5F9; font-size:0.84rem;">
+                                                <td style="padding:0.75rem 1.25rem;">
+                                                    <code style="font-weight:700; color:#111827; font-size:0.8rem; font-family:monospace;">${item.invoice.invoiceNumber || item.invoice.busInvNumber || item.invoice.uniqueId || 'INV'}</code>
                                                 </td>
-                                                <td style="padding:0.85rem; color:#71717A;">
-                                                    ${item.timestamp ? new Date(item.timestamp).toLocaleDateString() : 'Recent'}
+                                                <td style="padding:0.75rem; color:#64748B; font-size:0.8rem;">
+                                                    ${item.timestamp ? formatDateByPattern(item.timestamp) : '—'}
                                                 </td>
-                                                <td style="padding:0.85rem;">
-                                                    <strong style="color:#18181B;">${item.invoice.customerName || item.invoice.clientName || item.invoice.businessName || 'Customer'}</strong>
+                                                <td style="padding:0.75rem;">
+                                                    <span style="font-weight:600; color:#111827;">${item.invoice.customerName || item.invoice.clientName || item.invoice.businessName || 'Buyer'}</span>
                                                 </td>
-                                                <td style="padding:0.85rem; text-align:center; font-weight:800; color:#18181B;">
+                                                <td style="padding:0.75rem; text-align:center; font-weight:700; color:#111827;">
                                                     ${item.unitsSold}
                                                 </td>
-                                                <td style="padding:0.85rem; font-weight:800; color:#18181B;">
+                                                <td style="padding:0.75rem; font-weight:700; color:#1D4ED8;">
                                                     ${formatCurrency(item.revenue)}
                                                 </td>
-                                                <td style="padding:0.85rem 1.25rem; text-align:right;">
-                                                    <button type="button" class="btn btn-sm btn-secondary view-inv-from-prd" data-invid="${item.invoice.id}" style="padding:0.25rem 0.65rem; font-size:0.78rem; font-weight:700; border:1px solid #E4E4E7; border-radius:6px; background:#FFFFFF; color:#18181B;">
-                                                        View Invoice
+                                                <td style="padding:0.75rem 1.25rem; text-align:right;">
+                                                    <button type="button" class="btn btn-sm btn-secondary view-inv-from-prd" data-invid="${item.invoice.id}" style="padding:0.22rem 0.6rem; font-size:0.74rem; font-weight:600; border:1px solid #E5E7EB; border-radius:6px; background:#FFFFFF; color:#111827;">
+                                                        View
                                                     </button>
                                                 </td>
                                             </tr>
@@ -758,123 +1340,206 @@ export const renderProducts = async (container, workspaceId) => {
                     <!-- RIGHT COLUMN: FAVORITE CUSTOMERS & MARKET DEMAND -->
                     <div style="display:flex; flex-direction:column; gap:1.5rem;">
                         
-                        <!-- FAVORITE CUSTOMERS ("WHICH CUSTOMER LIKES MORE") -->
-                        <div class="card" style="padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.15rem;">
+                        <!-- TOP BUYERS (Black Main Theme, Blue Spend Accent) -->
+                        <div class="card" id="prd-favorite-customers-card" style="padding:1.35rem; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.6rem; margin-bottom:0.8rem; flex-wrap:wrap;">
                                 <div>
-                                    <h3 style="margin:0 0 0.2rem 0; font-size:1.15rem; font-weight:800; color:#18181B; display:flex; align-items:center; gap:6px;">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                        Favorite Customers
+                                    <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em; display:flex; align-items:center; gap:6px;">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                        Top Buyers
                                     </h3>
-                                    <p style="margin:0; font-size:0.82rem; color:#71717A;">Top buyers ranked by purchase volume & demand</p>
+                                    <p style="margin:0.15rem 0 0 0; font-size:0.76rem; color:#64748B;">Ranked by volume & spend</p>
                                 </div>
-                                <span class="badge" style="background:#F4F4F5; color:#18181B; border:1px solid #E4E4E7; font-weight:800; padding:0.25rem 0.65rem; border-radius:6px;">
-                                    ${analytics.topCustomers.length} Buyers
+                                <span id="prd-fav-buyers-count" class="badge" style="background:#F3F4F6; color:#111827; border:1px solid #E5E7EB; font-weight:700; padding:0.2rem 0.55rem; border-radius:999px; font-size:0.72rem;">
+                                    ${analytics.topCustomers.filter(c => favCustomerFilter === 'ALL' ? true : (favCustomerFilter === 'CLIENT' ? (c.hasClient || c.type === 'CLIENT') : (c.hasCustomer || c.type === 'CUSTOMER'))).length}
                                 </span>
                             </div>
 
-                            <div style="display:flex; flex-direction:column; gap:0.65rem;">
-                                ${analytics.topCustomers.length === 0 ? `
-                                    <div style="padding:1.5rem; text-align:center; color:#71717A; font-size:0.85rem; background:#FAFAFA; border-radius:10px; border:1px solid #E4E4E7;">
-                                        No customer purchase history available for this product.
-                                    </div>
-                                ` : analytics.topCustomers.slice(0, 6).map((cust, idx) => `
-                                    <div class="fav-customer-item" style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:#FAFAFA; border-radius:10px; border:1px solid #E4E4E7;">
-                                        <div style="display:flex; align-items:center; gap:0.75rem;">
-                                            <div style="width:34px; height:34px; border-radius:50%; background:${idx === 0 ? '#18181B' : '#F4F4F5'}; color:${idx === 0 ? '#FFFFFF' : '#18181B'}; border:1px solid #E4E4E7; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.82rem;">
-                                                ${idx === 0 ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' : (idx + 1)}
-                                            </div>
-                                            <div>
-                                                <div style="font-weight:800; font-size:0.9rem; color:#18181B;">${cust.name}</div>
-                                                <div style="font-size:0.75rem; color:#71717A;">${cust.contact || `${cust.invoicesCount} orders`} &bull; Last: ${new Date(cust.lastTimestamp).toLocaleDateString()}</div>
-                                            </div>
-                                        </div>
-                                        <div style="text-align:right;">
-                                            <div style="font-weight:800; color:#18181B; font-size:0.95rem;">${cust.totalUnits} Units</div>
-                                            <div style="font-size:0.78rem; font-weight:600; color:#71717A;">${formatCurrency(cust.totalSpent)}</div>
-                                        </div>
-                                    </div>
-                                `).join('')}
+                            <!-- All / Client / Customer Shift Tabs -->
+                            <div id="prd-fav-filter-tabs" style="display:inline-flex; align-items:center; gap:3px; padding:3px; margin-bottom:0.85rem; border-radius:9px; background:#F3F4F6; border:1px solid #E5E7EB;">
+                                ${[
+                                    { id: 'ALL', label: 'All' },
+                                    { id: 'CLIENT', label: 'Client' },
+                                    { id: 'CUSTOMER', label: 'Customer' }
+                                ].map(tab => {
+                                    const active = favCustomerFilter === tab.id;
+                                    return `
+                                        <button type="button" class="prd-fav-filter-btn" data-fav-filter="${tab.id}"
+                                            style="padding:0.26rem 0.72rem; border-radius:6px; font-size:0.74rem; font-weight:600; cursor:pointer; border:${active ? '1px solid #52525B' : '1px solid transparent'}; background:${active ? '#FFFFFF' : 'transparent'}; color:${active ? '#111827' : '#64748B'}; box-shadow:${active ? '0 1px 2px rgba(15,23,42,0.05)' : 'none'}; transition:all 140ms ease;">
+                                            ${tab.label}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <div id="prd-favorite-customers-list" style="display:flex; flex-direction:column; gap:0.6rem;">
+                                ${renderFavoriteCustomersListHtml(analytics.topCustomers, favCustomerFilter)}
                             </div>
                         </div>
 
                         <!-- MARKET DEMAND & PRICING INTELLIGENCE -->
-                        <div class="card" style="padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                            <h3 style="margin:0 0 0.2rem 0; font-size:1.15rem; font-weight:800; color:#18181B; display:flex; align-items:center; gap:6px;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                                Market Demand & Pricing
-                            </h3>
-                            <p style="margin:0 0 1.25rem 0; font-size:0.82rem; color:#71717A;">Demand velocity, price margins, and restocking analysis</p>
+                        ${(() => {
+                            const unitCostVal = Number(prd.price) || 0;
+                            const unitSaleVal = Number(prd.salePrice) || 0;
+                            const unitMrpVal = Number(prd.mrp) || 0;
+                            const unitProfitVal = analytics.unitGrossProfit || 0;
+                            const marginPct = Math.round(analytics.unitMarginPercent || 0);
+                            const markupPct = unitCostVal > 0 ? Math.round((unitProfitVal / unitCostVal) * 100) : 0;
+                            const costSharePct = unitSaleVal > 0 ? Math.max(0, Math.min(100, (unitCostVal / unitSaleVal) * 100)) : 0;
+                            const profitSharePct = unitSaleVal > 0 ? Math.max(0, 100 - costSharePct) : 0;
+                            const dailyBurn = Math.round(((analytics.monthlyVelocity || 0) / 30) * 100) / 100;
+                            const velPct = Math.min(100, Math.round(((analytics.monthlyVelocity || 0) / 30) * 100));
+                            const stockDaysNum = String(analytics.stockRunoutDays || '').replace(/[^0-9]/g, '');
+                            const parsedDays = stockDaysNum ? Number(stockDaysNum) : null;
+                            const coveragePct = parsedDays !== null ? Math.min(100, Math.round((parsedDays / 60) * 100)) : (Number(prd.quantity) > 0 ? 100 : 0);
+                            const coverageColor = parsedDays !== null
+                                ? (parsedDays <= 7 ? '#DC2626' : (parsedDays <= 21 ? '#D97706' : '#2563EB'))
+                                : '#2563EB';
+                            const restockCost = analytics.recommendedReorder * unitCostVal;
+                            const restockProfit = analytics.recommendedReorder * unitProfitVal;
+                            const mrpDiscountPct = (unitMrpVal > unitSaleVal && unitMrpVal > 0)
+                                ? Math.round(((unitMrpVal - unitSaleVal) / unitMrpVal) * 100)
+                                : 0;
+                            const hideCost = Boolean(userRestrictions.cannotSeeCost);
+                            const hideProfit = Boolean(userRestrictions.cannotSeeProfit);
 
-                            <div style="display:flex; flex-direction:column; gap:1rem;">
-                                <!-- Demand Velocity Rating -->
-                                <div style="background:#FAFAFA; padding:1rem; border-radius:10px; border:1px solid #E4E4E7;">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
-                                        <span style="font-size:0.82rem; font-weight:700; color:#71717A;">Sales Velocity</span>
-                                        <span class="${analytics.demandBadgeClass}">${analytics.demandRating}</span>
+                            return `
+                        <div class="card" id="prd-market-demand-card" style="padding:1.35rem; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                            <!-- Header -->
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.65rem; margin-bottom:0.95rem; flex-wrap:wrap;">
+                                <div style="display:flex; align-items:center; gap:0.55rem;">
+                                    <div style="width:30px; height:30px; border-radius:8px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
                                     </div>
-                                    <div style="font-size:1.25rem; font-weight:800; color:#18181B;">${analytics.monthlyVelocity} <span style="font-size:0.85rem; font-weight:500; color:#71717A;">units / month</span></div>
-                                    <div class="perf-bar-wrap" style="height:8px; background:#E4E4E7; border-radius:999px; overflow:hidden; margin-top:0.4rem;">
-                                        <div class="perf-bar-fill" style="width:${Math.min(100, (analytics.monthlyVelocity / 30) * 100)}%; height:100%; background:#18181B; border-radius:999px;"></div>
+                                    <div>
+                                        <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em;">Demand & Pricing</h3>
+                                        <p style="margin:0.1rem 0 0 0; font-size:0.74rem; color:#64748B;">Velocity, coverage & margin</p>
+                                    </div>
+                                </div>
+                                <span class="${analytics.demandBadgeClass}" style="font-size:0.68rem; font-weight:600; padding:0.18rem 0.52rem; border-radius:999px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">${analytics.demandRating}</span>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+                                <!-- 2-Column Velocity & Supply Coverage Gauges -->
+                                <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.65rem;">
+                                    <!-- Sales Velocity -->
+                                    <div style="background:#F8FAFC; padding:0.8rem 0.85rem; border-radius:10px; border:1px dashed #CBD5E1;">
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Sales Velocity</div>
+                                        <div style="font-size:1.15rem; font-weight:800; color:#1D4ED8; margin-top:2px;">
+                                            ${analytics.monthlyVelocity} <span style="font-size:0.72rem; font-weight:600; color:#64748B;">u/mo</span>
+                                        </div>
+                                        <div style="position:relative; height:7px; background:#E2E8F0; border-radius:999px; overflow:hidden; margin-top:0.45rem;">
+                                            <div style="width:${velPct}%; height:100%; background:linear-gradient(90deg, #60A5FA 0%, #2563EB 100%); border-radius:999px; transition:width 240ms ease;"></div>
+                                        </div>
+                                        <div style="display:flex; justify-content:space-between; font-size:0.66rem; color:#64748B; margin-top:0.3rem; font-weight:600;">
+                                            <span>~${dailyBurn} u/day</span>
+                                            <span>Goal 30u</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Supply Coverage -->
+                                    <div style="background:#F8FAFC; padding:0.8rem 0.85rem; border-radius:10px; border:1px dashed #CBD5E1;">
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Supply Coverage</div>
+                                        <div style="font-size:1.15rem; font-weight:800; color:${coverageColor}; margin-top:2px;">
+                                            ${analytics.stockRunoutDays}
+                                        </div>
+                                        <div style="position:relative; height:7px; background:#E2E8F0; border-radius:999px; overflow:hidden; margin-top:0.45rem;">
+                                            <div style="width:${coveragePct}%; height:100%; background:${coverageColor}; border-radius:999px; transition:width 240ms ease;"></div>
+                                        </div>
+                                        <div style="display:flex; justify-content:space-between; font-size:0.66rem; color:#64748B; margin-top:0.3rem; font-weight:600;">
+                                            <span>${prd.quantity || 0} in stock</span>
+                                            <span>60d target</span>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <!-- Restock Recommendation -->
-                                <div style="background:#FAFAFA; padding:1rem; border-radius:10px; border:1px solid #E4E4E7;">
-                                    <div style="font-size:0.82rem; font-weight:700; color:#71717A; margin-bottom:0.25rem;">Smart Restock Recommendation</div>
-                                    <div style="font-size:1.15rem; font-weight:800; color:#18181B;">Order +${analytics.recommendedReorder} Units</div>
-                                    <div style="font-size:0.78rem; color:#71717A; margin-top:0.2rem;">Maintains a healthy 45-day supply buffer based on current burn rate.</div>
-                                </div>
-
-                                <!-- Pricing & Profit Breakdown -->
-                                <div style="background:#FAFAFA; padding:1rem; border-radius:10px; border:1px solid #E4E4E7;">
-                                    <div style="font-size:0.82rem; font-weight:700; color:#71717A; margin-bottom:0.6rem;">Unit Profitability Breakdown</div>
-                                    <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem; font-size:0.85rem;">
-                                        <span style="color:#71717A;">Unit Cost Price:</span>
-                                        <strong style="color:#18181B;">${userRestrictions.cannotSeeCost ? '••••' : formatCurrency(prd.price || 0)}</strong>
+                                <!-- Smart Restock Plan -->
+                                <div style="background:linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%); padding:0.9rem 1rem; border-radius:11px; border:1px dashed #93C5FD;">
+                                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                                        <div>
+                                            <div style="font-size:0.68rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#1D4ED8;">Smart Restock Plan</div>
+                                            <div style="font-size:1.15rem; font-weight:800; color:#17191D; margin-top:2px;">Order +${analytics.recommendedReorder} Units</div>
+                                        </div>
+                                        <button type="button" id="btn-market-adjust-stock" style="padding:0.28rem 0.65rem; border-radius:7px; border:1px solid #52525B; background:#FFFFFF; color:#111827; font-size:0.72rem; font-weight:600; cursor:pointer; white-space:nowrap;">
+                                            Adjust
+                                        </button>
                                     </div>
-                                    <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem; font-size:0.85rem;">
-                                        <span style="color:#71717A;">Unit Selling Price:</span>
-                                        <strong style="color:#18181B;">${formatCurrency(prd.salePrice || 0)}</strong>
-                                    </div>
-                                    ${prd.mrp ? `
-                                        <div style="display:flex; justify-content:space-between; margin-bottom:0.35rem; font-size:0.85rem;">
-                                            <span style="color:#71717A;">MRP (Max Retail):</span>
-                                            <strong style="color:#18181B;">${formatCurrency(prd.mrp)}</strong>
+                                    <div style="font-size:0.74rem; color:#475569; margin-top:0.2rem;">Maintains a healthy 45-day supply buffer at current burn rate.</div>
+                                    ${(!hideCost || !hideProfit) ? `
+                                        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:0.6rem; padding-top:0.55rem; border-top:1px dashed #BFDBFE; font-size:0.74rem;">
+                                            ${!hideCost ? `<span style="color:#475569;">Est. Cost: <strong style="color:#17191D;">${formatCurrency(restockCost)}</strong></span>` : ''}
+                                            ${!hideProfit ? `<span style="color:#475569;">Projected Profit: <strong style="color:#0284C7;">+${formatCurrency(restockProfit)}</strong></span>` : ''}
                                         </div>
                                     ` : ''}
-                                    <div style="display:flex; justify-content:space-between; padding-top:0.5rem; margin-top:0.5rem; border-top:1px solid #E4E4E7; font-size:0.9rem;">
-                                        <span style="font-weight:800; color:#18181B;">Net Markup Margin:</span>
-                                        <strong style="color:#18181B;">${userRestrictions.cannotSeeProfit ? '••••' : `+${formatCurrency(analytics.unitGrossProfit)} (${Math.round(analytics.unitMarginPercent)}%)`}</strong>
-                                    </div>
                                 </div>
 
+                                <!-- Unit Economics & Margin Split Bar -->
+                                <div style="background:#F8FAFC; padding:0.95rem 1rem; border-radius:11px; border:1px dashed #CBD5E1;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
+                                        <span style="font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">Unit Economics</span>
+                                        ${!hideProfit ? `<span style="font-size:0.68rem; font-weight:700; padding:0.12rem 0.45rem; border-radius:999px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">${marginPct}% margin</span>` : ''}
+                                    </div>
+
+                                    ${(!hideCost && !hideProfit && unitSaleVal > 0) ? `
+                                        <!-- Stacked Cost vs Profit Visual Bar -->
+                                        <div style="display:flex; height:9px; border-radius:999px; overflow:hidden; background:#E2E8F0; margin-bottom:0.35rem;">
+                                            <div style="width:${costSharePct.toFixed(1)}%; background:#94A3B8;" title="Cost share: ${Math.round(costSharePct)}%"></div>
+                                            <div style="width:${profitSharePct.toFixed(1)}%; background:#2563EB;" title="Margin share: ${Math.round(profitSharePct)}%"></div>
+                                        </div>
+                                        <div style="display:flex; justify-content:space-between; font-size:0.66rem; font-weight:600; color:#64748B; margin-bottom:0.7rem;">
+                                            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:7px; height:7px; border-radius:50%; background:#94A3B8;"></span>Cost ${Math.round(costSharePct)}%</span>
+                                            <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:7px; height:7px; border-radius:50%; background:#2563EB;"></span>Profit ${Math.round(profitSharePct)}%</span>
+                                        </div>
+                                    ` : ''}
+
+                                    <div style="display:flex; flex-direction:column; gap:0.38rem; font-size:0.82rem;">
+                                        <div style="display:flex; justify-content:space-between;">
+                                            <span style="color:#64748B;">Unit Cost Price</span>
+                                            <strong style="color:#17191D;">${hideCost ? '••••' : formatCurrency(unitCostVal)}</strong>
+                                        </div>
+                                        <div style="display:flex; justify-content:space-between;">
+                                            <span style="color:#64748B;">Unit Selling Price</span>
+                                            <strong style="color:#17191D;">${formatCurrency(unitSaleVal)}</strong>
+                                        </div>
+                                        ${unitMrpVal > 0 ? `
+                                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                                <span style="color:#64748B;">MRP (Max Retail)</span>
+                                                <span style="display:inline-flex; align-items:center; gap:0.35rem;">
+                                                    <strong style="color:#17191D;">${formatCurrency(unitMrpVal)}</strong>
+                                                    ${mrpDiscountPct > 0 ? `<span style="font-size:0.64rem; font-weight:700; padding:0.06rem 0.35rem; border-radius:999px; background:#F1F4F8; color:#475569; border:1px solid #CBD5E1;">-${mrpDiscountPct}%</span>` : ''}
+                                                </span>
+                                            </div>
+                                        ` : ''}
+                                        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:0.5rem; margin-top:0.2rem; border-top:1px dashed #CBD5E1; font-size:0.86rem;">
+                                            <span style="font-weight:800; color:#17191D;">Net Unit Profit</span>
+                                            <strong style="color:#1D4ED8;">${hideProfit ? '••••' : `+${formatCurrency(unitProfitVal)} (${markupPct}% markup)`}</strong>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
+                            `;
+                        })()}
 
                     </div>
 
                 </div>
 
-                <!-- Product Health Section (MFG - EXP Lifecycle & Health Ratio) -->
-                <div class="card origin-divider-card" style="margin-top:1.5rem; padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.15rem; padding-bottom:0.75rem; border-bottom:1px solid #E4E4E7; flex-wrap:wrap; gap:0.75rem;">
-                        <div style="display:flex; align-items:center; gap:0.6rem;">
-                            <div style="width:30px; height:30px; border-radius:7px; background:#F4F4F5; color:#18181B; display:flex; align-items:center; justify-content:center; border:1px solid #E4E4E7;">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                <!-- Shelf Life (Product Health) -->
+                <div class="card origin-divider-card" style="margin-top:1.25rem; padding:1.35rem; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; padding-bottom:0.65rem; border-bottom:1px solid #E5E7EB; flex-wrap:wrap; gap:0.75rem;">
+                        <div style="display:flex; align-items:center; gap:0.55rem;">
+                            <div style="width:28px; height:28px; border-radius:7px; background:#F3F4F6; color:#111827; display:flex; align-items:center; justify-content:center; border:1px solid #E5E7EB;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
                             </div>
                             <div>
-                                <h3 style="margin:0; font-size:1.1rem; font-weight:800; color:#18181B; display:flex; align-items:center; gap:0.5rem;">
-                                    Product Health
-                                </h3>
-                                <p style="margin:0; font-size:0.8rem; color:#71717A;">Shelf life longevity and decay ratio between Manufacturing (MFG) and Expiry (EXP)</p>
+                                <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em;">Shelf Life</h3>
+                                <p style="margin:0.1rem 0 0 0; font-size:0.75rem; color:#64748B;">MFG to EXP lifecycle</p>
                             </div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:0.5rem;">
-                            <span style="font-size:0.78rem; font-weight:800; padding:0.25rem 0.75rem; border-radius:6px; ${health.badgeStyle}">
-                                ${health.statusLabel} (${health.clampedRatio}%)
-                            </span>
-                        </div>
+                        <span style="font-size:0.74rem; font-weight:700; padding:0.2rem 0.65rem; border-radius:999px; ${health.badgeStyle}">
+                            ${health.statusLabel} (${health.clampedRatio}%)
+                        </span>
                     </div>
 
                     <!-- Progress Bar & Ratio Visualization -->
@@ -932,20 +1597,20 @@ export const renderProducts = async (container, workspaceId) => {
                     </div>
                 </div>
 
-                <!-- Alternative Products Section (Exact Android Product.kt parity: { uniqueId, colorMark, temporaryRange }) -->
-                <div class="card" id="prd-alternatives-card" style="margin-top:1.5rem; padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem; padding-bottom:0.65rem; border-bottom:1px solid #E4E4E7;">
+                <!-- Alternative Products -->
+                <div class="card" id="prd-alternatives-card" style="margin-top:1.25rem; padding:1.35rem; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.9rem; padding-bottom:0.6rem; border-bottom:1px solid #E5E7EB;">
                         <div style="display:flex; align-items:center; gap:0.55rem;">
-                            <div style="width:28px; height:28px; border-radius:6px; background:#F4F5F6; color:#18181B; display:flex; align-items:center; justify-content:center; border:1px solid #E4E4E7;">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                            <div style="width:28px; height:28px; border-radius:7px; background:#F3F4F6; color:#111827; display:flex; align-items:center; justify-content:center; border:1px solid #E5E7EB;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
                             </div>
                             <div>
-                                <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:#18181B;">Alternative Products</h3>
-                                <div style="font-size:0.75rem; color:#64748b;">Bidirectional linked substitutes with color mark and duration</div>
+                                <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em;">Alternatives</h3>
+                                <div style="font-size:0.74rem; color:#64748B;">Linked substitutes</div>
                             </div>
                         </div>
-                        <button type="button" id="btn-add-alternative" style="height:34px; padding:0 0.9rem; border-radius:9px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-size:0.8rem; font-weight:700; cursor:pointer;">
-                            + Link Alternative
+                        <button type="button" id="btn-add-alternative" style="height:31px; padding:0 0.85rem; border-radius:8px; border:1px solid #52525B; background:#FFFFFF; color:#111827; font-size:0.76rem; font-weight:600; cursor:pointer;">
+                            + Link
                         </button>
                     </div>
                     <div id="prd-alternatives-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:0.75rem;">
@@ -965,7 +1630,7 @@ export const renderProducts = async (container, workspaceId) => {
                                 const pStock = partner ? `${Number(partner.quantity || 0)} in stock` : 'Not in current list';
                                 const pImg = partner?.imageUri || partner?.image || '';
                                 const hasTemp = tempRange > 0;
-                                const tempLabel = hasTemp ? new Date(tempRange).toLocaleDateString() : 'Permanent';
+                                const tempLabel = hasTemp ? formatDateByPattern(tempRange) : 'Permanent';
                                 return `
                                     <div class="prd-alt-item" data-alt-uid="${altUid}" style="background:#ffffff; border:1px solid #e4e6e9; border-radius:12px; padding:0.85rem; display:flex; flex-direction:column; gap:0.65rem;">
                                         <div style="display:flex; align-items:center; gap:0.65rem; min-width:0;">
@@ -995,13 +1660,13 @@ export const renderProducts = async (container, workspaceId) => {
                     </div>
                 </div>
 
-                <!-- Product Origin Section Divider -->
-                <div class="card origin-divider-card" style="margin-top:1.5rem; padding:1.5rem; border-radius:14px; background:#FFFFFF; border:1.5px solid #E4E4E7;">
-                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1rem; padding-bottom:0.6rem; border-bottom:1px solid #E4E4E7;">
-                        <div style="width:28px; height:28px; border-radius:6px; background:#F4F4F5; color:#18181B; display:flex; align-items:center; justify-content:center; border:1px solid #E4E4E7;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <!-- Origin Metadata -->
+                <div class="card origin-divider-card" style="margin-top:1.25rem; padding:1.35rem; border-radius:14px; background:#FFFFFF; border:1px solid #E5E7EB;">
+                    <div style="display:flex; align-items:center; gap:0.55rem; margin-bottom:0.9rem; padding-bottom:0.6rem; border-bottom:1px solid #E5E7EB;">
+                        <div style="width:28px; height:28px; border-radius:7px; background:#F3F4F6; color:#111827; display:flex; align-items:center; justify-content:center; border:1px solid #E5E7EB;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                         </div>
-                        <h3 style="margin:0; font-size:1.1rem; font-weight:800; color:#18181B;">Product Origin</h3>
+                        <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#111827; letter-spacing:-0.015em;">Origin</h3>
                     </div>
                     <div class="origin-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1rem;">
                         <div class="origin-field-box">
@@ -1066,78 +1731,174 @@ export const renderProducts = async (container, workspaceId) => {
             });
         });
 
-        container.querySelectorAll('.btn-unlink-alt').forEach((b) => {
-            b.addEventListener('click', async () => {
-                const altUid = b.getAttribute('data-alt-uid');
-                if (!altUid) return;
-                const nextBase = (Array.isArray(prd.alternative) ? prd.alternative : []).filter((a) => String(a?.uniqueId) !== altUid);
-                await persistAlternativeList(prd, nextBase);
+        const renderAlternativeCardsHtml = () => {
+            const rawAlts = Array.isArray(prd.alternative) ? prd.alternative : [];
+            if (rawAlts.length === 0) {
+                return `<div style="grid-column:1 / -1; padding:1.25rem; text-align:center; background:#F4F5F6; border:1px dashed #cbd5e1; border-radius:10px; font-size:0.84rem; color:#64748b;">No alternative products linked yet. Click <strong>Link Alternative</strong> to connect substitutes.</div>`;
+            }
+            return rawAlts.map((alt) => {
+                const altUid = String(alt?.uniqueId || '').trim();
+                if (!altUid) return '';
+                const colorMark = String(alt?.colorMark || '').trim();
+                const tempRange = Number(alt?.temporaryRange || 0);
                 const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
-                if (partner && Array.isArray(partner.alternative)) {
-                    const nextPartner = partner.alternative.filter((a) => String(a?.uniqueId) !== baseUniqueId);
-                    await persistAlternativeList(partner, nextPartner);
-                }
-                showAlert.success('Alternative product unlinked.');
-                renderProductDetailView(prd, activeTrendRange);
-            });
-        });
-
-        container.querySelectorAll('.btn-edit-alt-meta').forEach((b) => {
-            b.addEventListener('click', () => {
-                const altUid = b.getAttribute('data-alt-uid');
-                const curList = Array.isArray(prd.alternative) ? prd.alternative : [];
-                const curEntry = curList.find((a) => String(a?.uniqueId) === altUid);
-                if (!curEntry) return;
-                let chosenColor = String(curEntry.colorMark || '');
-                let chosenDays = curEntry.temporaryRange > 0 ? '30' : '0';
-
-                const modal = document.createElement('div');
-                modal.style.cssText = 'position:fixed; inset:0; z-index:100060; background:rgba(15,23,42,0.42); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
-                modal.innerHTML = `
-                    <div style="width:min(400px, 95vw); background:#ffffff; border:1px solid #e4e6e9; border-radius:16px; padding:1.25rem; box-shadow:0 24px 64px rgba(15,23,42,0.22); color:#09090b;">
-                        <h4 style="margin:0 0 0.75rem; font-size:1rem; font-weight:800;">Alternative Link Mark</h4>
-                        <div style="font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.4rem;">Color Mark</div>
-                        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:1rem;">
-                            ${ALT_COLORS.map((c) => `
-                                <button type="button" class="pl-alt-clr-btn" data-hex="${c.hex}" style="height:30px; padding:0 0.65rem; border-radius:999px; border:1.5px solid ${chosenColor === c.hex ? '#09090b' : '#e4e6e9'}; background:#F4F5F6; font-size:0.72rem; font-weight:700; display:inline-flex; align-items:center; gap:0.35rem; cursor:pointer;">
-                                    ${c.hex ? `<span style="width:9px; height:9px; border-radius:50%; background:${c.hex};"></span>` : ''}
-                                    ${c.label}
-                                </button>
-                            `).join('')}
+                const pName = partner ? partner.name : `Unlinked ID: ${altUid}`;
+                const pPrice = partner ? formatCurrency(Number(partner.salePrice || partner.price || 0)) : '—';
+                const pStock = partner ? `${Number(partner.quantity || 0)} in stock` : 'Not in current list';
+                const pImg = partner?.imageUri || partner?.imageUrl || partner?.image || '';
+                const hasTemp = tempRange > 0;
+                const tempLabel = hasTemp ? new Date(tempRange).toLocaleDateString() : 'Permanent';
+                return `
+                    <div class="prd-alt-item" data-alt-uid="${altUid}" style="background:#ffffff; border:1px solid #e4e6e9; border-radius:12px; padding:0.85rem; display:flex; flex-direction:column; gap:0.65rem;">
+                        <div style="display:flex; align-items:center; gap:0.65rem; min-width:0;">
+                            <div style="width:42px; height:42px; border-radius:10px; border:1px solid #e4e6e9; overflow:hidden; flex-shrink:0; background:#F4F5F6; display:flex; align-items:center; justify-content:center; font-weight:800; color:#64748b;">
+                                ${pImg ? `<img src="${escapeHtml(pImg)}" alt="" style="width:100%; height:100%; object-fit:cover; display:block;">` : escapeHtml((pName.charAt(0) || 'A').toUpperCase())}
+                            </div>
+                            <div style="flex:1; min-width:0;">
+                                <div style="display:flex; align-items:center; gap:0.35rem;">
+                                    ${colorMark ? `<span title="Color mark" style="width:9px; height:9px; border-radius:50%; background:${colorMark}; flex-shrink:0;"></span>` : ''}
+                                    <div style="font-size:0.84rem; font-weight:800; color:#09090b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pName)}</div>
+                                </div>
+                                <div style="font-size:0.74rem; color:#64748b;">${pPrice} · ${pStock}</div>
+                            </div>
                         </div>
-                        <div style="font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Link Duration</div>
-                        <select id="pl-alt-dur-sel" class="form-control" style="width:100%; height:38px; border-radius:9px; border:1px solid #cbd5e1; margin-bottom:1rem;">
-                            <option value="0" ${chosenDays === '0' ? 'selected' : ''}>Permanent</option>
-                            <option value="7">7 Days</option>
-                            <option value="30" ${chosenDays === '30' ? 'selected' : ''}>30 Days</option>
-                            <option value="90">90 Days</option>
-                        </select>
-                        <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
-                            <button type="button" id="pl-alt-meta-cancel" style="height:36px; padding:0 0.9rem; border-radius:9px; border:1px solid #e4e6e9; background:#ffffff; font-weight:700; cursor:pointer;">Cancel</button>
-                            <button type="button" id="pl-alt-meta-save" style="height:36px; padding:0 1rem; border-radius:9px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-weight:800; cursor:pointer;">Save Mark</button>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.4rem; padding-top:0.5rem; border-top:1px solid #eef0f3; flex-wrap:wrap;">
+                            <span style="font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:999px; background:#F4F5F6; border:1px solid #e4e6e9; color:#334155;">${tempLabel}</span>
+                            <div style="display:flex; gap:0.35rem;">
+                                ${partner ? `<button type="button" class="btn-open-alt" data-alt-uid="${altUid}" style="height:26px; padding:0 0.55rem; border-radius:7px; border:1px solid #e4e6e9; background:#ffffff; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;">Open</button>` : ''}
+                                <button type="button" class="btn-edit-alt-meta" data-alt-uid="${altUid}" style="height:26px; padding:0 0.55rem; border-radius:7px; border:1px solid #e4e6e9; background:#F4F5F6; color:#09090b; font-size:0.72rem; font-weight:700; cursor:pointer;">Mark</button>
+                                <button type="button" class="btn-unlink-alt" data-alt-uid="${altUid}" style="height:26px; padding:0 0.55rem; border-radius:7px; border:1px solid #fecaca; background:#fef2f2; color:#991b1b; font-size:0.72rem; font-weight:700; cursor:pointer;">Unlink</button>
+                            </div>
                         </div>
                     </div>
                 `;
-                document.body.appendChild(modal);
-                modal.querySelectorAll('.pl-alt-clr-btn').forEach((cb) => {
-                    cb.addEventListener('click', () => {
-                        chosenColor = cb.getAttribute('data-hex') || '';
-                        modal.querySelectorAll('.pl-alt-clr-btn').forEach((x) => x.style.borderColor = (x === cb ? '#09090b' : '#e4e6e9'));
-                    });
-                });
-                modal.querySelector('#pl-alt-meta-cancel')?.addEventListener('click', () => modal.remove());
-                modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
-                modal.querySelector('#pl-alt-meta-save')?.addEventListener('click', async () => {
-                    const days = Number(modal.querySelector('#pl-alt-dur-sel')?.value || 0);
-                    const temporaryRange = days > 0 ? Date.now() + days * 86400000 : 0;
-                    const updated = curList.map((a) => String(a?.uniqueId) === altUid ? { ...a, colorMark: chosenColor, temporaryRange } : a);
-                    await persistAlternativeList(prd, updated);
-                    modal.remove();
-                    showAlert.success('Alternative mark updated.');
-                    renderProductDetailView(prd, activeTrendRange);
+            }).join('');
+        };
+
+        const bindAlternativeCardEvents = (scopeEl) => {
+            if (!scopeEl) return;
+            scopeEl.querySelectorAll('.btn-open-alt').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const altUid = b.getAttribute('data-alt-uid');
+                    const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
+                    if (partner) renderProductDetailView(partner, activeTrendRange);
                 });
             });
-        });
+
+            scopeEl.querySelectorAll('.btn-unlink-alt').forEach((b) => {
+                b.addEventListener('click', async () => {
+                    const altUid = b.getAttribute('data-alt-uid');
+                    if (!altUid) return;
+                    const nextBase = (Array.isArray(prd.alternative) ? prd.alternative : []).filter((a) => String(a?.uniqueId) !== altUid);
+                    await persistAlternativeList(prd, nextBase);
+                    const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
+                    if (partner && Array.isArray(partner.alternative)) {
+                        const nextPartner = partner.alternative.filter((a) => String(a?.uniqueId) !== baseUniqueId);
+                        await persistAlternativeList(partner, nextPartner);
+                    }
+                    showAlert.success('Alternative product unlinked.');
+                    rerenderDetailKeepingScroll();
+                });
+            });
+
+            scopeEl.querySelectorAll('.btn-edit-alt-meta').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const altUid = b.getAttribute('data-alt-uid');
+                    const curList = Array.isArray(prd.alternative) ? prd.alternative : [];
+                    const curEntry = curList.find((a) => String(a?.uniqueId) === altUid);
+                    if (!curEntry) return;
+                    let chosenColor = String(curEntry.colorMark || '');
+                    const hasCustomRange = Number(curEntry.temporaryRange || 0) > 0;
+                    const existingDateIso = hasCustomRange
+                        ? new Date(Number(curEntry.temporaryRange)).toISOString().slice(0, 10)
+                        : new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+                    let chosenDays = hasCustomRange ? 'custom' : '0';
+
+                    const modal = document.createElement('div');
+                    modal.style.cssText = 'position:fixed; inset:0; z-index:100060; background:rgba(15,23,42,0.42); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; padding:1rem;';
+                    modal.innerHTML = `
+                        <div style="width:min(400px, 95vw); background:#ffffff; border:1px solid #e4e6e9; border-radius:16px; padding:1.25rem; box-shadow:0 24px 64px rgba(15,23,42,0.22); color:#09090b;">
+                            <h4 style="margin:0 0 0.75rem; font-size:1rem; font-weight:800;">Alternative Link Mark</h4>
+                            <div style="font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.4rem;">Color Mark</div>
+                            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:1rem;">
+                                ${ALT_COLORS.map((c) => `
+                                    <button type="button" class="pl-alt-clr-btn" data-hex="${c.hex}" style="height:30px; padding:0 0.65rem; border-radius:999px; border:1.5px solid ${chosenColor === c.hex ? '#52525b' : '#e4e6e9'}; background:#F1F4F8; font-size:0.72rem; font-weight:700; display:inline-flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                                        ${c.hex ? `<span style="width:9px; height:9px; border-radius:50%; background:${c.hex};"></span>` : ''}
+                                        ${c.label}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <div style="font-size:0.74rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:0.35rem;">Link Duration</div>
+                            <select id="pl-alt-dur-sel" class="form-control" style="width:100%; height:38px; border-radius:9px; border:1px solid #cbd5e1; margin-bottom:0.75rem;">
+                                <option value="0" ${chosenDays === '0' ? 'selected' : ''}>Permanent</option>
+                                <option value="7">7 Days</option>
+                                <option value="30">30 Days</option>
+                                <option value="90">90 Days</option>
+                                <option value="custom" ${chosenDays === 'custom' ? 'selected' : ''}>Custom Date...</option>
+                            </select>
+                            <div id="pl-alt-custom-date-wrap" style="display:${chosenDays === 'custom' ? 'block' : 'none'}; margin-bottom:1rem;">
+                                <label for="pl-alt-custom-date" style="display:block; font-size:0.72rem; font-weight:700; color:#64748b; margin-bottom:0.3rem;">Expires On</label>
+                                <input type="date" id="pl-alt-custom-date" class="form-control" value="${existingDateIso}" style="width:100%; height:38px; border-radius:9px; border:1px solid #cbd5e1; padding:0 0.65rem; box-sizing:border-box;">
+                            </div>
+                            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                                <button type="button" id="pl-alt-meta-cancel" style="height:36px; padding:0 0.9rem; border-radius:9px; border:1px solid #e4e6e9; background:#ffffff; font-weight:700; cursor:pointer;">Cancel</button>
+                                <button type="button" id="pl-alt-meta-save" style="height:36px; padding:0 1rem; border-radius:9px; border:1.5px solid #52525b; background:#F1F4F8; color:#17191d; font-weight:800; cursor:pointer;">Save Mark</button>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                    const durSel = modal.querySelector('#pl-alt-dur-sel');
+                    const customWrap = modal.querySelector('#pl-alt-custom-date-wrap');
+                    const customDateInput = modal.querySelector('#pl-alt-custom-date');
+                    durSel?.addEventListener('change', () => {
+                        if (customWrap) customWrap.style.display = durSel.value === 'custom' ? 'block' : 'none';
+                    });
+                    modal.querySelectorAll('.pl-alt-clr-btn').forEach((cb) => {
+                        cb.addEventListener('click', () => {
+                            chosenColor = cb.getAttribute('data-hex') || '';
+                            modal.querySelectorAll('.pl-alt-clr-btn').forEach((x) => x.style.borderColor = (x === cb ? '#52525b' : '#e4e6e9'));
+                        });
+                    });
+                    modal.querySelector('#pl-alt-meta-cancel')?.addEventListener('click', () => modal.remove());
+                    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+                    modal.querySelector('#pl-alt-meta-save')?.addEventListener('click', async () => {
+                        let temporaryRange = 0;
+                        const durVal = durSel?.value || '0';
+                        if (durVal === 'custom') {
+                            const rawDate = customDateInput?.value || '';
+                            if (!rawDate) {
+                                showAlert.warning('Please select a custom expiration date.');
+                                return;
+                            }
+                            const parsed = new Date(rawDate + 'T23:59:59.999').getTime();
+                            if (Number.isNaN(parsed)) {
+                                showAlert.warning('Invalid custom date selected.');
+                                return;
+                            }
+                            temporaryRange = parsed;
+                        } else {
+                            const days = Number(durVal || 0);
+                            temporaryRange = days > 0 ? Date.now() + days * 86400000 : 0;
+                        }
+                        const updated = curList.map((a) => String(a?.uniqueId) === altUid ? { ...a, colorMark: chosenColor, temporaryRange } : a);
+                        await persistAlternativeList(prd, updated);
+                        modal.remove();
+                        showAlert.success('Alternative mark updated.');
+                        rerenderDetailKeepingScroll();
+                    });
+                });
+            });
+        };
+
+        // In-place update: NEVER wipes the detail page DOM or resets scroll position!
+        const rerenderDetailKeepingScroll = () => {
+            const altListEl = container.querySelector('#prd-alternatives-list');
+            if (!altListEl) return;
+            altListEl.innerHTML = renderAlternativeCardsHtml();
+            bindAlternativeCardEvents(altListEl);
+        };
+
+        bindAlternativeCardEvents(container.querySelector('#prd-alternatives-list'));
 
         container.querySelector('#btn-add-alternative')?.addEventListener('click', () => {
             const linkedSet = new Set((Array.isArray(prd.alternative) ? prd.alternative : []).map((a) => String(a?.uniqueId || '')));
@@ -1179,13 +1940,22 @@ export const renderProducts = async (container, workspaceId) => {
                 }
                 listEl.innerHTML = items.map((p) => {
                     const pid = String(p.uniqueId || p.id);
+                    const imgSrc = String(p.imageUri || p.imageUrl || p.image || '').trim();
+                    const fallbackSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>`;
                     return `
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.65rem; padding:0.65rem 0.8rem; border:1px solid #e4e6e9; border-radius:10px;">
-                            <div style="min-width:0;">
-                                <div style="font-size:0.85rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
-                                <div style="font-size:0.74rem; color:#64748b;">${formatCurrency(Number(p.salePrice || p.price || 0))} · ${Number(p.quantity || 0)} in stock</div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; padding:0.6rem 0.75rem; border:1px solid #e4e6e9; border-radius:10px;">
+                            <div style="display:flex; align-items:center; gap:0.7rem; min-width:0; flex:1;">
+                                <div style="width:42px; height:42px; border-radius:9px; background:#F1F4F8; border:1px solid #e5e7eb; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                    ${imgSrc
+                                        ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(p.name || 'Product')}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span style="display:none; align-items:center; justify-content:center;">${fallbackSvg}</span>`
+                                        : fallbackSvg}
+                                </div>
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-size:0.85rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.name || 'Unnamed Product')}</div>
+                                    <div style="font-size:0.74rem; color:#64748b;">${formatCurrency(Number(p.salePrice || p.price || 0))} · ${Number(p.quantity || 0)} in stock</div>
+                                </div>
                             </div>
-                            <button type="button" class="btn-pick-alt-now" data-pid="${pid}" style="height:30px; padding:0 0.75rem; border-radius:8px; border:1px solid #cbd5e1; background:#F4F5F6; color:#09090b; font-size:0.76rem; font-weight:700; cursor:pointer; flex-shrink:0;">Link</button>
+                            <button type="button" class="btn-pick-alt-now" data-pid="${pid}" style="height:32px; padding:0 0.8rem; border-radius:8px; border:1px solid #cbd5e1; background:#F1F4F8; color:#17191d; font-size:0.76rem; font-weight:700; cursor:pointer; flex-shrink:0;">Link</button>
                         </div>
                     `;
                 }).join('');
@@ -1212,7 +1982,7 @@ export const renderProducts = async (container, workspaceId) => {
 
                         modal.remove();
                         showAlert.success(`Linked "${partner.name}" as an alternative.`);
-                        renderProductDetailView(prd, activeTrendRange);
+                        rerenderDetailKeepingScroll();
                     });
                 });
             };
@@ -1249,13 +2019,88 @@ export const renderProducts = async (container, workspaceId) => {
         container.__prdDetailKeyHandler = handleProductDetailBackKey;
         window.addEventListener('keydown', handleProductDetailBackKey);
 
-        // Trend range change
+        // Trend range change (in-place update, zero scroll reset!)
         const trendSelect = container.querySelector('#prd-detail-trend-range');
+        const customBar = container.querySelector('#prd-trend-custom-bar');
+        const customStartInput = container.querySelector('#prd-trend-custom-start');
+        const customEndInput = container.querySelector('#prd-trend-custom-end');
+        const customApplyBtn = container.querySelector('#prd-trend-custom-apply');
+        const trendBodyEl = container.querySelector('#prd-trend-card-body');
+
+        const refreshTrendInPlace = (nextRange) => {
+            activeDetailTrendRange = nextRange;
+            if (!trendBodyEl) return;
+            const updatedAnalytics = calculateProductAnalytics(prd, nextRange);
+            trendBodyEl.innerHTML = renderTrendCardBodyHtml(updatedAnalytics, nextRange, userRestrictions);
+            bindTrendBodyInteractions(prd, userRestrictions);
+        };
+
         if (trendSelect) {
             trendSelect.addEventListener('change', (e) => {
-                renderProductDetailView(prd, e.target.value);
+                const val = e.target.value;
+                if (val === 'CUSTOM') {
+                    if (customBar) customBar.style.display = 'flex';
+                    if (customStartInput && !trendCustomStart) trendCustomStart = customStartInput.value;
+                    if (customEndInput && !trendCustomEnd) trendCustomEnd = customEndInput.value;
+                    refreshTrendInPlace('CUSTOM');
+                } else {
+                    if (customBar) customBar.style.display = 'none';
+                    refreshTrendInPlace(val);
+                }
             });
         }
+
+        if (customApplyBtn) {
+            customApplyBtn.addEventListener('click', () => {
+                const s = customStartInput?.value || '';
+                const e = customEndInput?.value || '';
+                if (!s || !e) {
+                    showAlert.error('Please select both start and end dates.');
+                    return;
+                }
+                trendCustomStart = s;
+                trendCustomEnd = e;
+                if (trendSelect) trendSelect.value = 'CUSTOM';
+                refreshTrendInPlace('CUSTOM');
+            });
+        }
+
+        // Market Demand & Pricing quick Adjust Stock button -> reuse existing header handler
+        const btnMarketAdjustStock = container.querySelector('#btn-market-adjust-stock');
+        if (btnMarketAdjustStock) {
+            btnMarketAdjustStock.addEventListener('click', () => {
+                const headerAdjust = container.querySelector('#btn-detail-adjust-stock');
+                if (headerAdjust) headerAdjust.click();
+            });
+        }
+
+        // Initial binding for series toggles & hover tooltip
+        bindTrendBodyInteractions(prd, userRestrictions);
+
+        // Favorite Customers All / Client / Customer in-place shift
+        const favListEl = container.querySelector('#prd-favorite-customers-list');
+        const favCountEl = container.querySelector('#prd-fav-buyers-count');
+        const favFilterBtns = container.querySelectorAll('.prd-fav-filter-btn');
+        favFilterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const nextFilter = btn.dataset.favFilter || 'ALL';
+                favCustomerFilter = nextFilter;
+                favFilterBtns.forEach(b => {
+                    const isActive = (b.dataset.favFilter || 'ALL') === nextFilter;
+                    b.style.border = isActive ? '1px solid #52525B' : '1px solid transparent';
+                    b.style.background = isActive ? '#FFFFFF' : 'transparent';
+                    b.style.color = isActive ? '#111827' : '#64748B';
+                    b.style.boxShadow = isActive ? '0 1px 2px rgba(15,23,42,0.05)' : 'none';
+                });
+                const filteredList = (analytics.topCustomers || []).filter(c => {
+                    if (nextFilter === 'CLIENT') return Boolean(c.hasClient || c.type === 'CLIENT');
+                    if (nextFilter === 'CUSTOMER') return Boolean(c.hasCustomer || c.type === 'CUSTOMER');
+                    return true;
+                });
+                if (favCountEl) favCountEl.textContent = `${filteredList.length}`;
+                if (favListEl) favListEl.innerHTML = renderFavoriteCustomersListHtml(analytics.topCustomers, nextFilter);
+            });
+        });
 
         // Edit Product from Detail View
         const btnEditDetail = container.querySelector('#btn-detail-edit');
@@ -1412,9 +2257,11 @@ export const renderProducts = async (container, workspaceId) => {
         const formContainer = container.querySelector('#product-form-container');
         const headerContainer = container.querySelector('.prd-header-container');
         const kpiGrid = container.querySelector('.prd-kpi-grid');
+        const uxKpiRibbon = container.querySelector('#prd-ux-kpi-ribbon');
         const listContainer = container.querySelector('#product-list-container');
         if (headerContainer) headerContainer.style.display = 'none';
         if (kpiGrid) kpiGrid.style.display = 'none';
+        if (uxKpiRibbon) uxKpiRibbon.style.display = 'none';
         if (listContainer) listContainer.style.display = 'none';
         if (formContainer) {
             formContainer.style.display = 'block';
@@ -1426,10 +2273,12 @@ export const renderProducts = async (container, workspaceId) => {
         const formContainer = container.querySelector('#product-form-container');
         const headerContainer = container.querySelector('.prd-header-container');
         const kpiGrid = container.querySelector('.prd-kpi-grid');
+        const uxKpiRibbon = container.querySelector('#prd-ux-kpi-ribbon');
         const listContainer = container.querySelector('#product-list-container');
         if (formContainer) formContainer.style.display = 'none';
         if (headerContainer) headerContainer.style.display = 'flex';
         if (kpiGrid) kpiGrid.style.display = 'grid';
+        if (uxKpiRibbon) uxKpiRibbon.style.display = '';
         if (listContainer) listContainer.style.display = 'block';
         restoreScrollPosition('subview:products:list');
     };
@@ -1805,50 +2654,50 @@ export const renderProducts = async (container, workspaceId) => {
                                 </div>
                             </div>
 
-                            <!-- Live Margin & Financial Calculator Card -->
+                            <!-- Live Margin & Financial Calculator Card (Bright Blue-Grey Stripe Surface) -->
                             <div class="prd-calc-card">
                                 <div class="prd-calc-header">
                                     <div>
-                                        <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:#94a3b8; font-weight:700;">Live Financials</div>
-                                        <div style="font-size:1.05rem; font-weight:800; color:#ffffff;">Profit & Margin Engine</div>
+                                        <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:#2563eb; font-weight:700;">Live Financials</div>
+                                        <div style="font-size:1.05rem; font-weight:800; color:#111827; letter-spacing:-0.015em;">Profit & Margin Engine</div>
                                     </div>
-                                    <div id="calc-profit-pill" class="margin-pill" style="background:rgba(100, 116, 139, 0.2); color:#cbd5e1; font-size:0.75rem;">
-                                        Awaiting Price Input
+                                    <div id="calc-profit-pill" class="margin-pill" style="background:#ffffff; color:#475569; border:1px solid #cbd5e1; font-size:0.72rem; font-weight:700; padding:0.25rem 0.65rem; border-radius:999px;">
+                                        Awaiting Price
                                     </div>
                                 </div>
 
-                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:1rem;">
+                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-bottom:0.95rem;">
                                     <div class="prd-metric-box">
                                         <div class="prd-metric-label">Unit Profit</div>
-                                        <div class="prd-metric-value" id="calc-unit-profit" style="color:#ffffff;">$0.00</div>
+                                        <div class="prd-metric-value" id="calc-unit-profit" style="color:#1d4ed8;">$0.00</div>
                                     </div>
                                     <div class="prd-metric-box">
                                         <div class="prd-metric-label">Markup %</div>
-                                        <div class="prd-metric-value" id="calc-markup">0.0%</div>
+                                        <div class="prd-metric-value" id="calc-markup" style="color:#111827;">0.0%</div>
                                     </div>
                                     <div class="prd-metric-box">
                                         <div class="prd-metric-label">Profit Margin</div>
-                                        <div class="prd-metric-value" id="calc-margin">0.0%</div>
+                                        <div class="prd-metric-value" id="calc-margin" style="color:#0284c7;">0.0%</div>
                                     </div>
                                     <div class="prd-metric-box">
                                         <div class="prd-metric-label">MRP Discount</div>
-                                        <div class="prd-metric-value" id="calc-mrp-discount">0%</div>
+                                        <div class="prd-metric-value" id="calc-mrp-discount" style="color:#111827;">0%</div>
                                     </div>
                                 </div>
 
-                                <div style="background:rgba(0,0,0,0.25); border-radius:var(--radius-md); padding:0.75rem 0.9rem; border:1px solid rgba(255,255,255,0.06);">
-                                    <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; color:#94a3b8; font-weight:700; margin-bottom:0.4rem;">Batch Inventory Valuation</div>
-                                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:0.25rem;">
-                                        <span style="color:#cbd5e1;">Total Cost Investment:</span>
-                                        <strong id="calc-total-cost" style="color:#ffffff;">$0.00</strong>
+                                <div style="background:rgba(255, 255, 255, 0.9); border-radius:var(--radius-md); padding:0.8rem 0.95rem; border:1px dashed #cbd5e1;">
+                                    <div style="font-size:0.69rem; text-transform:uppercase; letter-spacing:0.06em; color:#64748b; font-weight:700; margin-bottom:0.45rem;">Batch Inventory Valuation</div>
+                                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:0.28rem;">
+                                        <span style="color:#475569;">Total Cost Investment</span>
+                                        <strong id="calc-total-cost" style="color:#111827;">$0.00</strong>
                                     </div>
-                                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:0.25rem;">
-                                        <span style="color:#cbd5e1;">Total Retail Value:</span>
-                                        <strong id="calc-total-sale" style="color:#ffffff;">$0.00</strong>
+                                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:0.28rem;">
+                                        <span style="color:#475569;">Total Retail Value</span>
+                                        <strong id="calc-total-sale" style="color:#111827;">$0.00</strong>
                                     </div>
-                                    <div style="display:flex; justify-content:space-between; font-size:0.85rem; padding-top:0.35rem; border-top:1px solid rgba(255,255,255,0.1); margin-top:0.35rem;">
-                                        <span style="color:#cbd5e1; font-weight:600;">Expected Batch Profit:</span>
-                                        <strong id="calc-total-profit" style="color:#ffffff;">$0.00</strong>
+                                    <div style="display:flex; justify-content:space-between; font-size:0.86rem; padding-top:0.4rem; border-top:1px dashed #cbd5e1; margin-top:0.4rem;">
+                                        <span style="color:#111827; font-weight:700;">Expected Batch Profit</span>
+                                        <strong id="calc-total-profit" style="color:#1d4ed8;">$0.00</strong>
                                     </div>
                                 </div>
                             </div>
@@ -3144,9 +3993,10 @@ export const renderProducts = async (container, workspaceId) => {
             if (unitProfitEl) unitProfitEl.textContent = '••••';
             if (totalProfitEl) totalProfitEl.textContent = '••••';
             if (profitPill) {
-                profitPill.textContent = '••••';
-                profitPill.style.background = 'rgba(100, 116, 139, 0.2)';
-                profitPill.style.color = '#cbd5e1';
+                profitPill.textContent = 'Restricted';
+                profitPill.style.background = '#ffffff';
+                profitPill.style.color = '#64748b';
+                profitPill.style.border = '1px solid #cbd5e1';
             }
             if (totalSaleEl) totalSaleEl.textContent = formatCurrency(totalSaleVal);
             if (mrpDiscEl) mrpDiscEl.textContent = mrpDiscountPct > 0 ? `${mrpDiscountPct.toFixed(1)}% Off` : '0%';
@@ -3159,9 +4009,10 @@ export const renderProducts = async (container, workspaceId) => {
             if (marginEl) marginEl.textContent = '••••';
             if (totalProfitEl) totalProfitEl.textContent = '••••';
             if (profitPill) {
-                profitPill.textContent = '••••';
-                profitPill.style.background = 'rgba(100, 116, 139, 0.2)';
-                profitPill.style.color = '#cbd5e1';
+                profitPill.textContent = 'Restricted';
+                profitPill.style.background = '#ffffff';
+                profitPill.style.color = '#64748b';
+                profitPill.style.border = '1px solid #cbd5e1';
             }
             if (totalCostEl) totalCostEl.textContent = formatCurrency(totalCostVal);
             if (totalSaleEl) totalSaleEl.textContent = formatCurrency(totalSaleVal);
@@ -3171,15 +4022,15 @@ export const renderProducts = async (container, workspaceId) => {
 
         if (unitProfitEl) {
             unitProfitEl.textContent = (unitProfit >= 0 ? '+' : '') + formatCurrency(unitProfit);
-            unitProfitEl.style.color = '#ffffff';
+            unitProfitEl.style.color = unitProfit >= 0 ? '#1d4ed8' : '#dc2626';
         }
         if (markupEl) {
             markupEl.textContent = `${markupPct.toFixed(1)}%`;
-            markupEl.style.color = markupPct >= 0 ? '#ffffff' : '#ef4444';
+            markupEl.style.color = markupPct >= 0 ? '#111827' : '#dc2626';
         }
         if (marginEl) {
             marginEl.textContent = `${marginPct.toFixed(1)}%`;
-            marginEl.style.color = marginPct >= 0 ? '#ffffff' : '#ef4444';
+            marginEl.style.color = marginPct >= 0 ? '#0284c7' : '#dc2626';
         }
         if (mrpDiscEl) {
             mrpDiscEl.textContent = mrpDiscountPct > 0 ? `${mrpDiscountPct.toFixed(1)}% Off` : '0%';
@@ -3188,26 +4039,30 @@ export const renderProducts = async (container, workspaceId) => {
         if (totalSaleEl) totalSaleEl.textContent = formatCurrency(totalSaleVal);
         if (totalProfitEl) {
             totalProfitEl.textContent = (totalProfitVal >= 0 ? '+' : '') + formatCurrency(totalProfitVal);
-            totalProfitEl.style.color = '#ffffff';
+            totalProfitEl.style.color = totalProfitVal >= 0 ? '#1d4ed8' : '#dc2626';
         }
 
         if (profitPill) {
             if (sale === 0 && cost === 0) {
-                profitPill.textContent = 'Awaiting Price Input';
-                profitPill.style.background = 'rgba(100, 116, 139, 0.2)';
-                profitPill.style.color = '#cbd5e1';
+                profitPill.textContent = 'Awaiting Price';
+                profitPill.style.background = '#ffffff';
+                profitPill.style.color = '#64748b';
+                profitPill.style.border = '1px solid #cbd5e1';
             } else if (unitProfit > 0) {
-                profitPill.textContent = `Profitable (+${marginPct.toFixed(1)}% Margin)`;
-                profitPill.style.background = 'rgba(255, 255, 255, 0.15)';
-                profitPill.style.color = '#ffffff';
+                profitPill.textContent = `Profitable (+${marginPct.toFixed(1)}%)`;
+                profitPill.style.background = '#eff6ff';
+                profitPill.style.color = '#1d4ed8';
+                profitPill.style.border = '1px solid #bfdbfe';
             } else if (unitProfit === 0) {
-                profitPill.textContent = 'Break-Even (0% Margin)';
-                profitPill.style.background = 'rgba(255, 255, 255, 0.1)';
-                profitPill.style.color = '#cbd5e1';
+                profitPill.textContent = 'Break-Even (0%)';
+                profitPill.style.background = '#f1f5f9';
+                profitPill.style.color = '#334155';
+                profitPill.style.border = '1px solid #cbd5e1';
             } else {
-                profitPill.textContent = `Loss (${marginPct.toFixed(1)}% Margin)`;
-                profitPill.style.background = 'rgba(255, 255, 255, 0.1)';
-                profitPill.style.color = '#cbd5e1';
+                profitPill.textContent = `Loss (${marginPct.toFixed(1)}%)`;
+                profitPill.style.background = '#fef2f2';
+                profitPill.style.color = '#dc2626';
+                profitPill.style.border = '1px solid #fecaca';
             }
         }
     };

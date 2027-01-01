@@ -1,4 +1,5 @@
 // @ts-check
+/// <reference path="../types/cdn-modules.d.ts" />
 /**
  * Find Workspace — Secured, Public-Only, View-Only Lookup Controller
  *
@@ -12,7 +13,7 @@
  */
 
 import {
-    lookupPublicWorkspaceSupabase,
+    lookupPublicWorkspaceInSupabase,
     normalizeLookupKey,
     projectPublicWorkspace
 } from './utils/publicWorkspaceLookup.js';
@@ -164,7 +165,7 @@ export function initFindWorkspace() {
         try {
             let preview = lookupDemoPublicPreview(cleanKey);
             if (!preview) {
-                preview = await lookupPublicWorkspaceSupabase(cleanKey);
+                preview = await lookupPublicWorkspaceInSupabase(cleanKey);
             }
             if (!preview) {
                 preview = await lookupPublicWorkspaceFallback(cleanKey);

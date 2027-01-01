@@ -1,6 +1,6 @@
 import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { firebaseApp } from '../../firebase/firebase-config.js';
-import { setAppCurrencySymbol } from '../utilities.js';
+import { setAppCurrencySymbol, setAppDateFormat, getDefaultDateFormatForCountry, isValidDateFormat, normalizeDateOrder } from '../utilities.js';
 import { authService } from '../../firebase/auth.js';
 import { supabaseRepository } from './supabaseRepository.js';
 
@@ -155,11 +155,28 @@ export const getSettingsService = (workspaceId) => {
                 const resolvedCurrency = receiptData["Currency"] || wsData.currency || wsData.currencySymbol || localCurrency;
                 setAppCurrencySymbol(resolvedCurrency);
 
+                const resolvedCountry = wsData.country || wsData.operatedCountry || receiptData["Country"] || 'United Kingdom';
+                const resolvedCountryCode = wsData.countryCode || receiptData["CountryCode"] || 'GB';
+                const candidateDateFormat =
+                    wsData.dateFormat ||
+                    wsData.date_format ||
+                    receiptData["DateFormat"] ||
+                    receiptData["dateFormat"] ||
+                    localOffline.dateFormat ||
+                    localOffline.DateFormat ||
+                    localStorage.getItem('pricelister_date_format') ||
+                    '';
+                const resolvedDateFormat = isValidDateFormat(candidateDateFormat)
+                    ? normalizeDateOrder(candidateDateFormat)
+                    : getDefaultDateFormatForCountry(resolvedCountryCode || resolvedCountry);
+                setAppDateFormat(resolvedDateFormat);
+
                 const cDate = parseDateSafe(wsData.createdAt);
                 const uDate = parseDateSafe(wsData.updatedAt);
 
                 return {
                     enableVending: receiptData["Vending"] !== undefined ? Boolean(receiptData["Vending"]) : (wsData.enableVending !== undefined ? Boolean(wsData.enableVending) : false),
+                    dateFormat: resolvedDateFormat,
                     shopName: receiptData["Shop Name"] || wsData.tradeName || wsData.shopName || wsData.name || '',
                     tradeName: wsData.tradeName || receiptData["Shop Name"] || wsData.name || '',
                     country: wsData.country || wsData.operatedCountry || receiptData["Country"] || 'United Kingdom',
@@ -316,8 +333,13 @@ export const getSettingsService = (workspaceId) => {
             const receiptRef = doc(db, 'ReceiptData', targetWsDocId);
             const wsRef = doc(db, 'Workspaces', targetWsDocId);
 
+            const resolvedSaveDateFormat = isValidDateFormat(settings.dateFormat)
+                ? normalizeDateOrder(settings.dateFormat)
+                : getDefaultDateFormatForCountry(settings.countryCode || settings.country || '');
+
             const receiptPayload = {
                 "Vending": Boolean(settings.enableVending),
+                "DateFormat": resolvedSaveDateFormat,
                 "Shop Name": settings.shopName || settings.tradeName || settings.name || '',
                 "Address / Subtitle": settings.address || '',
                 "Phone Number": settings.phone || '',
@@ -368,6 +390,7 @@ export const getSettingsService = (workspaceId) => {
                 currencyCode: (settings.currencyCode || 'USD').toUpperCase(),
                 currencyName: settings.currencyName || '',
                 enableVending: Boolean(settings.enableVending),
+                dateFormat: resolvedSaveDateFormat,
 
                 // Audit Trail
                 updatedAt: nowEpoch,
@@ -392,6 +415,7 @@ export const getSettingsService = (workspaceId) => {
             try {
                 localStorage.setItem(`pricelister_offline_settings_${workspaceId}`, JSON.stringify({ ...receiptPayload, ...wsPayload }));
                 localStorage.setItem('pricelister_currency_symbol', cleanCurrency);
+                setAppDateFormat(resolvedSaveDateFormat);
             } catch (e) {}
 
             if (window.__activeWorkspace) {
@@ -431,7 +455,8 @@ export const getSettingsService = (workspaceId) => {
                 operated_country: settings.operatedCountry || settings.country || '',
                 region: settings.region || '',
                 currency_code: (settings.currencyCode || 'USD').toUpperCase(),
-                currency_symbol: cleanCurrency
+                currency_symbol: cleanCurrency,
+                date_format: resolvedSaveDateFormat
             };
             if (settings.logoUrl !== undefined) {
                 sbPayload.logo_url = settings.logoUrl;
@@ -447,8 +472,23 @@ export const getSettingsService = (workspaceId) => {
                     await supabaseRepository.updateWorkspaceFields(targetAdminUid, sbPayload);
                     supabaseSynced = true;
                 } catch (sbError) {
-                    supabaseErr = sbError;
-                    console.warn("Supabase workspace settings update notice:", sbError?.message);
+                    const errMsg = String(sbError?.message || '');
+                    // If the date_format column hasn't been added to Postgres yet, retry cleanly without dropping other settings
+                    if (/date_format/i.test(errMsg) && 'date_format' in sbPayload) {
+                        const fallbackSbPayload = { ...sbPayload };
+                        delete fallbackSbPayload.date_format;
+                        try {
+                            await supabaseRepository.updateWorkspaceFields(targetAdminUid, fallbackSbPayload);
+                            supabaseSynced = true;
+                            console.warn("Supabase saved without date_format column (add workspaces.date_format TEXT to enable DB column sync).");
+                        } catch (retryErr) {
+                            supabaseErr = retryErr;
+                            console.warn("Supabase workspace settings update notice:", retryErr?.message);
+                        }
+                    } else {
+                        supabaseErr = sbError;
+                        console.warn("Supabase workspace settings update notice:", sbError?.message);
+                    }
                 }
             }
 

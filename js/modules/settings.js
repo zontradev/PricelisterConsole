@@ -16,6 +16,7 @@ import { COUNTRIES_LIST } from '../../DataModel.js';
 import { CURRENCY_LIST, getCurrencyByCode } from '../utils/currencyData.js';
 import { getThemeMode, applyThemeMode } from '../utils/themeManager.js';
 import { getActivePlanTier, getPlanTheme, getHeroFrameCss, renderPlanTierBadgeHtml, isPremiumBannerTier, MAX_DESIGNER_WALLPAPERS, saveMaxCustomWallpaper } from '../utils/planTierTheme.js';
+import { DATE_FORMAT_OPTIONS, getDefaultDateFormatForCountry, getDateOrderFromFormat, formatDateByPattern, isValidDateFormat, normalizeDateOrder } from '../utilities.js';
 
 const db = getFirestore(firebaseApp);
 
@@ -309,6 +310,14 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const wsCurrencyName = currentSettings.currencyName || wsData.currencyName || 'Euro';
         const matchedCountry = COUNTRIES_LIST.find(c => c.name.toLowerCase() === wsCountry.toLowerCase() || c.code === wsCountryCode) || { flag: '', name: wsCountry };
         const isVendingActive = Boolean(currentSettings.enableVending);
+        const suggestedCountryDateFormat = matchedCountry?.dateOrder || getDefaultDateFormatForCountry(wsCountryCode || wsCountry);
+        const activeDateFormat = isValidDateFormat(currentSettings.dateFormat)
+            ? normalizeDateOrder(currentSettings.dateFormat)
+            : suggestedCountryDateFormat;
+        const activeDateOrder = getDateOrderFromFormat(activeDateFormat);
+        const previewSampleToday = new Date();
+        const previewSampleExp = new Date(Date.now() + 180 * 86400000);
+        const previewSampleMfg = new Date(Date.now() - 90 * 86400000);
         const printCustName = Boolean(currentSettings.customerName);
         const printCustPhone = Boolean(currentSettings.customerNumber);
         
@@ -1080,6 +1089,70 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                             </label>
                         </div>
                     </div>
+
+                    <!-- Date Format (Workspace-Wide • Synced to Supabase & Firestore) -->
+                    <div style="background: #ffffff; border: 1.5px solid var(--border-color); border-radius: 18px; padding: 1.75rem; box-shadow: 0 4px 20px rgba(0,0,0,0.02); margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.15rem;">
+                            <div style="flex: 1; min-width: 260px;">
+                                <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; flex-wrap: wrap;">
+                                    <div style="width: 36px; height: 36px; border-radius: 10px; background: var(--surface-100); color: var(--text-primary); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center;">
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                    </div>
+                                    <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">Date Format</h3>
+                                    <span id="date-format-order-badge" style="font-size: 0.7rem; font-weight: 700; padding: 0.16rem 0.55rem; border-radius: 999px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE;">${activeDateOrder}</span>
+                                    ${!isAdmin ? `<span style="font-size: 0.7rem; font-weight: 700; padding: 0.16rem 0.55rem; border-radius: 999px; background: #F1F4F8; color: #475569; border: 1px solid #CBD5E1;">Admin Only</span>` : ''}
+                                </div>
+                                <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.5; margin: 0;">
+                                    Shared across all workspace members, mobile app, invoices, expiry tracking, shelf life health, and analytics. Auto-defaults based on workspace country.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; align-items: start;">
+                            <div>
+                                <label for="set-date-format" style="display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem;">
+                                    Workspace Date Order (3 Choices)
+                                </label>
+                                <select id="set-date-format" class="form-control" ${!isAdmin ? 'disabled' : ''} style="width: 100%; border-radius: 10px; font-weight: 700; height: 42px; border: 1px solid #CBD5E1; background: ${!isAdmin ? '#F1F5F9' : '#FFFFFF'}; color: #111827;">
+                                    ${DATE_FORMAT_OPTIONS.map(o => `<option value="${o.value}" ${activeDateFormat === o.value ? 'selected' : ''}>${o.label}  —  ${formatDateByPattern(previewSampleToday, o.value)}</option>`).join('')}
+                                </select>
+                                <div style="font-size: 0.73rem; color: #64748B; margin-top: 0.45rem; line-height: 1.4;">
+                                    Auto-detects <code style="font-family:monospace; color:#111827;">-</code>, <code style="font-family:monospace; color:#111827;">/</code>, <code style="font-family:monospace; color:#111827;">.</code> &amp; 2-digit years (e.g. <code style="font-family:monospace; color:#1D4ED8;">mm.dd.yyyy</code> / <code style="font-family:monospace; color:#1D4ED8;">mm/dd/yyyy</code> → <strong>MDY</strong>).
+                                </div>
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap;">
+                                    <span id="date-format-country-hint" style="font-size: 0.76rem; color: #64748B; font-weight: 600;">
+                                        Country default (${escapeHtml(wsCountry)}): <strong style="color: #111827;">${suggestedCountryDateFormat}</strong>
+                                    </span>
+                                    ${isAdmin ? `
+                                        <button type="button" id="btn-use-country-date-format" style="font-size: 0.73rem; font-weight: 700; padding: 0.22rem 0.6rem; border-radius: 7px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #111827; cursor: pointer;">
+                                            Use Country Default
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            <!-- Live Date Format Preview Strip -->
+                            <div style="background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 12px; padding: 0.9rem 1rem;">
+                                <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748B; margin-bottom: 0.55rem;">
+                                    Live Analytics & Expiry Preview
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.82rem;">
+                                    <div style="display: flex; justify-content: space-between; gap: 0.5rem;">
+                                        <span style="color: #64748B;">Today / Invoice Date</span>
+                                        <code id="date-preview-today" style="font-family: monospace; font-weight: 800; color: #111827;">${formatDateByPattern(previewSampleToday, activeDateFormat)}</code>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; gap: 0.5rem;">
+                                        <span style="color: #64748B;">Product Expiry (EXP)</span>
+                                        <code id="date-preview-exp" style="font-family: monospace; font-weight: 800; color: #1D4ED8;">${formatDateByPattern(previewSampleExp, activeDateFormat)}</code>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; gap: 0.5rem;">
+                                        <span style="color: #64748B;">Health Span (MFG → EXP)</span>
+                                        <code id="date-preview-health" style="font-family: monospace; font-weight: 700; color: #0284C7;">${formatDateByPattern(previewSampleMfg, activeDateFormat)} → ${formatDateByPattern(previewSampleExp, activeDateFormat)}</code>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- ======================================================== -->
@@ -1375,6 +1448,21 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         // 1. Query all form input controls
         const vendingInput = container.querySelector('#set-vending');
         const vendingLabel = container.querySelector('#vending-status-text');
+        const dateFormatSelect = container.querySelector('#set-date-format');
+        const dateFormatOrderBadge = container.querySelector('#date-format-order-badge');
+        const dateFormatCountryHint = container.querySelector('#date-format-country-hint');
+        const btnUseCountryDateFmt = container.querySelector('#btn-use-country-date-format');
+        const datePreviewToday = container.querySelector('#date-preview-today');
+        const datePreviewExp = container.querySelector('#date-preview-exp');
+        const datePreviewHealth = container.querySelector('#date-preview-health');
+
+        const updateDateFormatPreview = (fmt) => {
+            const safeFmt = isValidDateFormat(fmt) ? normalizeDateOrder(fmt) : 'DMY';
+            if (dateFormatOrderBadge) dateFormatOrderBadge.textContent = getDateOrderFromFormat(safeFmt);
+            if (datePreviewToday) datePreviewToday.textContent = formatDateByPattern(previewSampleToday, safeFmt);
+            if (datePreviewExp) datePreviewExp.textContent = formatDateByPattern(previewSampleExp, safeFmt);
+            if (datePreviewHealth) datePreviewHealth.textContent = `${formatDateByPattern(previewSampleMfg, safeFmt)} → ${formatDateByPattern(previewSampleExp, safeFmt)}`;
+        };
 
         const setShopName = container.querySelector('#set-shop-name');
         const setEndMsg = container.querySelector('#set-end-msg');
@@ -1441,6 +1529,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         // 2. Snapshot & Dirty Checking for All Save Buttons
         const captureFormState = () => ({
             enableVending: Boolean(vendingInput?.checked),
+            dateFormat: (dateFormatSelect?.value || activeDateFormat || 'DD-MM-YYYY'),
             currencySymbol: (currencyInput ? currencyInput.value.trim().substring(0, 3) : (wsCurrency || '$')),
             currencyCode: (currencyCodeSelect ? currencyCodeSelect.value.toUpperCase() : (wsCurrencyCode || 'USD')),
             currencyName: (currencyNameInput ? currencyNameInput.value.trim() : (wsCurrencyName || '')),
@@ -1474,6 +1563,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             const current = captureFormState();
             const isDirty = (
                 current.enableVending !== savedSnapshot.enableVending ||
+                current.dateFormat !== savedSnapshot.dateFormat ||
                 current.currencySymbol !== savedSnapshot.currencySymbol ||
                 current.currencyCode !== savedSnapshot.currencyCode ||
                 current.currencyName !== savedSnapshot.currencyName ||
@@ -1550,6 +1640,35 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 vendingLabel.textContent = checked ? 'ENABLED' : 'DISABLED';
                 vendingLabel.style.color = checked ? '#18181B' : 'var(--text-muted)';
                 checkDirty();
+            });
+        }
+
+        if (dateFormatSelect) {
+            dateFormatSelect.addEventListener('change', () => {
+                updateDateFormatPreview(dateFormatSelect.value);
+                checkDirty();
+            });
+        }
+
+        if (btnUseCountryDateFmt && dateFormatSelect && isAdmin) {
+            btnUseCountryDateFmt.addEventListener('click', () => {
+                const selCountryCode = countrySelect?.selectedOptions?.[0]?.getAttribute('data-code') || wsCountryCode;
+                const selCountryName = countrySelect?.value || wsCountry;
+                const matched = COUNTRIES_LIST.find(c => c.code.toLowerCase() === String(selCountryCode).toLowerCase() || c.name.toLowerCase() === String(selCountryName).toLowerCase());
+                const countryFmt = matched?.dateOrder || getDefaultDateFormatForCountry(selCountryCode || selCountryName);
+                dateFormatSelect.value = countryFmt;
+                updateDateFormatPreview(countryFmt);
+                checkDirty();
+            });
+        }
+
+        if (countrySelect && dateFormatCountryHint) {
+            countrySelect.addEventListener('change', () => {
+                const selCode = countrySelect.selectedOptions?.[0]?.getAttribute('data-code') || '';
+                const selName = countrySelect.value || '';
+                const matched = COUNTRIES_LIST.find(c => c.code.toLowerCase() === selCode.toLowerCase() || c.name.toLowerCase() === selName.toLowerCase());
+                const countryFmt = matched?.dateOrder || getDefaultDateFormatForCountry(selCode || selName);
+                dateFormatCountryHint.innerHTML = `Country default (${escapeHtml(selName)}): <strong style="color: #111827;">${countryFmt}</strong>`;
             });
         }
 
@@ -1982,6 +2101,10 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 vendingLabel.textContent = savedSnapshot.enableVending ? 'ENABLED' : 'DISABLED';
                 vendingLabel.style.color = savedSnapshot.enableVending ? '#18181B' : 'var(--text-muted)';
             }
+            if (dateFormatSelect && savedSnapshot.dateFormat) {
+                dateFormatSelect.value = savedSnapshot.dateFormat;
+                updateDateFormatPreview(savedSnapshot.dateFormat);
+            }
             updateCurrencyPreview(savedSnapshot.currencySymbol);
             updateTicketPreview();
             
@@ -2062,6 +2185,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
 
             const updatedPayload = {
                 enableVending: Boolean(vendingInput?.checked),
+                dateFormat: (dateFormatSelect?.value || activeDateFormat || 'DD-MM-YYYY'),
                 currency: (currencyInput?.value || '$').trim().substring(0, 3) || '$',
                 currencySymbol: (currencyInput?.value || '$').trim().substring(0, 3) || '$',
                 currencyCode: chosenCurrencyCode,

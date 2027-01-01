@@ -12,6 +12,7 @@ import { getProductService } from '../services/productService.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { getPeopleService } from '../services/peopleService.js';
 import { getInvoiceService } from '../services/invoiceService.js';
+import { authService } from '../../firebase/auth.js';
 import { showAlert } from '../alert-handler.js';
 import { escapeHtml } from '../utils/security.js';
 
@@ -371,14 +372,18 @@ export function openSqliteBackupImportModal(workspaceId) {
             const prdSvc = getProductService(workspaceId);
             const peopleSvc = getPeopleService(workspaceId);
             const invSvc = getInvoiceService(workspaceId);
+            const currentUser = authService.getCurrentUser();
+            const creatorId = currentUser?.uid || currentUser?.email || 'system';
 
-            const [existingCats, existingPrds, existingBus, existingCli, existingInv] = await Promise.all([
-                catSvc.getCategories().catch(() => []),
-                prdSvc.getProducts().catch(() => []),
-                peopleSvc.getBusinesses?.().catch(() => []) || Promise.resolve([]),
-                peopleSvc.getClients?.().catch(() => []) || Promise.resolve([]),
-                invSvc.getInvoices?.().catch(() => []) || Promise.resolve([])
+            const [existingCats, existingPrds, existingBus, existingCli, existingCustInv, existingBusInv] = await Promise.all([
+                (typeof catSvc.getAllCategories === 'function' ? catSvc.getAllCategories() : Promise.resolve([])).catch(() => []),
+                (typeof prdSvc.getAllActiveProducts === 'function' ? prdSvc.getAllActiveProducts() : Promise.resolve([])).catch(() => []),
+                (typeof peopleSvc.getAllBusinesses === 'function' ? peopleSvc.getAllBusinesses() : Promise.resolve([])).catch(() => []),
+                (typeof peopleSvc.getAllClients === 'function' ? peopleSvc.getAllClients() : Promise.resolve([])).catch(() => []),
+                (typeof invSvc.getAllInvoices === 'function' ? invSvc.getAllInvoices(false) : Promise.resolve([])).catch(() => []),
+                (typeof invSvc.getAllInvoices === 'function' ? invSvc.getAllInvoices(true) : Promise.resolve([])).catch(() => [])
             ]);
+            const existingInv = [...existingCustInv, ...existingBusInv];
 
             const bundle = await extractBackupBundle(loadedBytes, selection, dupStrategy, {
                 categories: existingCats,
@@ -389,33 +394,42 @@ export function openSqliteBackupImportModal(workspaceId) {
             });
 
             let importedTotal = 0;
+            let failedTotal = 0;
             for (const c of bundle.categories) {
-                try { await catSvc.addCategory(c); importedTotal++; } catch (_) {}
+                try { await catSvc.addCategory(c, creatorId); importedTotal++; } catch (e) { failedTotal++; console.warn('Backup category skip:', e?.message || e); }
             }
             for (const p of bundle.products) {
-                try { await prdSvc.addProduct(p); importedTotal++; } catch (_) {}
+                try { await prdSvc.addProduct(p, creatorId); importedTotal++; } catch (e) { failedTotal++; console.warn('Backup product skip:', e?.message || e); }
             }
             if (typeof peopleSvc.addBusiness === 'function') {
                 for (const b of bundle.businesses) {
-                    try { await peopleSvc.addBusiness(b); importedTotal++; } catch (_) {}
+                    try { await peopleSvc.addBusiness(b, creatorId); importedTotal++; } catch (e) { failedTotal++; console.warn('Backup business skip:', e?.message || e); }
                 }
             }
             if (typeof peopleSvc.addClient === 'function') {
                 for (const cl of bundle.clients) {
-                    try { await peopleSvc.addClient(cl); importedTotal++; } catch (_) {}
+                    try { await peopleSvc.addClient(cl, creatorId); importedTotal++; } catch (e) { failedTotal++; console.warn('Backup client skip:', e?.message || e); }
                 }
             }
-            if (typeof invSvc.addInvoice === 'function') {
+            if (typeof invSvc.createInvoice === 'function') {
                 for (const inv of bundle.invoices) {
-                    try { await invSvc.addInvoice(inv); importedTotal++; } catch (_) {}
+                    try {
+                        const items = Array.isArray(inv.items) ? inv.items : [];
+                        await invSvc.createInvoice(inv, items, creatorId, false);
+                        importedTotal++;
+                    } catch (e) {
+                        failedTotal++;
+                        console.warn('Backup invoice skip:', e?.message || e);
+                    }
                 }
             }
 
             close();
             showAlert.success(
                 `Restored ${importedTotal} item(s). Skipped ${bundle.duplicatesSkipped} duplicate(s)` +
-                (bundle.idsRemade > 0 ? `, remade ${bundle.idsRemade} ID(s).` : '.') +
-                (bundle.blockedBlobs > 0 ? ` Blocked ${bundle.blockedBlobs} unsafe image blob(s).` : '')
+                (bundle.idsRemade > 0 ? `, remade ${bundle.idsRemade} ID(s)` : '') +
+                (failedTotal > 0 ? `, ${failedTotal} failed` : '') +
+                (bundle.blockedBlobs > 0 ? `. Blocked ${bundle.blockedBlobs} unsafe image blob(s).` : '.')
             );
             window.dispatchEvent(new CustomEvent('pl:workspace-data-changed', { detail: { source: 'sqlite_backup' } }));
         } catch (err) {
