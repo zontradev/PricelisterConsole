@@ -169,20 +169,26 @@ export const firestoreService = {
                 const ownRow = await supabaseRepository.fetchWorkspace(uid);
                 if (ownRow) {
                     const wsClient = mapWorkspaceRowToClient(ownRow, 'CREATOR_ADMIN', null);
+                    try { localStorage.setItem('pricelister_active_ws', wsClient.adminUid || uid); } catch (_) {}
                     attachSupabaseWorkspaceSync(wsClient);
                     return wsClient;
                 }
-                // Check worker connection
+                // Check worker connection (supports both admin_uid and workspace_uuid)
                 const connRow = await supabaseRepository.fetchConnection(uid);
-                if (connRow?.admin_uid) {
-                    const wsRow = await supabaseRepository.fetchWorkspace(connRow.admin_uid);
+                if (connRow?.admin_uid || connRow?.workspace_uuid) {
+                    let wsRow = connRow.admin_uid ? await supabaseRepository.fetchWorkspace(connRow.admin_uid) : null;
+                    if (!wsRow && connRow.workspace_uuid) {
+                        wsRow = await supabaseRepository.fetchWorkspaceByUuid(connRow.workspace_uuid);
+                    }
                     if (wsRow) {
+                        const targetAdminUid = wsRow.admin_uid || connRow.admin_uid;
                         const cleanEmail = (email || auth.currentUser?.email || '').toLowerCase();
-                        const memRow = cleanEmail
-                            ? await supabaseRepository.fetchWorkspaceMember(connRow.admin_uid, cleanEmail)
+                        const memRow = cleanEmail && targetAdminUid
+                            ? await supabaseRepository.fetchWorkspaceMember(targetAdminUid, cleanEmail)
                             : null;
                         const role = memRow?.role || connRow.role || 'WORKER';
                         const wsClient = mapWorkspaceRowToClient(wsRow, role, memRow);
+                        try { localStorage.setItem('pricelister_active_ws', targetAdminUid || uid); } catch (_) {}
                         attachSupabaseWorkspaceSync(wsClient);
                         return wsClient;
                     }

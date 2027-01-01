@@ -748,6 +748,7 @@
         import { initGlobalCustomDatePickers } from './js/utils/customDatePicker.js';
         import { initSyncStatusWidget } from './js/modules/syncStatusWidget.js';
         import { checkAndPlayPendingActivation } from './js/modules/activationOverlay.js';
+        import { initPromoPosterSystem } from './js/modules/posterDialog.js';
         
         window.openCriticalBoardModal = openCriticalBoardModal;
         
@@ -760,6 +761,7 @@
                 await initAuthHandler('app');
                 initWorkspace();
                 initMobileNav();
+                initPromoPosterSystem().catch(() => {});
                 window.addEventListener('pl:workspace-created', () => {
                     setTimeout(() => { checkAndPlayPendingActivation().catch(() => {}); }, 250);
                 });

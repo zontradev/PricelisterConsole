@@ -3068,7 +3068,7 @@
                                     style="width:100%; height:100%; object-fit:cover; display:none; border-radius:50%;">
                                 <span id="header-avatar-init-connected">U</span>
                             </div>
-                            <span id="header-connected-ws-title">Enter Workspace;</span>
+                            <span id="header-connected-ws-title">Enter Workspace</span>
                         </a>
                         <button type="button" id="header-btn-logout-connected" title="Sign out"
                             style="background:#ffffff; border:1.5px solid #d4d4d8; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; color:var(--text-muted); cursor:pointer; padding:0;">
@@ -3257,7 +3257,7 @@
                 <div id="mobile-drawer-auth-connected" style="display:none; flex-direction:column; gap:0.65rem;">
                     <a href="/app.html" class="btn"
                         style="height:44px; display:flex; align-items:center; justify-content:center; gap:0.55rem; font-weight:700; border-radius:12px; border:none; background:#18181b; color:#ffffff; text-decoration:none;">
-                        <span id="mobile-drawer-connected-title">Enter Workspace ;</span>
+                        <span id="mobile-drawer-connected-title">Enter Workspace</span>
                     </a>
                     <button type="button" id="mobile-drawer-logout-btn" class="btn"
                         style="height:40px; display:flex; align-items:center; justify-content:center; gap:0.4rem; font-weight:700; border-radius:12px; border:1.5px solid #e4e4e7; background:#fafafa; color:#71717a; cursor:pointer;">
@@ -6876,7 +6876,7 @@
                             membership, or request to join.</p>
                     </div>
 
-                    <div class="find-workspace-card">
+                    <div class="find-workspace-card" style="margin: 0 auto; max-width: 560px; width: 100%; box-sizing: border-box;">
                         <form id="find-workspace-form" class="find-form" autocomplete="off">
                             <div class="form-group" style="margin-bottom: 1.25rem;">
                                 <label for="workspace-id-input"
@@ -6925,69 +6925,71 @@
                                 now. Please try again later.</p>
                         </div>
 
-                        <div id="find-result" class="find-result" style="display:none; text-align: left;">
-                            <!-- Workspace Header with Round Logo -->
-                            <div class="result-header"
-                                style="border-bottom: 1px solid var(--border-color); padding-bottom: 1.15rem; margin-bottom: 1.15rem; display: flex; align-items: center; gap: 1rem;">
-                                <div class="result-avatar"
-                                    style="width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: #f4f4f5; border: 1.5px solid #d4d4d8; display:flex; align-items:center; justify-content:center; flex-shrink: 0;">
-                                    <img id="result-ws-logo" src="/Pricelister.png" alt="Workspace"
-                                        style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                        <div id="find-result" class="find-result" style="display:none; text-align: left; border-radius: 16px; border: 1px solid #e4e6e9; overflow: hidden; background: #ffffff; margin-top: 1.25rem;">
+                            <!-- Public Banner Header -->
+                            <div id="result-ws-banner" style="height: 112px; width: 100%; background: linear-gradient(135deg, #f4f5f6 0%, #e4e6e9 100%); background-size: cover; background-position: center; position: relative; border-bottom: 1px solid #e4e6e9;">
+                                <span style="position: absolute; top: 10px; right: 12px; font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #334155; border: 1px solid #e4e6e9;">Public View Only</span>
+                            </div>
+
+                            <div style="padding: 1.15rem 1.25rem 1.25rem;">
+                                <!-- Workspace Header with Rounded Square Logo -->
+                                <div class="result-header" style="border-bottom: 1px solid #eef0f3; padding-bottom: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.95rem; margin-top: -2.4rem; position: relative; z-index: 2;">
+                                    <div class="result-avatar" style="width: 64px; height: 64px; border-radius: 16px; overflow: hidden; background: #ffffff; border: 1.5px solid #cbd5e1; display:flex; align-items:center; justify-content:center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(15,23,42,0.08);">
+                                        <img id="result-ws-logo" src="/Pricelister.png" alt="Workspace" style="width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block;">
+                                    </div>
+                                    <div style="flex: 1; min-width: 0; padding-top: 1.45rem;">
+                                        <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                                            <h3 id="result-ws-name" style="margin:0; font-size: 1.18rem; color: #09090b; font-weight:800; line-height:1.2;">—</h3>
+                                            <span id="result-ws-plan" style="font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px; background:#F4F5F6; border:1px solid #cbd5e1; color:#09090b;">Free</span>
+                                        </div>
+                                        <div class="result-id" style="font-size:0.8rem; color:#64748b; margin-top:0.2rem;">
+                                            ID: <code id="result-ws-id" style="font-weight: 700; color: #09090b; background:#F4F5F6; padding:1px 6px; border-radius:5px; border:1px solid #e4e6e9;">—</code>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div style="flex: 1; min-width: 0;">
-                                    <h3 id="result-ws-name"
-                                        style="margin:0; font-size: 1.25rem; color: var(--text-primary); font-weight:800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                        —
-                                    </h3>
-                                    <div class="result-id"
-                                        style="font-size:0.85rem; color:var(--text-muted); margin-top:0.25rem;">
-                                        ID: <code id="result-ws-id"
-                                            style="font-weight: 700; color: var(--text-primary);">—</code></div>
+
+                                <!-- Workspace Description -->
+                                <p id="result-ws-desc" style="color: #475569; font-size: 0.88rem; line-height: 1.5; margin: 0 0 1rem;">
+                                    Public workspace profile.
+                                </p>
+
+                                <!-- Public-Only Metadata Grid -->
+                                <div class="result-details" style="background: #F4F5F6; padding: 0.95rem 1rem; border-radius: 12px; border: 1px solid #e4e6e9; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem 1rem;">
+                                    <div>
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Workspace Type</div>
+                                        <div id="result-ws-type" style="font-size:0.88rem; font-weight:700; color:#09090b; margin-top:2px;">Free</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Status</div>
+                                        <div id="result-ws-status" style="font-size:0.88rem; font-weight:700; color:#065f46; margin-top:2px;">Active</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Admin</div>
+                                        <div id="result-admin-name" style="font-size:0.88rem; font-weight:700; color:#09090b; margin-top:2px;">Administrator</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Admin Contact</div>
+                                        <div id="result-admin-email" style="font-size:0.82rem; font-weight:600; color:#334155; margin-top:2px; word-break:break-all;">Private</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Members Count</div>
+                                        <div id="result-ws-members-count" style="font-size:0.88rem; font-weight:700; color:#09090b; margin-top:2px;">1 Member</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Origin Country</div>
+                                        <div id="result-ws-country" style="font-size:0.88rem; font-weight:700; color:#09090b; margin-top:2px;">Global</div>
+                                    </div>
+                                    <div style="grid-column: 1 / -1;">
+                                        <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.04em;">Industry</div>
+                                        <div id="result-ws-industry" style="font-size:0.86rem; font-weight:700; color:#09090b; margin-top:2px;">General Trading</div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Workspace Description -->
-                            <p id="result-ws-desc"
-                                style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.55; margin-bottom: 1.15rem;">
-                                Enterprise catalog, pricing and customer invoice cloud workspace.
-                            </p>
-
-                            <!-- Workspace Metadata Table -->
-                            <h4
-                                style="font-size: 0.82rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.05em; font-weight:800;">
-                                Workspace Details</h4>
-                            <div class="result-details"
-                                style="background: var(--surface-50); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.25rem; border: 1.5px solid #d4d4d8;">
-                                <div class="detail-row"
-                                    style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem;">
-                                    <span class="label" style="font-weight: 500; color: var(--text-secondary);">Origin
-                                        Country</span>
-                                    <span class="value" id="result-ws-country"
-                                        style="color: var(--text-primary); font-weight: 700;">Global</span>
-                                </div>
-                                <div class="detail-row"
-                                    style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem;">
-                                    <span class="label" style="font-weight: 500; color: var(--text-secondary);">Admin
-                                        Email</span>
-                                    <span class="value" id="result-admin-email"
-                                        style="color: var(--text-primary); font-weight: 600;">—</span>
-                                </div>
-                                <div class="detail-row"
-                                    style="display: flex; justify-content: space-between; font-size: 0.9rem;">
-                                    <span class="label" style="font-weight: 500; color: var(--text-secondary);">Members
-                                        Count</span>
-                                    <span class="value" id="result-ws-members-count"
-                                        style="color: var(--text-primary); font-weight: 700;">1 Member</span>
-                                </div>
-                            </div>
-
-                            <!-- Action Option 1: Request Join by Email -->
-                            <div
-                                style="border-top: 1px solid var(--border-color); padding-top: 1.25rem; margin-top: 1.25rem;">
-                                <div
-                                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
-                                    <h4
-                                        style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin: 0; letter-spacing: 0.05em; font-weight:800;">
+                            <!-- Hidden legacy placeholder so public view never exposes join/member enumeration -->
+                            <div style="display:none;">
+                                <div>
+                                    <h4>
                                         Option 1: Request Join
                                     </h4>
                                     <span style="font-size:0.75rem; color:var(--text-muted);">Requires unconnected
@@ -7423,7 +7425,7 @@
                                     </svg>
                                 </button>
                                 <span id="launcher-mailbox-badge-count"
-                                    style="font-size:0.72rem; font-weight:700; padding:0.18rem 0.6rem; border-radius:999px; background:#f4f4f5; color:#18181b; border:1px solid #d4d4d8;">(0)</span>
+                                    style="font-size:0.72rem; font-weight:700; padding:0.18rem 0.6rem; border-radius:999px; background:#f4f4f5; color:#18181b; border:1px solid #d4d4d8;">0</span>
                             </div>
                         </div>
 
@@ -8576,7 +8578,7 @@
                 <!-- Submit Sign In -->
                 <button type="submit" id="modal-email-submit-btn" class="btn"
                     style="width: 100%; height: 42px; background: #0f172a; color: #ffffff; font-weight: 700; border-radius: 10px; border: none; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 0.45rem; box-shadow: 0 4px 12px rgba(15,23,42,0.18); transition: all 0.15s ease; margin-top: 0.25rem;">
-                    <span>Sign In with Email</span>;
+                    <span>Sign In with Email</span>
                 </button>
             </form>
 

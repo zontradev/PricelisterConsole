@@ -160,6 +160,7 @@ export const authService = {
             if (typeof sessionStorage !== 'undefined') {
                 sessionStorage.removeItem('pricelister_signed_out');
                 sessionStorage.removeItem('pricelister_explicit_demo');
+                sessionStorage.removeItem('pricelister_stay_on_home');
             }
             localStorage.removeItem('mock_dev_session');
             localStorage.removeItem('pricelister_demo_mode');
@@ -194,6 +195,15 @@ export const authService = {
 
                 authService.saveAccountToRegistry(appUser);
 
+                // Attach fresh Firebase JWT to Supabase immediately before returning
+                try {
+                    const token = await u.getIdToken(false);
+                    setSupabaseAuthToken(token);
+                    await supabaseSyncService.ensureUserProfile(u);
+                } catch (e) {
+                    console.warn("Supabase token/profile sync warning on Google login:", e?.message);
+                }
+
                 // Production Firestore /userCollection doc creation & update
                 try {
                     await userDataSafetyService.initOrUpdateUser(appUser, 'Google', '[OAuth: Google]');
@@ -226,6 +236,7 @@ export const authService = {
         if (typeof sessionStorage !== 'undefined') {
             sessionStorage.removeItem('pricelister_signed_out');
             sessionStorage.removeItem('pricelister_explicit_demo');
+            sessionStorage.removeItem('pricelister_stay_on_home');
         }
         localStorage.removeItem('mock_dev_session');
         localStorage.removeItem('pricelister_demo_mode');
@@ -250,6 +261,15 @@ export const authService = {
 
         authService.saveAccountToRegistry(appUser);
 
+        // Attach fresh Firebase JWT to Supabase immediately before returning
+        try {
+            const token = await u.getIdToken(false);
+            setSupabaseAuthToken(token);
+            await supabaseSyncService.ensureUserProfile(u);
+        } catch (e) {
+            console.warn("Supabase token/profile sync warning on login:", e?.message);
+        }
+
         // Production Firestore /userCollection doc sync
         try {
             await userDataSafetyService.initOrUpdateUser(appUser, 'Email & Password', pwdHash);
@@ -273,6 +293,7 @@ export const authService = {
         if (typeof sessionStorage !== 'undefined') {
             sessionStorage.removeItem('pricelister_signed_out');
             sessionStorage.removeItem('pricelister_explicit_demo');
+            sessionStorage.removeItem('pricelister_stay_on_home');
         }
         localStorage.removeItem('mock_dev_session');
         localStorage.removeItem('pricelister_demo_mode');
@@ -306,6 +327,15 @@ export const authService = {
         };
 
         authService.saveAccountToRegistry(appUser);
+
+        // Attach fresh Firebase JWT to Supabase immediately before returning
+        try {
+            const token = await u.getIdToken(false);
+            setSupabaseAuthToken(token);
+            await supabaseSyncService.ensureUserProfile(u);
+        } catch (e) {
+            console.warn("Supabase token/profile sync warning on signup:", e?.message);
+        }
 
         // Production Firestore /userCollection document setup
         try {

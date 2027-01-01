@@ -13,6 +13,8 @@
   },
   "include": [
     "types/**/*.d.ts",
-    "js/utils/security.js"
+    "js/utils/security.js",
+    "js/utils/publicWorkspaceLookup.js",
+    "js/utils/sqliteBackupImporter.js"
   ]
 }

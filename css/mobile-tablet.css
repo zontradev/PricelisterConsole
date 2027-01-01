@@ -665,4 +665,118 @@
     .pl-exact-item {
         min-width: 96px;
     }
+
+    .ws-members-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* ==========================================================================
+   DEDICATED WORKSPACE SCREEN — MOBILE & SMALL SCREENS (<= 1024px)
+   Strictly scoped so desktop (> 1024px) remains untouched.
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .ws-view-pro {
+        max-width: 100% !important;
+        overflow-x: clip !important;
+        padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+        box-sizing: border-box !important;
+    }
+
+    .ws-view-pro .ws-hero-banner {
+        border-radius: 16px !important;
+        min-height: auto !important;
+    }
+
+    .ws-view-pro .ws-hero-body {
+        padding: 1.25rem 1.15rem 1rem !important;
+        gap: 0.9rem !important;
+        flex-wrap: wrap !important;
+    }
+
+    .ws-view-pro .ws-hero-strip {
+        padding: 0.65rem 1rem !important;
+        gap: 0.5rem 0.9rem !important;
+        flex-wrap: wrap !important;
+        font-size: 0.76rem !important;
+    }
+
+    .ws-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.65rem !important;
+    }
+
+    .ws-metric-card {
+        padding: 0.9rem 0.95rem !important;
+        border-radius: 14px !important;
+        min-width: 0 !important;
+    }
+
+    .ws-view-pro .card {
+        padding: 1.15rem 1rem !important;
+        border-radius: 16px !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow-x: clip !important;
+    }
+}
+
+@media (max-width: 680px) {
+    .ws-view-pro .ws-hero-avatar {
+        width: 60px !important;
+        height: 60px !important;
+        border-radius: 14px !important;
+    }
+
+    .ws-view-pro .ws-hero-avatar img {
+        border-radius: 12px !important;
+    }
+
+    .ws-view-pro .ws-hero-body h1 {
+        font-size: 1.32rem !important;
+        line-height: 1.18 !important;
+    }
+
+    .ws-view-pro .ws-hero-body p {
+        font-size: 0.8rem !important;
+    }
+
+    .ws-view-pro .ws-hero-strip > div:last-child {
+        margin-left: 0 !important;
+        width: 100% !important;
+        justify-content: space-between !important;
+        padding-top: 0.35rem;
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .ws-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.55rem !important;
+    }
+
+    .ws-members-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0.7rem !important;
+    }
+
+    .ws-member-footer {
+        padding: 0.65rem 0.95rem !important;
+        gap: 0.5rem !important;
+    }
+
+    .ws-member-action-btn,
+    .ws-member-id-btn {
+        min-height: 36px !important;
+    }
+
+    #btn-quick-invite-member {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 40px !important;
+    }
+
+    .ws-role-filter-pill {
+        height: 34px !important;
+        padding: 0 0.85rem !important;
+    }
 }

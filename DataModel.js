@@ -59,32 +59,84 @@ export function generateWorkerId() {
 }
 
 export const COUNTRIES_LIST = [
-    { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', iso: 'gb', defaultCurrency: 'GBP', defaultCurrencyName: 'British Pound', defaultSymbol: '£', region: 'England' },
-    { code: 'US', name: 'United States', flag: '🇺🇸', iso: 'us', defaultCurrency: 'USD', defaultCurrencyName: 'US Dollar', defaultSymbol: '$', region: 'North America' },
-    { code: 'BD', name: 'Bangladesh', flag: '🇧🇩', iso: 'bd', defaultCurrency: 'BDT', defaultCurrencyName: 'Bangladeshi Taka', defaultSymbol: '৳', region: 'South Asia' },
-    { code: 'IN', name: 'India', flag: '🇮🇳', iso: 'in', defaultCurrency: 'INR', defaultCurrencyName: 'Indian Rupee', defaultSymbol: '₹', region: 'South Asia' },
-    { code: 'DE', name: 'Germany', flag: '🇩🇪', iso: 'de', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe' },
-    { code: 'FR', name: 'France', flag: '🇫🇷', iso: 'fr', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe' },
-    { code: 'IT', name: 'Italy', flag: '🇮🇹', iso: 'it', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe' },
-    { code: 'ES', name: 'Spain', flag: '🇪🇸', iso: 'es', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe' },
-    { code: 'CA', name: 'Canada', flag: '🇨🇦', iso: 'ca', defaultCurrency: 'CAD', defaultCurrencyName: 'Canadian Dollar', defaultSymbol: 'CA$', region: 'North America' },
-    { code: 'AU', name: 'Australia', flag: '🇦🇺', iso: 'au', defaultCurrency: 'AUD', defaultCurrencyName: 'Australian Dollar', defaultSymbol: 'AU$', region: 'Oceania' },
-    { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪', iso: 'ae', defaultCurrency: 'AED', defaultCurrencyName: 'UAE Dirham', defaultSymbol: 'د.إ', region: 'Middle East' },
-    { code: 'SA', name: 'Saudi Arabia', flag: '🇸🇦', iso: 'sa', defaultCurrency: 'SAR', defaultCurrencyName: 'Saudi Riyal', defaultSymbol: '﷼', region: 'Middle East' },
-    { code: 'SG', name: 'Singapore', flag: '🇸🇬', iso: 'sg', defaultCurrency: 'SGD', defaultCurrencyName: 'Singapore Dollar', defaultSymbol: 'S$', region: 'Southeast Asia' },
-    { code: 'MY', name: 'Malaysia', flag: '🇲🇾', iso: 'my', defaultCurrency: 'MYR', defaultCurrencyName: 'Malaysian Ringgit', defaultSymbol: 'RM', region: 'Southeast Asia' },
-    { code: 'JP', name: 'Japan', flag: '🇯🇵', iso: 'jp', defaultCurrency: 'JPY', defaultCurrencyName: 'Japanese Yen', defaultSymbol: '¥', region: 'East Asia' },
-    { code: 'NL', name: 'Netherlands', flag: '🇳🇱', iso: 'nl', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe' },
-    { code: 'CH', name: 'Switzerland', flag: '🇨🇭', iso: 'ch', defaultCurrency: 'CHF', defaultCurrencyName: 'Swiss Franc', defaultSymbol: 'CHF', region: 'Europe' },
-    { code: 'TR', name: 'Turkey', flag: '🇹🇷', iso: 'tr', defaultCurrency: 'TRY', defaultCurrencyName: 'Turkish Lira', defaultSymbol: '₺', region: 'Eurasia' },
-    { code: 'PK', name: 'Pakistan', flag: '🇵🇰', iso: 'pk', defaultCurrency: 'PKR', defaultCurrencyName: 'Pakistani Rupee', defaultSymbol: '₨', region: 'South Asia' },
-    { code: 'ID', name: 'Indonesia', flag: '🇮🇩', iso: 'id', defaultCurrency: 'IDR', defaultCurrencyName: 'Indonesian Rupiah', defaultSymbol: 'Rp', region: 'Southeast Asia' },
-    { code: 'BR', name: 'Brazil', flag: '🇧🇷', iso: 'br', defaultCurrency: 'BRL', defaultCurrencyName: 'Brazilian Real', defaultSymbol: 'R$', region: 'South America' },
-    { code: 'MX', name: 'Mexico', flag: '🇲🇽', iso: 'mx', defaultCurrency: 'MXN', defaultCurrencyName: 'Mexican Peso', defaultSymbol: 'MX$', region: 'Latin America' },
-    { code: 'ZA', name: 'South Africa', flag: '🇿🇦', iso: 'za', defaultCurrency: 'ZAR', defaultCurrencyName: 'South African Rand', defaultSymbol: 'R', region: 'Africa' },
-    { code: 'SE', name: 'Sweden', flag: '🇸🇪', iso: 'se', defaultCurrency: 'SEK', defaultCurrencyName: 'Swedish Krona', defaultSymbol: 'kr', region: 'Scandinavia' },
-    { code: 'QA', name: 'Qatar', flag: '🇶🇦', iso: 'qa', defaultCurrency: 'QAR', defaultCurrencyName: 'Qatari Riyal', defaultSymbol: '﷼', region: 'Middle East' },
-    { code: 'GL', name: 'Global / International', flag: '🌐', iso: 'un', defaultCurrency: 'USD', defaultCurrencyName: 'US Dollar', defaultSymbol: '$', region: 'Global' }
+    // Europe & UK (DMY)
+    { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', iso: 'gb', defaultCurrency: 'GBP', defaultCurrencyName: 'British Pound', defaultSymbol: '£', region: 'England', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'IE', name: 'Ireland', flag: '🇮🇪', iso: 'ie', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'DE', name: 'Germany', flag: '🇩🇪', iso: 'de', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'FR', name: 'France', flag: '🇫🇷', iso: 'fr', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'IT', name: 'Italy', flag: '🇮🇹', iso: 'it', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'ES', name: 'Spain', flag: '🇪🇸', iso: 'es', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'PT', name: 'Portugal', flag: '🇵🇹', iso: 'pt', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'NL', name: 'Netherlands', flag: '🇳🇱', iso: 'nl', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'BE', name: 'Belgium', flag: '🇧🇪', iso: 'be', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'AT', name: 'Austria', flag: '🇦🇹', iso: 'at', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'CH', name: 'Switzerland', flag: '🇨🇭', iso: 'ch', defaultCurrency: 'CHF', defaultCurrencyName: 'Swiss Franc', defaultSymbol: 'CHF', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'PL', name: 'Poland', flag: '🇵🇱', iso: 'pl', defaultCurrency: 'PLN', defaultCurrencyName: 'Polish Zloty', defaultSymbol: 'zł', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'GR', name: 'Greece', flag: '🇬🇷', iso: 'gr', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'CZ', name: 'Czech Republic', flag: '🇨🇿', iso: 'cz', defaultCurrency: 'CZK', defaultCurrencyName: 'Czech Koruna', defaultSymbol: 'Kč', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'NO', name: 'Norway', flag: '🇳🇴', iso: 'no', defaultCurrency: 'NOK', defaultCurrencyName: 'Norwegian Krone', defaultSymbol: 'kr', region: 'Scandinavia', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'DK', name: 'Denmark', flag: '🇩🇰', iso: 'dk', defaultCurrency: 'DKK', defaultCurrencyName: 'Danish Krone', defaultSymbol: 'kr', region: 'Scandinavia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'FI', name: 'Finland', flag: '🇫🇮', iso: 'fi', defaultCurrency: 'EUR', defaultCurrencyName: 'Euro', defaultSymbol: '€', region: 'Scandinavia', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'SE', name: 'Sweden', flag: '🇸🇪', iso: 'se', defaultCurrency: 'SEK', defaultCurrencyName: 'Swedish Krona', defaultSymbol: 'kr', region: 'Scandinavia', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+    { code: 'HU', name: 'Hungary', flag: '🇭🇺', iso: 'hu', defaultCurrency: 'HUF', defaultCurrencyName: 'Hungarian Forint', defaultSymbol: 'Ft', region: 'Europe', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+    { code: 'RO', name: 'Romania', flag: '🇷🇴', iso: 'ro', defaultCurrency: 'RON', defaultCurrencyName: 'Romanian Leu', defaultSymbol: 'lei', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'UA', name: 'Ukraine', flag: '🇺🇦', iso: 'ua', defaultCurrency: 'UAH', defaultCurrencyName: 'Ukrainian Hryvnia', defaultSymbol: '₴', region: 'Europe', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+    { code: 'TR', name: 'Turkey', flag: '🇹🇷', iso: 'tr', defaultCurrency: 'TRY', defaultCurrencyName: 'Turkish Lira', defaultSymbol: '₺', region: 'Eurasia', dateOrder: 'DMY', defaultDateFormat: 'DD.MM.YYYY' },
+
+    // North America (MDY / YMD)
+    { code: 'US', name: 'United States', flag: '🇺🇸', iso: 'us', defaultCurrency: 'USD', defaultCurrencyName: 'US Dollar', defaultSymbol: '$', region: 'North America', dateOrder: 'MDY', defaultDateFormat: 'MM-DD-YYYY' },
+    { code: 'CA', name: 'Canada', flag: '🇨🇦', iso: 'ca', defaultCurrency: 'CAD', defaultCurrencyName: 'Canadian Dollar', defaultSymbol: 'CA$', region: 'North America', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+    { code: 'MX', name: 'Mexico', flag: '🇲🇽', iso: 'mx', defaultCurrency: 'MXN', defaultCurrencyName: 'Mexican Peso', defaultSymbol: 'MX$', region: 'Latin America', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+
+    // South & Southeast Asia (DMY / MDY)
+    { code: 'BD', name: 'Bangladesh', flag: '🇧🇩', iso: 'bd', defaultCurrency: 'BDT', defaultCurrencyName: 'Bangladeshi Taka', defaultSymbol: '৳', region: 'South Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'IN', name: 'India', flag: '🇮🇳', iso: 'in', defaultCurrency: 'INR', defaultCurrencyName: 'Indian Rupee', defaultSymbol: '₹', region: 'South Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'PK', name: 'Pakistan', flag: '🇵🇰', iso: 'pk', defaultCurrency: 'PKR', defaultCurrencyName: 'Pakistani Rupee', defaultSymbol: '₨', region: 'South Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'LK', name: 'Sri Lanka', flag: '🇱🇰', iso: 'lk', defaultCurrency: 'LKR', defaultCurrencyName: 'Sri Lankan Rupee', defaultSymbol: 'Rs', region: 'South Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'NP', name: 'Nepal', flag: '🇳🇵', iso: 'np', defaultCurrency: 'NPR', defaultCurrencyName: 'Nepalese Rupee', defaultSymbol: 'Rs', region: 'South Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'SG', name: 'Singapore', flag: '🇸🇬', iso: 'sg', defaultCurrency: 'SGD', defaultCurrencyName: 'Singapore Dollar', defaultSymbol: 'S$', region: 'Southeast Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'MY', name: 'Malaysia', flag: '🇲🇾', iso: 'my', defaultCurrency: 'MYR', defaultCurrencyName: 'Malaysian Ringgit', defaultSymbol: 'RM', region: 'Southeast Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'ID', name: 'Indonesia', flag: '🇮🇩', iso: 'id', defaultCurrency: 'IDR', defaultCurrencyName: 'Indonesian Rupiah', defaultSymbol: 'Rp', region: 'Southeast Asia', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'TH', name: 'Thailand', flag: '🇹🇭', iso: 'th', defaultCurrency: 'THB', defaultCurrencyName: 'Thai Baht', defaultSymbol: '฿', region: 'Southeast Asia', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'VN', name: 'Vietnam', flag: '🇻🇳', iso: 'vn', defaultCurrency: 'VND', defaultCurrencyName: 'Vietnamese Dong', defaultSymbol: '₫', region: 'Southeast Asia', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'PH', name: 'Philippines', flag: '🇵🇭', iso: 'ph', defaultCurrency: 'PHP', defaultCurrencyName: 'Philippine Peso', defaultSymbol: '₱', region: 'Southeast Asia', dateOrder: 'MDY', defaultDateFormat: 'MM/DD/YYYY' },
+
+    // East Asia (YMD)
+    { code: 'JP', name: 'Japan', flag: '🇯🇵', iso: 'jp', defaultCurrency: 'JPY', defaultCurrencyName: 'Japanese Yen', defaultSymbol: '¥', region: 'East Asia', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+    { code: 'KR', name: 'South Korea', flag: '🇰🇷', iso: 'kr', defaultCurrency: 'KRW', defaultCurrencyName: 'South Korean Won', defaultSymbol: '₩', region: 'East Asia', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+    { code: 'CN', name: 'China', flag: '🇨🇳', iso: 'cn', defaultCurrency: 'CNY', defaultCurrencyName: 'Chinese Yuan', defaultSymbol: '¥', region: 'East Asia', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+    { code: 'HK', name: 'Hong Kong', flag: '🇭🇰', iso: 'hk', defaultCurrency: 'HKD', defaultCurrencyName: 'Hong Kong Dollar', defaultSymbol: 'HK$', region: 'East Asia', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'TW', name: 'Taiwan', flag: '🇹🇼', iso: 'tw', defaultCurrency: 'TWD', defaultCurrencyName: 'New Taiwan Dollar', defaultSymbol: 'NT$', region: 'East Asia', dateOrder: 'YMD', defaultDateFormat: 'YYYY-MM-DD' },
+
+    // Middle East (DMY)
+    { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪', iso: 'ae', defaultCurrency: 'AED', defaultCurrencyName: 'UAE Dirham', defaultSymbol: 'د.إ', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'SA', name: 'Saudi Arabia', flag: '🇸🇦', iso: 'sa', defaultCurrency: 'SAR', defaultCurrencyName: 'Saudi Riyal', defaultSymbol: '﷼', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'QA', name: 'Qatar', flag: '🇶🇦', iso: 'qa', defaultCurrency: 'QAR', defaultCurrencyName: 'Qatari Riyal', defaultSymbol: '﷼', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'KW', name: 'Kuwait', flag: '🇰🇼', iso: 'kw', defaultCurrency: 'KWD', defaultCurrencyName: 'Kuwaiti Dinar', defaultSymbol: 'KD', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'OM', name: 'Oman', flag: '🇴🇲', iso: 'om', defaultCurrency: 'OMR', defaultCurrencyName: 'Omani Rial', defaultSymbol: 'OMR', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'BH', name: 'Bahrain', flag: '🇧🇭', iso: 'bh', defaultCurrency: 'BHD', defaultCurrencyName: 'Bahraini Dinar', defaultSymbol: 'BD', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'JO', name: 'Jordan', flag: '🇯🇴', iso: 'jo', defaultCurrency: 'JOD', defaultCurrencyName: 'Jordanian Dinar', defaultSymbol: 'JD', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+    { code: 'EG', name: 'Egypt', flag: '🇪🇬', iso: 'eg', defaultCurrency: 'EGP', defaultCurrencyName: 'Egyptian Pound', defaultSymbol: 'E£', region: 'Middle East', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+
+    // Oceania (DMY)
+    { code: 'AU', name: 'Australia', flag: '🇦🇺', iso: 'au', defaultCurrency: 'AUD', defaultCurrencyName: 'Australian Dollar', defaultSymbol: 'AU$', region: 'Oceania', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'NZ', name: 'New Zealand', flag: '🇳🇿', iso: 'nz', defaultCurrency: 'NZD', defaultCurrencyName: 'New Zealand Dollar', defaultSymbol: 'NZ$', region: 'Oceania', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+
+    // South America (DMY)
+    { code: 'BR', name: 'Brazil', flag: '🇧🇷', iso: 'br', defaultCurrency: 'BRL', defaultCurrencyName: 'Brazilian Real', defaultSymbol: 'R$', region: 'South America', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'AR', name: 'Argentina', flag: '🇦🇷', iso: 'ar', defaultCurrency: 'ARS', defaultCurrencyName: 'Argentine Peso', defaultSymbol: 'AR$', region: 'South America', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'CO', name: 'Colombia', flag: '🇨🇴', iso: 'co', defaultCurrency: 'COP', defaultCurrencyName: 'Colombian Peso', defaultSymbol: 'CO$', region: 'South America', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'CL', name: 'Chile', flag: '🇨🇱', iso: 'cl', defaultCurrency: 'CLP', defaultCurrencyName: 'Chilean Peso', defaultSymbol: 'CL$', region: 'South America', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' },
+
+    // Africa (DMY / YMD)
+    { code: 'ZA', name: 'South Africa', flag: '🇿🇦', iso: 'za', defaultCurrency: 'ZAR', defaultCurrencyName: 'South African Rand', defaultSymbol: 'R', region: 'Africa', dateOrder: 'YMD', defaultDateFormat: 'YYYY/MM/DD' },
+    { code: 'NG', name: 'Nigeria', flag: '🇳🇬', iso: 'ng', defaultCurrency: 'NGN', defaultCurrencyName: 'Nigerian Naira', defaultSymbol: '₦', region: 'Africa', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'KE', name: 'Kenya', flag: '🇰🇪', iso: 'ke', defaultCurrency: 'KES', defaultCurrencyName: 'Kenyan Shilling', defaultSymbol: 'KSh', region: 'Africa', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'GH', name: 'Ghana', flag: '🇬🇭', iso: 'gh', defaultCurrency: 'GHS', defaultCurrencyName: 'Ghanaian Cedi', defaultSymbol: 'GH₵', region: 'Africa', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+    { code: 'MA', name: 'Morocco', flag: '🇲🇦', iso: 'ma', defaultCurrency: 'MAD', defaultCurrencyName: 'Moroccan Dirham', defaultSymbol: 'MAD', region: 'Africa', dateOrder: 'DMY', defaultDateFormat: 'DD/MM/YYYY' },
+
+    // Global Fallback
+    { code: 'GL', name: 'Global / International', flag: '🌐', iso: 'un', defaultCurrency: 'USD', defaultCurrencyName: 'US Dollar', defaultSymbol: '$', region: 'Global', dateOrder: 'DMY', defaultDateFormat: 'DD-MM-YYYY' }
 ];
 
 export const WORKSPACE_ROLE_LEVELS = {
