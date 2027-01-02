@@ -171,12 +171,28 @@ export const getSettingsService = (workspaceId) => {
                     : getDefaultDateFormatForCountry(resolvedCountryCode || resolvedCountry);
                 setAppDateFormat(resolvedDateFormat);
 
+                const resolvedTypeVerifyEnabled =
+                    wsData.typeVerifyEnabled !== undefined ? Boolean(wsData.typeVerifyEnabled)
+                    : (receiptData["TypeVerifyEnabled"] !== undefined ? Boolean(receiptData["TypeVerifyEnabled"])
+                    : (localOffline.typeVerifyEnabled !== undefined ? Boolean(localOffline.typeVerifyEnabled) : true));
+                const resolvedTypeVerifyScope =
+                    (wsData.typeVerifyScope === 'workers_and_coadmins' || receiptData["TypeVerifyScope"] === 'workers_and_coadmins' || localOffline.typeVerifyScope === 'workers_and_coadmins')
+                        ? 'workers_and_coadmins'
+                        : 'workers_only';
+                const resolvedDifficultTypo =
+                    wsData.difficultTypo !== undefined ? Boolean(wsData.difficultTypo)
+                    : (receiptData["TypeVerifyDifficultTypo"] !== undefined ? Boolean(receiptData["TypeVerifyDifficultTypo"])
+                    : (localOffline.difficultTypo !== undefined ? Boolean(localOffline.difficultTypo) : false));
+
                 const cDate = parseDateSafe(wsData.createdAt);
                 const uDate = parseDateSafe(wsData.updatedAt);
 
                 return {
                     enableVending: receiptData["Vending"] !== undefined ? Boolean(receiptData["Vending"]) : (wsData.enableVending !== undefined ? Boolean(wsData.enableVending) : false),
                     dateFormat: resolvedDateFormat,
+                    typeVerifyEnabled: resolvedTypeVerifyEnabled,
+                    typeVerifyScope: resolvedTypeVerifyScope,
+                    difficultTypo: resolvedDifficultTypo,
                     shopName: receiptData["Shop Name"] || wsData.tradeName || wsData.shopName || wsData.name || '',
                     tradeName: wsData.tradeName || receiptData["Shop Name"] || wsData.name || '',
                     country: wsData.country || wsData.operatedCountry || receiptData["Country"] || 'United Kingdom',
@@ -337,9 +353,16 @@ export const getSettingsService = (workspaceId) => {
                 ? normalizeDateOrder(settings.dateFormat)
                 : getDefaultDateFormatForCountry(settings.countryCode || settings.country || '');
 
+            const resolvedTypeVerifyEnabled = settings.typeVerifyEnabled !== undefined ? Boolean(settings.typeVerifyEnabled) : true;
+            const resolvedTypeVerifyScope = settings.typeVerifyScope === 'workers_and_coadmins' ? 'workers_and_coadmins' : 'workers_only';
+            const resolvedDifficultTypo = Boolean(settings.difficultTypo);
+
             const receiptPayload = {
                 "Vending": Boolean(settings.enableVending),
                 "DateFormat": resolvedSaveDateFormat,
+                "TypeVerifyEnabled": resolvedTypeVerifyEnabled,
+                "TypeVerifyScope": resolvedTypeVerifyScope,
+                "TypeVerifyDifficultTypo": resolvedDifficultTypo,
                 "Shop Name": settings.shopName || settings.tradeName || settings.name || '',
                 "Address / Subtitle": settings.address || '',
                 "Phone Number": settings.phone || '',
@@ -391,6 +414,9 @@ export const getSettingsService = (workspaceId) => {
                 currencyName: settings.currencyName || '',
                 enableVending: Boolean(settings.enableVending),
                 dateFormat: resolvedSaveDateFormat,
+                typeVerifyEnabled: resolvedTypeVerifyEnabled,
+                typeVerifyScope: resolvedTypeVerifyScope,
+                difficultTypo: resolvedDifficultTypo,
 
                 // Audit Trail
                 updatedAt: nowEpoch,

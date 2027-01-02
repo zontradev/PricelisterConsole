@@ -8,6 +8,7 @@ import { authService } from '../../firebase/auth.js';
 import { getRepoCache } from '../../firebase/firestore.js';
 import { getUserRestrictions } from '../auth-handler.js';
 import { showAlert } from '../alert-handler.js';
+import { confirmItemDeletion, recordAuditLog } from '../services/securityGuardService.js';
 import { storageService } from '../../supabase/storage.js';
 import { openExcelImportModal, openExportModal } from './importExportModal.js';
 import { formatCurrency, getAppCurrencySymbol, formatExactTimestamp, escapeHtml, normalizeProductDate, parseProductDate, formatDateByPattern } from '../utilities.js';
@@ -1789,13 +1790,28 @@ export const renderProducts = async (container, workspaceId) => {
                 b.addEventListener('click', async () => {
                     const altUid = b.getAttribute('data-alt-uid');
                     if (!altUid) return;
+                    const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
+                    const unlinkConfirmed = await confirmItemDeletion({
+                        workspaceId: effectiveWsId,
+                        currentUser,
+                        itemType: 'Linked Product',
+                        itemName: partner?.name || altUid,
+                        fallbackConfirmMsg: `Unlink alternative product "${partner?.name || altUid}" from "${prd.name}"?`
+                    });
+                    if (!unlinkConfirmed) return;
                     const nextBase = (Array.isArray(prd.alternative) ? prd.alternative : []).filter((a) => String(a?.uniqueId) !== altUid);
                     await persistAlternativeList(prd, nextBase);
-                    const partner = activeProducts.find((p) => String(p.uniqueId || p.id) === altUid);
                     if (partner && Array.isArray(partner.alternative)) {
                         const nextPartner = partner.alternative.filter((a) => String(a?.uniqueId) !== baseUniqueId);
                         await persistAlternativeList(partner, nextPartner);
                     }
+                    recordAuditLog(effectiveWsId, {
+                        action: 'Unlinked alternative product',
+                        category: 'Catalog',
+                        target: partner?.name || altUid,
+                        details: `Removed link from "${prd.name}"`,
+                        currentUser
+                    }).catch(() => {});
                     showAlert.success('Alternative product unlinked.');
                     rerenderDetailKeepingScroll();
                 });
@@ -3904,9 +3920,23 @@ export const renderProducts = async (container, workspaceId) => {
                         return;
                     }
 
-                    if (await showAlert.confirm(`Delete product "${prd.name}" permanently?`)) {
+                    const prdConfirmed = await confirmItemDeletion({
+                        workspaceId: effectiveWsId,
+                        currentUser,
+                        itemType: 'Product',
+                        itemName: prd.name,
+                        fallbackConfirmMsg: `Delete product "${prd.name}" permanently?`
+                    });
+                    if (prdConfirmed) {
                         try {
                             await productService.deleteProduct(id, userRestrictions, currentUser.uid);
+                            recordAuditLog(effectiveWsId, {
+                                action: 'Deleted product',
+                                category: 'Catalog',
+                                target: prd.name,
+                                details: `Removed product "${prd.name}"`,
+                                currentUser
+                            }).catch(() => {});
                             showAlert.success('Product deleted successfully');
                             await loadData();
                         } catch (err) {
@@ -4860,12 +4890,25 @@ export const renderProducts = async (container, workspaceId) => {
         container.querySelector('#btn-batch-delete')?.addEventListener('click', async () => {
             const count = selectedProductIds.size;
             if (count === 0) return;
-            const confirmed = await showAlert.confirm(`Are you sure you want to permanently delete all ${count} selected product(s)? This action cannot be undone.`);
+            const confirmed = await confirmItemDeletion({
+                workspaceId: effectiveWsId,
+                currentUser,
+                itemType: 'Products',
+                itemName: `${count} selected`,
+                fallbackConfirmMsg: `Are you sure you want to permanently delete all ${count} selected product(s)? This action cannot be undone.`
+            });
             if (!confirmed) return;
             try {
                 for (const id of selectedProductIds) {
                     await productService.deleteProduct(id, userRestrictions, currentUser.uid);
                 }
+                recordAuditLog(effectiveWsId, {
+                    action: 'Deleted multiple products',
+                    category: 'Catalog',
+                    target: `${count} product(s)`,
+                    details: `Batch deleted ${count} selected product(s)`,
+                    currentUser
+                }).catch(() => {});
                 showAlert.success(`Successfully deleted ${count} product(s).`);
                 selectedProductIds.clear();
                 activeProducts = await productService.getAllActiveProducts();

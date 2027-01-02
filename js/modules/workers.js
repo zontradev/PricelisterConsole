@@ -6,6 +6,7 @@ import { getRoleBadgeHtml } from '../auth-handler.js';
 import { getProductService } from '../services/productService.js';
 import { getCategoryService } from '../services/categoryService.js';
 import { getSettingsService } from '../services/settingsService.js';
+import { confirmWorkerRemoval, recordAuditLog } from '../services/securityGuardService.js';
 import { openBannerPickerModal } from './bannerModal.js';
 import { attachCustomDatePicker } from '../utils/customDatePicker.js';
 import { getActivePlanTier, getPlanTheme, getHeroFrameCss, renderPlanTierBadgeHtml, getTierWorkspaceBannerUrl, isPremiumBannerTier, MAX_DESIGNER_WALLPAPERS, saveMaxCustomWallpaper } from '../utils/planTierTheme.js';
@@ -3753,17 +3754,27 @@ export const renderWorkers = async (container, workspaceId) => {
         if (manageForm) manageForm.addEventListener('submit', handleManageSubmit);
         (manageContainer || document).querySelector('#manage-worker-form')?.addEventListener('submit', handleManageSubmit);
 
-        // Remove Member
+        // Remove Member (Co-Admin MUST type "Remove-Worker"; Admin uses simple confirm — independent of Type Verify toggle)
         (manageContainer || document).querySelector('#btn-remove-worker')?.addEventListener('click', async () => {
             const mDoc = manageContainer || document;
             const email = (mDoc.querySelector('#manage-email').value || '').trim().toLowerCase();
             if (!email) return;
 
-            if (await showAlert.confirm(
-                `Are you sure you want to remove ${email} from this workspace? They will immediately lose access and be notified by email.`,
-                "Remove Member",
-                { confirmText: "Remove Member", cancelText: "Cancel", isDestructive: true }
-            )) {
+            const confirmedRemove = await confirmWorkerRemoval({
+                workspaceId,
+                currentUser,
+                targetEmail: email,
+                targetName: (mDoc.querySelector('#manage-name')?.value || mDoc.querySelector('#manage-name-disp')?.textContent || '').trim()
+            });
+
+            if (confirmedRemove) {
+                recordAuditLog(workspaceId, {
+                    action: 'Removed worker from workspace',
+                    category: 'Team',
+                    target: email,
+                    details: `Revoked access for member '${email}'`,
+                    currentUser
+                }).catch(() => {});
                 const btnRemove = mDoc.querySelector('#btn-remove-worker');
                 if (btnRemove) {
                     btnRemove.disabled = true;

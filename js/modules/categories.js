@@ -3,6 +3,7 @@ import { getProductService } from '../services/productService.js';
 import { authService } from '../../firebase/auth.js';
 import { showAlert } from '../alert-handler.js';
 import { getUserRestrictions } from '../auth-handler.js';
+import { confirmItemDeletion, recordAuditLog } from '../services/securityGuardService.js';
 import { escapeHtml } from '../utilities.js';
 
 export const renderCategories = async (container, workspaceId) => {
@@ -313,9 +314,23 @@ export const renderCategories = async (container, workspaceId) => {
                     return;
                 }
 
-                if (await showAlert.confirm(`Delete category "${cat?.name || 'this category'}" permanently?`)) {
+                const catConfirmed = await confirmItemDeletion({
+                    workspaceId,
+                    currentUser,
+                    itemType: 'Category',
+                    itemName: cat?.name || 'category',
+                    fallbackConfirmMsg: `Delete category "${cat?.name || 'this category'}" permanently?`
+                });
+                if (catConfirmed) {
                     try {
                         await categoryService.deleteCategory(id);
+                        recordAuditLog(workspaceId, {
+                            action: 'Deleted category',
+                            category: 'Catalog',
+                            target: cat?.name || id,
+                            details: `Removed category record`,
+                            currentUser
+                        }).catch(() => {});
                         showAlert.success('Category deleted successfully');
                     } catch (err) {
                         showAlert.error(err.message || 'Failed to delete category');

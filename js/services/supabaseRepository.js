@@ -736,6 +736,73 @@ export const supabaseRepository = {
         return data;
     },
 
+    async verifyWorkspaceDeleteIdentity(adminUid, user) {
+        if (!user?.uid) {
+            return {
+                verified: false,
+                code: 'UNAUTHENTICATED',
+                reason: 'Server could not verify your login identity. Deletion is paused.'
+            };
+        }
+        const { data, error } = await withSupabaseAuthRetry((c) =>
+            c.rpc('rpc_verify_workspace_delete_identity', {
+                p_admin_uid: adminUid,
+                p_caller_uid: user.uid,
+                p_caller_email: (user.email || '').toLowerCase()
+            })
+        );
+        if (error) {
+            const msg = cleanError(error, 'Supabase verification failed. Deletion is paused.');
+            // If the pre-flight RPC has not been installed yet, fall back to verifying workspace row directly
+            if (/rpc_verify_workspace_delete_identity|does not exist|could not find the function/i.test(msg)) {
+                const ws = await supabaseRepository.fetchWorkspace(adminUid);
+                if (!ws) {
+                    return { verified: false, code: 'WORKSPACE_NOT_FOUND', reason: 'Workspace record not found on Supabase. Deletion is paused.' };
+                }
+                const uidOk = ws.admin_uid === user.uid;
+                const emailOk = !ws.admin_email || ws.admin_email.toLowerCase() === (user.email || '').toLowerCase();
+                if (!uidOk || !emailOk) {
+                    return { verified: false, code: 'ADMIN_REQUIRED', reason: 'Forbidden: Account UID/email does not match workspace Admin on Supabase.' };
+                }
+                const members = await supabaseRepository.fetchWorkspaceMembers(adminUid);
+                const others = (members || []).filter((m) => {
+                    const mEmail = (m.email || '').toLowerCase();
+                    return m.worker_uid !== user.uid && mEmail !== (user.email || '').toLowerCase();
+                });
+                if (others.length > 0) {
+                    return {
+                        verified: false,
+                        code: 'MEMBERS_REMAINING',
+                        member_count: others.length,
+                        reason: `Cannot delete workspace. ${others.length} active member(s) remain connected.`
+                    };
+                }
+                return { verified: true, code: 'VERIFIED_FALLBACK', member_count: 0, reason: 'Admin identity and member count (0) verified.' };
+            }
+            return { verified: false, code: 'VERIFICATION_ERROR', reason: msg };
+        }
+        return data || { verified: false, code: 'EMPTY_RESPONSE', reason: 'Supabase did not return verification status. Deletion is paused.' };
+    },
+
+    async shiftWorkspacePlan(adminUid, planCode) {
+        if (!adminUid || !planCode) {
+            throw new Error('Workspace ID and plan code are required.');
+        }
+        const { data, error } = await withSupabaseAuthRetry((c) =>
+            c.rpc('rpc_shift_workspace_plan', {
+                p_admin_uid: adminUid,
+                p_plan_code: String(planCode).trim().toLowerCase()
+            })
+        );
+        if (error) {
+            throw new Error(cleanError(error, 'Server plan shift failed. Make sure rpc_shift_workspace_plan is installed in Supabase.'));
+        }
+        if (!data || data.success !== true) {
+            throw new Error(data?.message || 'Server rejected workspace plan change.');
+        }
+        return data;
+    },
+
     async deleteWorkspace(user, forceDelete = false) {
         if (!user?.uid) throw new Error('Not authenticated');
         const { data, error } = await withSupabaseAuthRetry((c) =>

@@ -9,6 +9,7 @@ import { authService } from '../../firebase/auth.js';
 import { getRepoCache, setRepoCache } from '../../firebase/firestore.js';
 import { getUserRestrictions } from '../auth-handler.js';
 import { showAlert } from '../alert-handler.js';
+import { confirmItemDeletion, recordAuditLog } from '../services/securityGuardService.js';
 import { calculateInvoiceTotal } from '../utils/invoiceCalculator.js';
 import { generateUniqueId, COUNTRIES_LIST } from '../../DataModel.js';
 import { exportInvoicesExcel } from '../utils/exportEngine.js';
@@ -2549,9 +2550,24 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                     return;
                 }
 
-                if (await showAlert.confirm('Are you sure you want to delete this invoice?')) {
+                const invNumLabel = inv.invoiceNumber || inv.busInvNumber || inv.uniqueId || id;
+                const invConfirmed = await confirmItemDeletion({
+                    workspaceId,
+                    currentUser,
+                    itemType: 'Invoice',
+                    itemName: invNumLabel,
+                    fallbackConfirmMsg: `Are you sure you want to delete invoice "${invNumLabel}"?`
+                });
+                if (invConfirmed) {
                     try {
                         await invoiceService.deleteInvoice(id, isBusinessInvoice);
+                        recordAuditLog(workspaceId, {
+                            action: 'Deleted invoice',
+                            category: 'Invoices',
+                            target: invNumLabel,
+                            details: `Deleted ${isBusinessInvoice ? 'business' : 'customer'} invoice`,
+                            currentUser
+                        }).catch(() => {});
                         showAlert.success("Invoice deleted successfully.");
                     } catch (err) {
                         showAlert.error(err.message || "Failed to delete invoice.");
@@ -2696,7 +2712,14 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                 const idsToDelete = Array.from(selectedInvoiceIds);
                 if (idsToDelete.length === 0) return;
 
-                if (await showAlert.confirm(`Are you sure you want to delete all ${idsToDelete.length} selected invoices? This action cannot be undone.`)) {
+                const batchInvConfirmed = await confirmItemDeletion({
+                    workspaceId,
+                    currentUser,
+                    itemType: 'Invoices',
+                    itemName: `${idsToDelete.length} selected`,
+                    fallbackConfirmMsg: `Are you sure you want to delete all ${idsToDelete.length} selected invoices? This action cannot be undone.`
+                });
+                if (batchInvConfirmed) {
                     let deletedCount = 0;
                     for (const id of idsToDelete) {
                         try {
@@ -2706,6 +2729,13 @@ export const renderInvoices = async (container, workspaceId, isBusinessInvoice) 
                             console.error(`Failed to delete invoice ${id}:`, err);
                         }
                     }
+                    recordAuditLog(workspaceId, {
+                        action: 'Deleted multiple invoices',
+                        category: 'Invoices',
+                        target: `${deletedCount} invoice(s)`,
+                        details: `Batch deleted ${deletedCount} selected ${isBusinessInvoice ? 'business' : 'customer'} invoice(s)`,
+                        currentUser
+                    }).catch(() => {});
                     selectedInvoiceIds.clear();
                     showAlert.success(`Successfully deleted ${deletedCount} invoices.`);
                     applyFiltersAndRender();

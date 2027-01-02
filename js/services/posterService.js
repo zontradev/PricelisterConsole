@@ -1,22 +1,17 @@
 /**
- * PriceLister — Promo Poster Service & Browser ViewModel
+ * PriceLister — Promo Poster Service & Browser ViewModel (Supabase)
  *
- * Fetches a controllable promotional poster from Firebase Firestore
- * (checks `posters/active`, falls back to `app_config/promo_poster`).
+ * Fetches the active controllable promotional poster from Supabase (`public.promo_posters`).
  *
  * Browser-only persistence (per website testing requirement):
  * - Stores seen `posterCode` ONLY in `localStorage` (NOT tied to account).
  * - Clearing browser cache/storage resets seen state and shows the offer again.
- * - When a new `posterCode` arrives from Firebase, seen state resets automatically
+ * - When a new `posterCode` arrives from Supabase, seen state resets automatically
  *   and the poster shows once to all eligible users.
  */
 
-import { firebaseApp } from '../../firebase/firebase-config.js';
-import {
-    getFirestore,
-    doc,
-    getDoc
-} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { supabaseApp } from '../../supabase/supabase-config.js';
+import { CONFIG } from '../../config.js';
 
 const STORAGE_KEYS = Object.freeze({
     seenCode: 'pl_poster_seen_code',
@@ -24,24 +19,32 @@ const STORAGE_KEYS = Object.freeze({
     testOverride: 'pl_poster_test_override'
 });
 
-const db = getFirestore(firebaseApp);
+const SUPABASE_POSTERS_TABLE = 'promo_posters';
 
 /** Sample payload matching the requested Firestore schema for instant website testing */
 export const SAMPLE_NEW_YEAR_POSTER = Object.freeze({
     posterCode: 1,
     duration: '01/01/2027 to 01/31/2027',
     isActive: true,
-    image: '',
-    title: 'Upgrade Your PriceLister Workspace',
-    subtitle: 'Unlock unlimited invoicing, analytics, and team tools for the new year.',
-    offer: '50% off 🔥',
-    sticker: 'LIMITED OFFER',
+    image: './assets/posters/new-year-2027-banner.jpg',
+    stickerImage: './assets/posters/new-year-2027-sticker.jpg',
+    themePreset: 'midnight_blue',
+    badgeText: 'ANNUAL EVENT',
+    title: 'New Year Sale 2027',
+    subtitle: 'Unlock unlimited invoicing, deep analytics, and team tools for the entire year at half price.',
+    offer: '50% OFF',
+    sticker: 'LIMITED',
+    couponCode: 'NEWYEAR2027',
     newUsers: false,
     allUsers: true,
     oneTmeBanner: true,
-    DiscountTimer: new Date('2027-01-31T23:59:59').getTime(),
+    dismissible: true,
+    minDelayMs: 500,
+    priority: 10,
+    DiscountTimer: new Date('2027-01-31T23:59:59Z').getTime(),
     DiscountTitle: 'New Year Sale!',
-    mainButtonTitle: 'Claim Offer!',
+    mainButtonTitle: 'Claim 50% Off',
+    secondaryButtonTitle: 'Maybe later',
     actionRoute: '/subscription'
 });
 
@@ -118,16 +121,24 @@ export function normalizePoster(raw) {
         duration: String(raw.duration || '').trim(),
         isActive: toBoolean(raw.isActive ?? raw.is_active, false),
         image: String(raw.image || '').trim(),
+        stickerImage: String(raw.stickerImage ?? raw.sticker_image ?? '').trim(),
+        themePreset: String(raw.themePreset ?? raw.theme_preset ?? 'midnight_blue').trim() || 'midnight_blue',
+        badgeText: String(raw.badgeText ?? raw.badge_text ?? '').trim(),
         title: String(raw.title || '').trim(),
         subtitle: String(raw.subtitle || '').trim(),
         offer: String(raw.offer || '').trim(),
         sticker: String(raw.sticker || '').trim(),
+        couponCode: String(raw.couponCode ?? raw.coupon_code ?? '').trim(),
         newUsers: toBoolean(raw.newUsers ?? raw.new_users, false),
         allUsers: toBoolean(raw.allUsers ?? raw.all_users, true),
         oneTmeBanner: toBoolean(raw.oneTmeBanner ?? raw.oneTimeBanner ?? raw.one_time_banner, true),
+        dismissible: toBoolean(raw.dismissible, true),
+        minDelayMs: Math.max(0, Number(raw.minDelayMs ?? raw.min_delay_ms ?? 500) || 0),
+        priority: Number(raw.priority ?? 0) || 0,
         discountTimerMs: toTimestampMs(raw.DiscountTimer ?? raw.discountTimer ?? raw.discount_timer),
         discountTitle: String(raw.DiscountTitle ?? raw.discountTitle ?? raw.discount_title ?? '').trim(),
         mainButtonTitle: String(raw.mainButtonTitle ?? raw.main_button_title ?? 'Claim Offer!').trim() || 'Claim Offer!',
+        secondaryButtonTitle: String(raw.secondaryButtonTitle ?? raw.secondary_button_title ?? 'Maybe later').trim() || 'Maybe later',
         actionUrl: String(raw.actionUrl ?? raw.action_url ?? '').trim(),
         actionRoute: String(raw.actionRoute ?? raw.action_route ?? '/subscription').trim() || '/subscription'
     };
@@ -232,7 +243,7 @@ export const PosterViewModel = {
     },
 
     /**
-     * Fetch active poster from Firebase Firestore (or local test override for website testing).
+     * Fetch active poster from Supabase `public.promo_posters` (or local test override).
      */
     async fetchActivePoster() {
         const override = this.getTestOverride();
@@ -242,28 +253,73 @@ export const PosterViewModel = {
             return normalized;
         }
 
-        const candidateDocs = [
-            ['posters', 'active'],
-            ['app_config', 'promo_poster']
-        ];
-
-        for (const [col, id] of candidateDocs) {
+        // 1. Primary: Supabase SDK query (ordered by priority DESC, then poster_code DESC)
+        if (supabaseApp && typeof supabaseApp.from === 'function') {
             try {
-                const snap = await getDoc(doc(db, col, id));
-                if (snap.exists()) {
-                    const normalized = normalizePoster(snap.data());
+                let res = await supabaseApp
+                    .from(SUPABASE_POSTERS_TABLE)
+                    .select('*')
+                    .eq('is_active', true)
+                    .order('priority', { ascending: false })
+                    .order('poster_code', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                // Graceful fallback if optional `priority` column hasn't been added yet
+                if (res.error && /priority/i.test(String(res.error.message || ''))) {
+                    res = await supabaseApp
+                        .from(SUPABASE_POSTERS_TABLE)
+                        .select('*')
+                        .eq('is_active', true)
+                        .order('poster_code', { ascending: false })
+                        .limit(1)
+                        .maybeSingle();
+                }
+
+                if (!res.error && res.data) {
+                    const normalized = normalizePoster(res.data);
                     if (normalized) {
                         this.currentPoster = normalized;
                         this.cachePoster(normalized);
                         return normalized;
                     }
                 }
+                if (res.error) {
+                    console.debug('[PromoPoster] Supabase query warning:', res.error.message || res.error);
+                }
             } catch (err) {
-                console.debug(`[PromoPoster] Skipped ${col}/${id}:`, err?.message || err);
+                console.debug('[PromoPoster] Supabase fetch skipped:', err?.message || err);
             }
         }
 
-        // Fall back to cached poster in this browser if offline
+        // 2. Fallback: Direct Supabase REST call (works even if window.supabase wasn't ready yet)
+        if (CONFIG?.SUPABASE?.url && CONFIG?.SUPABASE?.anonKey && typeof fetch === 'function') {
+            try {
+                const restUrl = `${CONFIG.SUPABASE.url.replace(/\/$/, '')}/rest/v1/${SUPABASE_POSTERS_TABLE}?is_active=eq.true&order=poster_code.desc&limit=1`;
+                const res = await fetch(restUrl, {
+                    headers: {
+                        apikey: CONFIG.SUPABASE.anonKey,
+                        Authorization: `Bearer ${CONFIG.SUPABASE.anonKey}`,
+                        Accept: 'application/json'
+                    }
+                });
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (Array.isArray(rows) && rows[0]) {
+                        const normalized = normalizePoster(rows[0]);
+                        if (normalized) {
+                            this.currentPoster = normalized;
+                            this.cachePoster(normalized);
+                            return normalized;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.debug('[PromoPoster] REST fallback skipped:', err?.message || err);
+            }
+        }
+
+        // 3. Offline fallback: cached poster in this browser
         const cached = this.getCachedPoster();
         if (cached) {
             this.currentPoster = normalizePoster(cached);

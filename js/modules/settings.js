@@ -1,4 +1,12 @@
-import { firestoreService } from '../../firebase/firestore.js';
+import { firestoreService, getRepoCache } from '../../firebase/firestore.js';
+import {
+    confirmWorkspaceDeleteTwoStep,
+    getSecurityPolicy,
+    saveSecurityPolicyLocal,
+    getAuditLogs,
+    recordAuditLog,
+    renderAuditTrailTreeHtml
+} from '../services/securityGuardService.js';
 import { authService } from '../../firebase/auth.js';
 import { showAlert } from '../alert-handler.js';
 import { getRoleBadgeHtml } from '../auth-handler.js';
@@ -49,17 +57,17 @@ export const INDUSTRY_OPTIONS = [
 export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => {
     let currentUser = authService.getCurrentUser();
     const isExplicitDemo = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('pricelister_explicit_demo') === 'true') ||
-                           (typeof localStorage !== 'undefined' && localStorage.getItem('pricelister_demo_mode') === 'true') ||
-                           (typeof window !== 'undefined' && window.location.href.toLowerCase().includes('demo=true'));
+        (typeof localStorage !== 'undefined' && localStorage.getItem('pricelister_demo_mode') === 'true') ||
+        (typeof window !== 'undefined' && window.location.href.toLowerCase().includes('demo=true'));
 
-    const isMock = workspaceId === 'ws_dev_mock' || 
-                   !workspaceId || 
-                   workspaceId === 'demo' || 
-                   workspaceId === 'dev-mock-uid' ||
-                   workspaceId === 'DEMO-SANDBOX-01' ||
-                   currentUser?.uid === 'dev-mock-uid' ||
-                   Boolean(currentUser?.isDemo) ||
-                   isExplicitDemo;
+    const isMock = workspaceId === 'ws_dev_mock' ||
+        !workspaceId ||
+        workspaceId === 'demo' ||
+        workspaceId === 'dev-mock-uid' ||
+        workspaceId === 'DEMO-SANDBOX-01' ||
+        currentUser?.uid === 'dev-mock-uid' ||
+        Boolean(currentUser?.isDemo) ||
+        isExplicitDemo;
 
     if (!currentUser) {
         if (isMock) {
@@ -166,7 +174,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             try {
                 const raw = localStorage.getItem('pricelister_mock_settings');
                 if (raw) wsData = JSON.parse(raw) || {};
-            } catch (e) {}
+            } catch (e) { }
         } else {
             try {
                 const wsRef = doc(db, 'Workspaces', resolvedWsDocId);
@@ -194,13 +202,13 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 try {
                     const rawOff = localStorage.getItem(`pricelister_offline_settings_${workspaceId}`);
                     if (rawOff) wsData = { ...wsData, ...(JSON.parse(rawOff) || {}) };
-                } catch (e) {}
+                } catch (e) { }
             }
 
             const isCreator = Boolean(
-                wsData.adminId === currentUser?.uid || 
-                wsData.adminUid === currentUser?.uid || 
-                resolvedWsDocId === currentUser?.uid || 
+                wsData.adminId === currentUser?.uid ||
+                wsData.adminUid === currentUser?.uid ||
+                resolvedWsDocId === currentUser?.uid ||
                 (wsData.email && currentUser?.email && currentUser.email.toLowerCase() === wsData.email.toLowerCase()) ||
                 (wsData.adminEmail && currentUser?.email && currentUser.email.toLowerCase() === wsData.adminEmail.toLowerCase())
             );
@@ -238,7 +246,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                 break;
                             }
                         }
-                    } catch (e) {}
+                    } catch (e) { }
                 }
 
                 if (userRole === 'CREATOR_ADMIN' || userRole === 'ADMIN' || userRole === 'CREATOR') {
@@ -320,14 +328,14 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const previewSampleMfg = new Date(Date.now() - 90 * 86400000);
         const printCustName = Boolean(currentSettings.customerName);
         const printCustPhone = Boolean(currentSettings.customerNumber);
-        
+
         const logoUrl = currentSettings.logoUrl || wsData.logoUrl || wsData.logo || '';
         const bannerUrl = currentSettings.bannerUrl || wsData.bannerUrl || wsData.banner || '';
 
         const parseDateSafe = (val) => {
             if (!val) return null;
             if (typeof val?.toDate === 'function') {
-                try { return val.toDate(); } catch (e) {}
+                try { return val.toDate(); } catch (e) { }
             }
             if (val?.seconds) return new Date(val.seconds * 1000);
             try {
@@ -352,6 +360,13 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const isPremiumTier = isPremiumBannerTier(activePlanTier);
         const planTheme = getPlanTheme(activePlanTier);
         const heroFrameCss = getHeroFrameCss(activePlanTier);
+        const initialSecPolicy = getSecurityPolicy(workspaceId);
+        const typeVerifyEnabledVal = currentSettings.typeVerifyEnabled !== undefined ? Boolean(currentSettings.typeVerifyEnabled) : initialSecPolicy.typeVerifyEnabled;
+        const typeVerifyScopeVal = currentSettings.typeVerifyScope === 'workers_and_coadmins'
+            ? 'workers_and_coadmins'
+            : (initialSecPolicy.typeVerifyScope || 'workers_only');
+        const difficultTypoVal = currentSettings.difficultTypo !== undefined ? Boolean(currentSettings.difficultTypo) : Boolean(initialSecPolicy.difficultTypo);
+        saveSecurityPolicyLocal(workspaceId, { typeVerifyEnabled: typeVerifyEnabledVal, typeVerifyScope: typeVerifyScopeVal, difficultTypo: difficultTypoVal });
 
         // Render Advanced Settings Interface
         container.innerHTML = `
@@ -372,10 +387,73 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 @media (max-width: 980px) {
                     .advanced-settings-wrapper .st-layout-grid {
                         grid-template-columns: 1fr;
+                        gap: 12px;
                     }
                     .advanced-settings-wrapper .st-options-rail {
                         order: -1;
                         position: static !important;
+                        padding: 10px 12px !important;
+                        border-radius: 12px !important;
+                    }
+                    .advanced-settings-wrapper .st-rail-nav {
+                        flex-direction: row !important;
+                        overflow-x: auto;
+                        -webkit-overflow-scrolling: touch;
+                        gap: 6px !important;
+                        padding-bottom: 4px;
+                        scrollbar-width: none;
+                    }
+                    .advanced-settings-wrapper .st-rail-nav::-webkit-scrollbar {
+                        display: none;
+                    }
+                    .advanced-settings-wrapper .settings-top-btn {
+                        width: auto !important;
+                        white-space: nowrap;
+                        flex-shrink: 0;
+                        min-height: 38px !important;
+                        padding: 0 14px !important;
+                        font-size: 12px !important;
+                        border: 1px solid var(--border-color, #e4e4e7) !important;
+                    }
+                    .advanced-settings-wrapper .st-rail-foot {
+                        flex-direction: row !important;
+                        align-items: center;
+                        justify-content: flex-end;
+                        padding-top: 8px !important;
+                    }
+                    .advanced-settings-wrapper #btn-top-save-settings {
+                        min-height: 40px !important;
+                    }
+                }
+                @media (max-width: 640px) {
+                    .advanced-settings-wrapper {
+                        padding: 0 0 5.5rem !important;
+                        overflow-x: clip;
+                    }
+                    .advanced-settings-wrapper .st-page-head {
+                        margin-bottom: 10px !important;
+                        padding-bottom: 10px !important;
+                    }
+                    .advanced-settings-wrapper .st-page-title {
+                        font-size: 18px !important;
+                    }
+                    .advanced-settings-wrapper .settings-tab-pane > div > div,
+                    .advanced-settings-wrapper .settings-tab-pane > div[style*="padding"] {
+                        padding: 1rem !important;
+                        border-radius: 14px !important;
+                    }
+                    .advanced-settings-wrapper .st-audit-filters {
+                        flex-direction: column !important;
+                        align-items: stretch !important;
+                    }
+                    .advanced-settings-wrapper .st-audit-filters input {
+                        width: 100% !important;
+                    }
+                    .advanced-settings-wrapper #btn-delete-workspace,
+                    .advanced-settings-wrapper #btn-leave-workspace {
+                        width: 100%;
+                        justify-content: center;
+                        min-height: 44px;
                     }
                 }
                 .advanced-settings-wrapper .st-content-col {
@@ -1283,6 +1361,100 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                             </div>
                         </div>
 
+                        <!-- Workspace Security Layer: Type Verify for Deletion -->
+                        <div style="background: #ffffff; border: 1.5px solid var(--border-color); border-radius: 18px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.02);">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--border-color); padding-bottom: 0.9rem; margin-bottom: 1rem;">
+                                <div style="flex: 1; min-width: 220px;">
+                                    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.3rem;">
+                                        <div style="width: 32px; height: 32px; border-radius: 8px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; display: flex; align-items: center; justify-content: center;">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                        </div>
+                                        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">Type Verify for Deletion</h3>
+                                        ${!isAdmin ? `<span style="font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #F1F4F8; color: #475569; border: 1px solid #CBD5E1;">Admin Only</span>` : ''}
+                                    </div>
+                                    <p style="margin: 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.5;">
+                                        Require typing <strong>REMOVE</strong> before deleting any category, invoice, product, or linked alternative.
+                                    </p>
+                                </div>
+                                <label style="display: inline-flex; align-items: center; gap: 0.6rem; cursor: ${isAdmin ? 'pointer' : 'not-allowed'}; padding: 6px 10px; border-radius: 999px; background: #F8FAFC; border: 1px solid #E5E7EB;">
+                                    <input type="checkbox" id="set-type-verify-enabled" ${typeVerifyEnabledVal ? 'checked' : ''} ${!isAdmin ? 'disabled' : ''} style="width: 19px; height: 19px; accent-color: #111827;">
+                                    <span id="type-verify-status-text" style="font-size: 0.78rem; font-weight: 800; color: ${typeVerifyEnabledVal ? '#111827' : '#64748B'};">${typeVerifyEnabledVal ? 'ENABLED' : 'DISABLED'}</span>
+                                </label>
+                            </div>
+
+                            <!-- Scope Options (visible only when Type Verify is ON) -->
+                            <div id="type-verify-scope-wrap" style="display: ${typeVerifyEnabledVal ? 'grid' : 'none'}; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 0.9rem;">
+                                <label style="display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.85rem 0.95rem; border-radius: 12px; border: 1.5px solid ${typeVerifyScopeVal === 'workers_only' ? '#52525B' : '#E5E7EB'}; background: ${typeVerifyScopeVal === 'workers_only' ? '#F8FAFC' : '#FFFFFF'}; cursor: ${isAdmin ? 'pointer' : 'not-allowed'};" id="lbl-scope-workers">
+                                    <input type="radio" name="set-type-verify-scope" value="workers_only" ${typeVerifyScopeVal === 'workers_only' ? 'checked' : ''} ${!isAdmin ? 'disabled' : ''} style="margin-top: 2px; accent-color: #111827;">
+                                    <span>
+                                        <strong style="display: block; font-size: 0.84rem; color: #111827;">Apply for Workers Only</strong>
+                                        <span style="font-size: 0.74rem; color: #64748B;">Only workers must type the verification code when deleting records.</span>
+                                    </span>
+                                </label>
+                                <label style="display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.85rem 0.95rem; border-radius: 12px; border: 1.5px solid ${typeVerifyScopeVal === 'workers_and_coadmins' ? '#52525B' : '#E5E7EB'}; background: ${typeVerifyScopeVal === 'workers_and_coadmins' ? '#F8FAFC' : '#FFFFFF'}; cursor: ${isAdmin ? 'pointer' : 'not-allowed'};" id="lbl-scope-both">
+                                    <input type="radio" name="set-type-verify-scope" value="workers_and_coadmins" ${typeVerifyScopeVal === 'workers_and_coadmins' ? 'checked' : ''} ${!isAdmin ? 'disabled' : ''} style="margin-top: 2px; accent-color: #111827;">
+                                    <span>
+                                        <strong style="display: block; font-size: 0.84rem; color: #111827;">Apply for Workers &amp; Co-Admins</strong>
+                                        <span style="font-size: 0.74rem; color: #64748B;">Both workers and co-admins must type the verification code.</span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <!-- Difficult Typo Toggle (Randomized exact-match mixed-case anti-bot protection) -->
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 0.85rem 0.95rem; margin-bottom: 0.9rem; border-radius: 12px; background: #F8FAFC; border: 1px solid #E5E7EB;">
+                                <div style="flex: 1; min-width: 210px;">
+                                    <div style="font-size: 0.86rem; font-weight: 800; color: #111827;">Difficult Typo</div>
+                                    <div style="font-size: 0.74rem; color: #64748B; margin-top: 2px; line-height: 1.4;">
+                                        When enabled, deletion confirmation prompts display randomly generated, mixed-case text to help prevent automated bot activity and discourage accidental or unintended deletions through rapid typing or pasting.
+                                    </div>
+                                </div>
+                                <label style="display: inline-flex; align-items: center; gap: 0.55rem; cursor: ${isAdmin ? 'pointer' : 'not-allowed'};">
+                                    <input type="checkbox" id="set-difficult-typo" ${difficultTypoVal ? 'checked' : ''} ${!isAdmin ? 'disabled' : ''} style="width: 18px; height: 18px; accent-color: #111827;">
+                                    <span id="difficult-typo-status-text" style="font-size: 0.76rem; font-weight: 800; color: ${difficultTypoVal ? '#1D4ED8' : '#64748B'};">${difficultTypoVal ? 'ON' : 'OFF'}</span>
+                                </label>
+                            </div>
+
+                            <div style="padding: 0.7rem 0.9rem; border-radius: 10px; background: #F8FAFC; border: 1px dashed #CBD5E1; font-size: 0.76rem; color: #475569; line-height: 1.48;">
+                                <strong style="color: #111827;">Independent Security Policies:</strong> Workspace deletion is verified server-side by Supabase and <strong>always</strong> requires a random exact-match code regardless of <em>Difficult Typo</em>. Co-Admins removing workers always require typed verification; Admins confirm directly.
+                            </div>
+                        </div>
+
+                        <!-- Historical Audit Trail Tree (Visible strictly to Admin) -->
+                        ${isAdmin ? `
+                            <div style="background: #ffffff; border: 1.5px solid var(--border-color); border-radius: 18px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.02);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; border-bottom: 1px solid var(--border-color); padding-bottom: 0.85rem; margin-bottom: 1rem;">
+                                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                                        <div style="width: 32px; height: 32px; border-radius: 8px; background: #F1F5F9; color: #111827; border: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: center;">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="9"></circle></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-primary);">Modify history</h3>
+                                            <p style="margin: 1px 0 0; font-size: 0.74rem; color: #64748B;">Modify history are consistantly saved securly -admin view-</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" id="btn-refresh-audit-tree" class="btn btn-sm btn-secondary" style="font-size: 0.74rem; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 8px;">
+                                        Refresh Log
+                                    </button>
+                                </div>
+
+                                <div class="st-audit-filters" style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
+                                    <input type="text" id="audit-tree-search" class="form-control" placeholder="Search modifier, email, action..." style="flex: 1; min-width: 180px; height: 36px; font-size: 0.8rem; border-radius: 9px;">
+                                    <select id="audit-tree-category" class="form-control" style="width: auto; height: 36px; font-size: 0.8rem; font-weight: 600; border-radius: 9px;">
+                                        <option value="all">All Events</option>
+                                        <option value="Settings">Settings</option>
+                                        <option value="Security">Security</option>
+                                        <option value="Team">Team</option>
+                                        <option value="Catalog">Catalog</option>
+                                        <option value="Invoices">Invoices</option>
+                                    </select>
+                                </div>
+
+                                <div id="audit-trail-tree-container" style="max-height: 440px; overflow-y: auto; padding-right: 2px;">
+                                    <div style="padding: 1rem; text-align: center; color: #64748B; font-size: 0.82rem;">Loading audit tree...</div>
+                                </div>
+                            </div>
+                        ` : ''}
+
                         <!-- Danger Zone -->
                         <div style="background: var(--bg-card); border: 1px solid rgba(220, 38, 38, 0.3); border-radius: 14px; padding: 1.5rem;">
                             <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.75rem;">
@@ -1293,9 +1465,9 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                             </div>
                             
                             <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 1.1rem;">
-                                ${isAdmin 
-                                    ? 'Permanently destroy this workspace. All catalog products, invoices, categories, clients, and assets will be purged forever.' 
-                                    : 'Disconnect your account from this workspace and remove your access.'}
+                                ${isAdmin
+                ? 'Permanently destroy this workspace using 2-level verification. All catalog products, invoices, categories, client/business profiles, synced backups, and connected sessions will be removed forever.'
+                : 'Co-Admins cannot delete the workspace. You can only disconnect your own account from this workspace.'}
                             </p>
 
                             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
@@ -1405,7 +1577,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                     }, 120);
                 }
             }
-        } catch (e) {}
+        } catch (e) { }
 
         // Theme Mode settings controller
         const themeCards = container.querySelectorAll('.settings-theme-card');
@@ -1530,6 +1702,9 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
         const captureFormState = () => ({
             enableVending: Boolean(vendingInput?.checked),
             dateFormat: (dateFormatSelect?.value || activeDateFormat || 'DD-MM-YYYY'),
+            typeVerifyEnabled: Boolean(container.querySelector('#set-type-verify-enabled')?.checked ?? typeVerifyEnabledVal),
+            typeVerifyScope: (container.querySelector('input[name="set-type-verify-scope"]:checked')?.value === 'workers_and_coadmins') ? 'workers_and_coadmins' : 'workers_only',
+            difficultTypo: Boolean(container.querySelector('#set-difficult-typo')?.checked ?? difficultTypoVal),
             currencySymbol: (currencyInput ? currencyInput.value.trim().substring(0, 3) : (wsCurrency || '$')),
             currencyCode: (currencyCodeSelect ? currencyCodeSelect.value.toUpperCase() : (wsCurrencyCode || 'USD')),
             currencyName: (currencyNameInput ? currencyNameInput.value.trim() : (wsCurrencyName || '')),
@@ -1564,6 +1739,9 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             const isDirty = (
                 current.enableVending !== savedSnapshot.enableVending ||
                 current.dateFormat !== savedSnapshot.dateFormat ||
+                current.typeVerifyEnabled !== savedSnapshot.typeVerifyEnabled ||
+                current.typeVerifyScope !== savedSnapshot.typeVerifyScope ||
+                current.difficultTypo !== savedSnapshot.difficultTypo ||
                 current.currencySymbol !== savedSnapshot.currencySymbol ||
                 current.currencyCode !== savedSnapshot.currencyCode ||
                 current.currencyName !== savedSnapshot.currencyName ||
@@ -1990,8 +2168,8 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                     </div>
                     <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:0.85rem;">
                         ${MAX_DESIGNER_WALLPAPERS.map((wp) => {
-                            const isSel = currentDraft === wp.url;
-                            return `
+                const isSel = currentDraft === wp.url;
+                return `
                                 <button type="button" data-spb-url="${escapeHtml(wp.url)}" style="padding:0; text-align:left; border-radius:12px; overflow:hidden; cursor:pointer; background:#ffffff; border:${isSel ? '2px solid #d97706' : '1px solid #e2e8f0'}; transition:border-color 0.15s ease;">
                                     <img src="${escapeHtml(wp.url)}" alt="${escapeHtml(wp.label)}" style="width:100%; height:98px; object-fit:cover; display:block;">
                                     <div style="padding:0.6rem 0.75rem;">
@@ -2000,7 +2178,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                                     </div>
                                 </button>
                             `;
-                        }).join('')}
+            }).join('')}
                     </div>
                 </div>
             `;
@@ -2080,7 +2258,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             if (setEndMsg) setEndMsg.value = savedSnapshot.endMessage;
             if (setCustName) setCustName.checked = savedSnapshot.customerName;
             if (setCustNum) setCustNum.checked = savedSnapshot.customerNumber;
-            
+
             if (countrySelect && savedSnapshot.country) countrySelect.value = savedSnapshot.country;
             if (regionInput) regionInput.value = savedSnapshot.region || '';
             if (saleGeoSelect) saleGeoSelect.value = savedSnapshot.saleGeography || 'SINGLE_COUNTRY';
@@ -2107,7 +2285,7 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             }
             updateCurrencyPreview(savedSnapshot.currencySymbol);
             updateTicketPreview();
-            
+
             const heroTitle = container.querySelector('#hero-live-title');
             if (heroTitle) heroTitle.textContent = savedSnapshot.name;
             const heroTag = container.querySelector('#hero-live-tagline');
@@ -2186,6 +2364,8 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             const updatedPayload = {
                 enableVending: Boolean(vendingInput?.checked),
                 dateFormat: (dateFormatSelect?.value || activeDateFormat || 'DD-MM-YYYY'),
+                typeVerifyEnabled: Boolean(container.querySelector('#set-type-verify-enabled')?.checked ?? typeVerifyEnabledVal),
+                typeVerifyScope: (container.querySelector('input[name="set-type-verify-scope"]:checked')?.value === 'workers_and_coadmins') ? 'workers_and_coadmins' : 'workers_only',
                 currency: (currencyInput?.value || '$').trim().substring(0, 3) || '$',
                 currencySymbol: (currencyInput?.value || '$').trim().substring(0, 3) || '$',
                 currencyCode: chosenCurrencyCode,
@@ -2235,6 +2415,85 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                 }
 
                 currentSettings = { ...currentSettings, ...updatedPayload };
+                saveSecurityPolicyLocal(workspaceId, {
+                    typeVerifyEnabled: updatedPayload.typeVerifyEnabled,
+                    typeVerifyScope: updatedPayload.typeVerifyScope,
+                    difficultTypo: updatedPayload.difficultTypo
+                });
+
+                // Collect ONLY actual changed fields after Save — record ONE single card holding every change
+                const changeLines = [];
+                const pushTextDiff = (label, before, after) => {
+                    const b = String(before || '').trim();
+                    const a = String(after || '').trim();
+                    if (b !== a) changeLines.push(`${label}: ${b ? `"${b}" → ` : ''}"${a || 'Cleared'}"`);
+                };
+
+                pushTextDiff('Trade Name', savedSnapshot.tradeName, updatedPayload.tradeName);
+                pushTextDiff('Workspace Name', savedSnapshot.name, updatedPayload.name);
+                pushTextDiff('Industry', savedSnapshot.industry, updatedPayload.industry);
+                pushTextDiff('Tagline', savedSnapshot.tagline, updatedPayload.tagline);
+                pushTextDiff('Website', savedSnapshot.website, updatedPayload.website);
+                pushTextDiff('Tax ID', savedSnapshot.taxId, updatedPayload.taxId);
+                pushTextDiff('Email', savedSnapshot.email, updatedPayload.email);
+                pushTextDiff('Phone', savedSnapshot.phone, updatedPayload.phone);
+                pushTextDiff('Support Phone', savedSnapshot.supportPhone, updatedPayload.supportPhone);
+                pushTextDiff('Address', savedSnapshot.address, updatedPayload.address);
+                pushTextDiff('Country', savedSnapshot.country, updatedPayload.country);
+                pushTextDiff('Region', savedSnapshot.region, updatedPayload.region);
+                if ((savedSnapshot.saleGeography || '') !== (updatedPayload.saleGeography || '')) {
+                    changeLines.push(`Geography: ${updatedPayload.saleGeography === 'MULTI_COUNTRY' ? 'Multi-Country' : 'Single Country'}`);
+                }
+                if ((savedSnapshot.currencyCode || '') !== (updatedPayload.currencyCode || '') || (savedSnapshot.currencySymbol || '') !== (updatedPayload.currencySymbol || '')) {
+                    changeLines.push(`Currency: ${savedSnapshot.currencyCode || ''} (${savedSnapshot.currencySymbol || ''}) → ${updatedPayload.currencyCode || ''} (${updatedPayload.currencySymbol || ''})`);
+                }
+                if ((savedSnapshot.dateFormat || '') !== (updatedPayload.dateFormat || '')) {
+                    changeLines.push(`Date Format: ${savedSnapshot.dateFormat || 'DMY'} → ${updatedPayload.dateFormat || 'DMY'}`);
+                }
+                if (Boolean(savedSnapshot.enableVending) !== Boolean(updatedPayload.enableVending)) {
+                    changeLines.push(`Vending Mode: ${updatedPayload.enableVending ? 'ENABLED' : 'DISABLED'}`);
+                }
+                if (Boolean(savedSnapshot.typeVerifyEnabled) !== Boolean(updatedPayload.typeVerifyEnabled)) {
+                    changeLines.push(`Type Verify for Deletion: ${updatedPayload.typeVerifyEnabled ? 'ENABLED' : 'DISABLED'}`);
+                }
+                if ((savedSnapshot.typeVerifyScope || 'workers_only') !== (updatedPayload.typeVerifyScope || 'workers_only')) {
+                    changeLines.push(`Type Verify Scope: ${updatedPayload.typeVerifyScope === 'workers_and_coadmins' ? 'Workers & Co-Admins' : 'Workers Only'}`);
+                }
+                if (Boolean(savedSnapshot.difficultTypo) !== Boolean(updatedPayload.difficultTypo)) {
+                    changeLines.push(`Difficult Typo: ${updatedPayload.difficultTypo ? 'ON' : 'OFF'}`);
+                }
+                pushTextDiff('Receipt Shop Name', savedSnapshot.shopName, updatedPayload.shopName);
+                if ((savedSnapshot.endMessage || '').trim() !== (updatedPayload.endMessage || '').trim()) {
+                    changeLines.push('Updated receipt footer message');
+                }
+                if (savedSnapshot.customerName !== undefined && Boolean(savedSnapshot.customerName) !== Boolean(updatedPayload.customerName)) {
+                    changeLines.push(`Show Customer Name on Receipt: ${updatedPayload.customerName ? 'ON' : 'OFF'}`);
+                }
+                if (savedSnapshot.customerNumber !== undefined && Boolean(savedSnapshot.customerNumber) !== Boolean(updatedPayload.customerNumber)) {
+                    changeLines.push(`Show Customer Phone on Receipt: ${updatedPayload.customerNumber ? 'ON' : 'OFF'}`);
+                }
+                if ((savedSnapshot.bannerUrl || '') !== (updatedPayload.bannerUrl || '')) {
+                    changeLines.push(!updatedPayload.bannerUrl ? 'Removed workspace banner' : (!savedSnapshot.bannerUrl ? 'New banner' : 'Updated banner'));
+                }
+                if ((savedSnapshot.logoUrl || '') !== (updatedPayload.logoUrl || '')) {
+                    changeLines.push(!updatedPayload.logoUrl ? 'Removed workspace logo' : (!savedSnapshot.logoUrl ? 'New logo' : 'Updated logo'));
+                }
+
+                // Only write an audit card when at least one real change occurred
+                if (changeLines.length > 0) {
+                    const summaryTitle = changeLines.length === 1
+                        ? changeLines[0].split(':')[0].trim()
+                        : `Updated workspace settings (${changeLines.length} changes)`;
+                    recordAuditLog(workspaceId, {
+                        action: summaryTitle,
+                        category: 'Settings',
+                        details: changeLines.join('\n'),
+                        currentUser
+                    }).catch(() => { });
+                    if (typeof refreshAuditTreeUi === 'function') {
+                        refreshAuditTreeUi(false).catch(() => { });
+                    }
+                }
                 if (window.__activeWorkspace) {
                     window.__activeWorkspace.bannerUrl = finalBannerUrl;
                 }
@@ -2299,14 +2558,100 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
             } catch (e) { console.warn("Export modal notice:", e); }
         });
 
-        // Delete Workspace Handler (Admin Only)
+        // Security Layer: Type Verify Toggle & Scope (Admin Only)
+        const typeVerifyToggle = container.querySelector('#set-type-verify-enabled');
+        const typeVerifyStatusText = container.querySelector('#type-verify-status-text');
+        const typeVerifyScopeWrap = container.querySelector('#type-verify-scope-wrap');
+        const scopeRadios = container.querySelectorAll('input[name="set-type-verify-scope"]');
+        const lblWorkers = container.querySelector('#lbl-scope-workers');
+        const lblBoth = container.querySelector('#lbl-scope-both');
+
+        const syncSecurityPolicyUi = (enabled, scope) => {
+            if (typeVerifyStatusText) {
+                typeVerifyStatusText.textContent = enabled ? 'ENABLED' : 'DISABLED';
+                typeVerifyStatusText.style.color = enabled ? '#111827' : '#64748B';
+            }
+            if (typeVerifyScopeWrap) typeVerifyScopeWrap.style.display = enabled ? 'grid' : 'none';
+            if (lblWorkers) {
+                lblWorkers.style.borderColor = scope === 'workers_only' ? '#52525B' : '#E5E7EB';
+                lblWorkers.style.background = scope === 'workers_only' ? '#F8FAFC' : '#FFFFFF';
+            }
+            if (lblBoth) {
+                lblBoth.style.borderColor = scope === 'workers_and_coadmins' ? '#52525B' : '#E5E7EB';
+                lblBoth.style.background = scope === 'workers_and_coadmins' ? '#F8FAFC' : '#FFFFFF';
+            }
+        };
+
+        if (isAdmin && typeVerifyToggle) {
+            typeVerifyToggle.addEventListener('change', () => {
+                const enabled = Boolean(typeVerifyToggle.checked);
+                const scope = container.querySelector('input[name="set-type-verify-scope"]:checked')?.value || 'workers_only';
+                syncSecurityPolicyUi(enabled, scope);
+                checkDirty();
+            });
+
+            scopeRadios.forEach((r) => {
+                r.addEventListener('change', () => {
+                    const enabled = Boolean(typeVerifyToggle.checked);
+                    const scope = r.value === 'workers_and_coadmins' ? 'workers_and_coadmins' : 'workers_only';
+                    syncSecurityPolicyUi(enabled, scope);
+                    checkDirty();
+                });
+            });
+        }
+
+        const difficultTypoToggle = container.querySelector('#set-difficult-typo');
+        const difficultTypoText = container.querySelector('#difficult-typo-status-text');
+        if (isAdmin && difficultTypoToggle) {
+            difficultTypoToggle.addEventListener('change', () => {
+                const on = Boolean(difficultTypoToggle.checked);
+                if (difficultTypoText) {
+                    difficultTypoText.textContent = on ? 'ON' : 'OFF';
+                    difficultTypoText.style.color = on ? '#1D4ED8' : '#64748B';
+                }
+                checkDirty();
+            });
+        }
+
+        // Historical Audit Trail Tree Loader (Admin Only)
+        let cachedAuditLogs = [];
+        const auditTreeContainer = container.querySelector('#audit-trail-tree-container');
+        const auditSearchInput = container.querySelector('#audit-tree-search');
+        const auditCategorySelect = container.querySelector('#audit-tree-category');
+
+        const drawAuditTree = () => {
+            if (!auditTreeContainer) return;
+            auditTreeContainer.innerHTML = renderAuditTrailTreeHtml(cachedAuditLogs, {
+                filterCategory: auditCategorySelect?.value || 'all',
+                searchQuery: auditSearchInput?.value || ''
+            });
+        };
+
+        async function refreshAuditTreeUi(syncRemote = true) {
+            if (!isAdmin || !auditTreeContainer) return;
+            cachedAuditLogs = await getAuditLogs(workspaceId, { syncRemote });
+            drawAuditTree();
+        }
+
+        if (isAdmin && auditTreeContainer) {
+            refreshAuditTreeUi(true).catch(() => { });
+            auditSearchInput?.addEventListener('input', drawAuditTree);
+            auditCategorySelect?.addEventListener('change', drawAuditTree);
+            container.querySelector('#btn-refresh-audit-tree')?.addEventListener('click', () => refreshAuditTreeUi(true));
+        }
+
+        // Delete Workspace Handler (Admin Only — Strict 2-Level Verification)
         container.querySelector('#btn-delete-workspace')?.addEventListener('click', async () => {
+            if (!isAdmin) {
+                showAlert.error('Only the workspace Admin can delete this workspace.');
+                return;
+            }
             const btnDel = container.querySelector('#btn-delete-workspace');
             try {
                 btnDel.disabled = true;
                 btnDel.textContent = 'Checking active workers...';
 
-                const members = await firestoreService.getWorkspaceMembers(workspaceId);
+                const members = await firestoreService.getWorkspaceMembers(workspaceId).catch(() => []);
                 const activeOthers = members.filter(m => {
                     const mEmail = (m.email || '').toLowerCase();
                     const isSelf = mEmail === (currentUser.email || '').toLowerCase() || m.workerUid === currentUser.uid;
@@ -2320,13 +2665,38 @@ export const renderSettings = async (container, workspaceId = 'ws_dev_mock') => 
                     return;
                 }
 
-                if (!await showAlert.confirm("WARNING: Are you sure you want to PERMANENTLY destroy this workspace? All catalog products, invoices, categories, client records, and cloud storage will be permanently wiped!")) {
+                // Compute real PriceLister asset counts for the final confirmation warning
+                const productsCount = (getRepoCache(`${workspaceId}:Products`) || []).length;
+                const invoicesCount = (getRepoCache(`${workspaceId}:Invoices`) || []).length + (getRepoCache(`${workspaceId}:BusinessInvoices`) || []).length;
+                const categoriesCount = (getRepoCache(`${workspaceId}:Categories`) || []).length;
+                const contactsCount = (getRepoCache(`${workspaceId}:ClientProfiles`) || []).length + (getRepoCache(`${workspaceId}:BusinessProfiles`) || []).length;
+                const wsDisplayName = currentSettings.tradeName || currentSettings.name || wsData.name || 'Workspace';
+
+                const confirmed = await confirmWorkspaceDeleteTwoStep({
+                    workspaceId,
+                    currentUser,
+                    workspaceName: wsDisplayName,
+                    productsCount,
+                    invoicesCount,
+                    categoriesCount,
+                    contactsCount,
+                    membersCount: activeOthers.length
+                });
+
+                if (!confirmed) {
                     btnDel.disabled = false;
                     btnDel.textContent = 'Delete Entire Workspace';
                     return;
                 }
 
                 btnDel.textContent = 'Deleting all server data...';
+                await recordAuditLog(workspaceId, {
+                    action: 'Deleted workspace permanently',
+                    category: 'Security',
+                    target: wsDisplayName,
+                    details: `2-level verification passed (DELETE-WORKSPACE).`,
+                    currentUser
+                }).catch(() => { });
                 await firestoreService.deleteEntireWorkspace(workspaceId, currentUser);
                 showAlert.success("Workspace and all associated server data successfully deleted.");
                 window.location.replace('/index.html?view=connection');

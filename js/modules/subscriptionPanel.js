@@ -5,6 +5,8 @@ import { getRepoCache } from '../../firebase/firestore.js';
 import { playActivationAnimation } from './activationOverlay.js';
 import { getPlanTheme, renderPlanTierIconSvg } from '../utils/planTierTheme.js';
 import { escapeHtml, readValidatedPlanOverride, writeValidatedPlanOverride, clearPlanOverride } from '../utils/security.js';
+import { getActorRole, recordAuditLog } from '../services/securityGuardService.js';
+import { showAlert } from '../alert-handler.js';
 
 /**
  * Management — Usage and Limit
@@ -580,7 +582,9 @@ export async function renderSubscriptionPanel(container, workspaceId) {
         const planName = overview.displayName || 'Free';
         const planStatus = statusBadge(overview.subscriptionStatus || 'active');
         const activeOverride = readValidatedPlanOverride();
-        const canPreviewSwitch = true;
+        const currentUser = authService.getCurrentUser();
+        // STRICT ADMIN-ONLY: Co-Admins and Workers CANNOT see Available Plans or Access Plan buttons
+        const isWorkspaceAdmin = Boolean(isDemo || getActorRole(workspaceId, currentUser) === 'ADMIN' || isPlatformAdmin);
 
         const findItem = (key) => entitlements.find((e) => e.key === key);
         const prodItem = findItem('products.max_count');
@@ -637,8 +641,8 @@ export async function renderSubscriptionPanel(container, workspaceId) {
             `;
         }).join('');
 
-        const planCardsHtml = plans.map((p) => {
-            const isCurrent = p.planCode === overview.planCode;
+        const planCardsHtml = isWorkspaceAdmin ? plans.map((p) => {
+            const isCurrent = p.planCode === overview.planCode && !isPreview;
             const priceText = Number(p.priceAmount) <= 0
                 ? 'Free'
                 : `${escapeHtml(p.currencyCode || 'USD')} ${Number(p.priceAmount).toFixed(2)} / ${escapeHtml(p.billingInterval || 'month')}`;
@@ -654,16 +658,14 @@ export async function renderSubscriptionPanel(container, workspaceId) {
                     </div>
                     <div class="pl-ul-plan-price">${priceText}</div>
                     ${p.description ? `<div class="pl-ul-plan-desc">${escapeHtml(p.description)}</div>` : ''}
-                    ${canPreviewSwitch ? `
-                        <div style="margin-top:8px;">
-                            <button type="button" class="pl-ul-btn ${isCurrent ? 'active' : ''}" data-preview-plan="${escapeHtml(p.planCode)}" style="width:100%;height:30px;">
-                                ${isCurrent ? 'Selected' : 'Preview Plan'}
-                            </button>
-                        </div>
-                    ` : ''}
+                    <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
+                        <button type="button" class="pl-ul-btn ${isCurrent ? 'active' : ''}" data-access-plan="${escapeHtml(p.planCode)}" data-plan-name="${escapeHtml(p.displayName)}" ${isCurrent ? 'disabled' : ''} style="width:100%; height:34px; font-weight:700; ${!isCurrent ? 'background:#111827; color:#ffffff; border-color:#111827;' : ''}">
+                            ${isCurrent ? 'Active Plan' : 'Access Plan'}
+                        </button>
+                    </div>
                 </div>
             `;
-        }).join('');
+        }).join('') : '';
 
         // Strictly visible to Platform Admin only in live workspaces (never unlocked by preview mode)
         const adminSectionHtml = (!isDemo && !isPreview && !activeOverride && isPlatformAdmin) ? `
@@ -783,34 +785,29 @@ export async function renderSubscriptionPanel(container, workspaceId) {
             load(true);
         });
 
-        bodyEl.querySelectorAll('[data-preview-plan]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const prevCode = readValidatedPlanOverride() || activePreviewCode || overview.planCode || 'free';
-                const nextCode = btn.dataset.previewPlan;
-                if (!writeValidatedPlanOverride(nextCode)) return;
-                activePreviewCode = nextCode;
-                if (isDemo) {
-                    try { localStorage.setItem('pl_demo_plan_code', nextCode); } catch (_) {}
+        // Strictly visible to Admin only — Co-Admin & Worker never see Available Plans
+        bodyEl.querySelectorAll('[data-access-plan]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                if (!isWorkspaceAdmin) {
+                    showAlert.error('Forbidden: Only the workspace Admin can switch plans.');
+                    return;
                 }
-                renderOverview(buildDemoOverview(workspaceId, nextCode), {
-                    isDemo,
-                    isPreview: !isDemo,
-                    isPlatformAdmin: Boolean(lastLiveResult?.isPlatformAdmin)
-                });
+                const prevCode = overview.planCode || activePreviewCode || 'free';
+                const nextCode = btn.dataset.accessPlan;
+                const nextName = btn.dataset.planName || nextCode;
+                if (!nextCode || (nextCode === prevCode && !isPreview)) return;
 
-                const prevIdx = DEMO_PLANS.findIndex((p) => p.planCode === prevCode);
-                const nextIdx = DEMO_PLANS.findIndex((p) => p.planCode === nextCode);
-                const { benefits, compare, nextPlan } = buildDemoUpgradeData(prevCode, nextCode);
-
-                if (nextCode === prevCode || nextIdx < prevIdx) {
-                    playActivationAnimation({
-                        eventType: 'workspace_created',
-                        toPlanCode: nextCode,
-                        toPlanName: nextPlan.displayName,
-                        workspaceName: wsName,
-                        workspaceLogo: wsLogo
+                // Demo sandbox: instant local plan switch for testing
+                if (isDemo) {
+                    if (!writeValidatedPlanOverride(nextCode)) return;
+                    activePreviewCode = nextCode;
+                    try { localStorage.setItem('pl_demo_plan_code', nextCode); } catch (_) {}
+                    renderOverview(buildDemoOverview(workspaceId, nextCode), {
+                        isDemo: true,
+                        isPreview: false,
+                        isPlatformAdmin: Boolean(lastLiveResult?.isPlatformAdmin)
                     });
-                } else {
+                    const { benefits, compare, nextPlan } = buildDemoUpgradeData(prevCode, nextCode);
                     playActivationAnimation({
                         eventType: 'subscription_upgrade',
                         fromPlanCode: prevCode,
@@ -821,6 +818,59 @@ export async function renderSubscriptionPanel(container, workspaceId) {
                         benefits,
                         compare
                     });
+                    showAlert.success(`Demo plan shifted to ${nextName}.`);
+                    return;
+                }
+
+                // Live workspace: real server-level plan shift via Supabase RPC (Admin Only)
+                const ok = await showAlert.confirm(
+                    `Shift this workspace's server plan from "${planName}" to "${nextName}"?`,
+                    'Confirm Server Plan Shift',
+                    { confirmText: 'Access Plan', cancelText: 'Cancel' }
+                );
+                if (!ok) return;
+
+                const originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Shifting plan...';
+
+                try {
+                    const targetAdminUid = window.__activeWorkspace?.adminUid || workspaceId;
+                    const res = await supabaseRepository.shiftWorkspacePlan(targetAdminUid, nextCode);
+                    clearPlanOverride();
+                    activePreviewCode = res.plan_code || nextCode;
+
+                    if (window.__activeWorkspace) {
+                        window.__activeWorkspace.planCode = activePreviewCode;
+                        window.__activeWorkspace.plan_code = activePreviewCode;
+                    }
+
+                    recordAuditLog(workspaceId, {
+                        action: 'Shifted workspace plan',
+                        category: 'Security',
+                        target: res.display_name || nextName,
+                        details: `Plan changed on server: "${planName}" → "${res.display_name || nextName}"`,
+                        currentUser
+                    }).catch(() => {});
+
+                    const { benefits, compare, nextPlan } = buildDemoUpgradeData(prevCode, activePreviewCode);
+                    await load(true);
+                    playActivationAnimation({
+                        eventType: 'subscription_upgrade',
+                        fromPlanCode: prevCode,
+                        toPlanCode: activePreviewCode,
+                        toPlanName: res.display_name || nextPlan.displayName || nextName,
+                        workspaceName: wsName,
+                        workspaceLogo: wsLogo,
+                        benefits,
+                        compare
+                    });
+                    showAlert.success(res.message || `Workspace plan shifted to ${res.display_name || nextName}.`);
+                } catch (err) {
+                    console.error('[PlanShift] Server error:', err);
+                    showAlert.error(err?.message || 'Could not shift workspace plan on server.');
+                    btn.disabled = false;
+                    btn.textContent = originalText || 'Access Plan';
                 }
             });
         });
