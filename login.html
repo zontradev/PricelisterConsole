@@ -62,117 +62,97 @@
         }
 
         body {
-            background: #f4f4f5;
-            min-height: 100vh;
-            width: 100vw;
+            background: #faf9f7;
+            min-height: 100dvh;
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #09090b;
+            color: #111827;
             position: relative;
             overflow-x: hidden;
             padding: 0;
             margin: 0;
         }
 
-        /* Dynamic 3D Curved Red & Silver Banner in Background */
+        /* Refined Warm Alabaster + Subtle Grid + Soft Crimson Blush Background */
         .bg-mesh {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 0;
             overflow: hidden;
-            background: linear-gradient(135deg, #ffffff 0%, #f6f7f9 50%, #edf0f5 100%);
+            background:
+                radial-gradient(circle at 68% 18%, rgba(190, 18, 60, 0.085) 0%, rgba(190, 18, 60, 0) 44%),
+                radial-gradient(circle at 18% 82%, rgba(100, 116, 139, 0.06) 0%, rgba(255, 255, 255, 0) 45%),
+                linear-gradient(145deg, #ffffff 0%, #faf9f7 52%, #f4f3f1 100%);
         }
 
-        /* Dynamic 3D Ribbon Banner cutting diagonally behind center/tablet */
-        .ribbon-red-3d {
+        .bg-grid-pattern {
             position: absolute;
-            top: -35%;
-            left: 47%;
-            width: 210px;
-            height: 185%;
-            background: linear-gradient(195deg, #ff1744 0%, #e11d48 45%, #9f1239 100%);
-            transform: rotate(27deg);
-            opacity: 0.95;
-            border-radius: 40px;
-            box-shadow: -22px 22px 65px rgba(225, 29, 72, 0.35);
+            inset: 0;
+            background-image:
+                linear-gradient(to right, rgba(15, 23, 42, 0.032) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.032) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 35%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 35%, transparent 100%);
         }
 
-        .ribbon-silver-3d {
+        .bg-dots-accent {
             position: absolute;
-            top: -25%;
-            left: 37%;
-            width: 145px;
-            height: 165%;
-            background: linear-gradient(195deg, rgba(255, 255, 255, 0.95) 0%, rgba(226, 232, 240, 0.5) 100%);
-            transform: rotate(27deg);
-            border-radius: 30px;
-            box-shadow: -10px 15px 40px rgba(0, 0, 0, 0.04);
+            top: 22%;
+            left: 52%;
+            width: 180px;
+            height: 180px;
+            background-image: radial-gradient(rgba(190, 18, 60, 0.18) 1.4px, transparent 1.4px);
+            background-size: 14px 14px;
+            opacity: 0.65;
         }
 
-        .ribbon-soft-glow {
-            position: absolute;
-            top: 15%;
-            right: 18%;
-            width: 480px;
-            height: 480px;
-            background: radial-gradient(circle, rgba(225, 29, 72, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
-            border-radius: 50%;
-            filter: blur(40px);
-        }
-
-        /* 1920x1080 3-Grid Dynamic Stage - Optimized Layout & Spacing */
+        /* 3-Column Balanced Stage */
         .auth-master-stage {
             position: relative;
             z-index: 1;
             width: 100%;
-            min-height: 100vh;
-            max-width: 1720px;
+            min-height: 100dvh;
+            max-width: 1440px;
             display: grid;
-            grid-template-columns: 1fr 1.15fr 1fr;
-            /* 3-GRID DYNAMIC BANNER */
-            gap: 2.5rem;
+            grid-template-columns: 0.92fr 1.08fr 0.95fr;
+            gap: 2.25rem;
             align-items: center;
-            justify-content: space-between;
-            padding: 2rem 3.5rem;
+            padding: 2rem 2.75rem;
             box-sizing: border-box;
         }
 
-        /* 1. LEFT HERO BRANDING (Column 1) */
+        /* 1. LEFT HERO BRANDING */
         .auth-hero-showcase {
             display: flex;
             flex-direction: column;
-            gap: 1.6rem;
-            max-width: 480px;
+            gap: 1.55rem;
+            max-width: 410px;
         }
 
         .auth-hero-brand {
             display: inline-flex;
             align-items: center;
-            gap: 0.85rem;
+            gap: 0.7rem;
             text-decoration: none;
-            color: #09090b;
-        }
-
-        .brand-p-symbol {
-            border-radius: 4px;
-            /* 4dp rounded logo edge */
-            flex-shrink: 0;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            color: #111827;
+            width: fit-content;
         }
 
         .auth-hero-title {
-            font-size: 3.2rem;
+            font-size: 3rem;
             font-weight: 800;
-            line-height: 1.12;
-            letter-spacing: -0.035em;
-            color: #0f172a;
-            margin-bottom: 0.75rem;
+            line-height: 1.08;
+            letter-spacing: -0.038em;
+            color: #111827;
+            margin-bottom: 0.8rem;
         }
 
         .auth-hero-title span.accent-red {
-            color: #e11d48;
+            color: #be123c;
         }
 
         .auth-hero-title span.accent-sub {
@@ -180,16 +160,16 @@
         }
 
         .auth-hero-desc {
-            font-size: 1.05rem;
-            line-height: 1.55;
-            color: #52525b;
+            font-size: 0.98rem;
+            line-height: 1.58;
+            color: #57534e;
         }
 
         .auth-features-strip {
             display: flex;
-            align-items: center;
-            gap: 1.25rem;
-            margin-top: 0.35rem;
+            align-items: flex-start;
+            gap: 1.15rem;
+            margin-top: 0.4rem;
         }
 
         .auth-feat-item {
@@ -199,150 +179,317 @@
         }
 
         .auth-feat-item svg {
-            color: #0f172a;
+            color: #111827;
         }
 
         .auth-feat-item strong {
-            font-size: 0.86rem;
+            font-size: 0.82rem;
             font-weight: 700;
-            color: #18181b;
-            line-height: 1.25;
+            color: #1c1917;
+            line-height: 1.28;
         }
 
         .auth-feat-divider {
             width: 1px;
-            height: 36px;
-            background: #e2e8f0;
+            height: 44px;
+            background: #e7e5e4;
         }
 
-        /* 2. CENTER DYNAMIC BANNER UI 3D CURVE (Column 2) */
+        /* 2. CENTER FLOATING DASHBOARD PREVIEW */
         .auth-3d-stage {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            perspective: 1600px;
             width: 100%;
         }
 
         .auth-3d-tablet-frame {
+            position: relative;
             background: #ffffff;
-            border-radius: 26px;
-            box-shadow: -20px 32px 75px -12px rgba(0, 0, 0, 0.15), -5px 10px 22px -5px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.05);
+            border-radius: 22px;
+            box-shadow: 0 28px 65px -20px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.05);
             display: grid;
-            grid-template-columns: 64px 1fr;
+            grid-template-columns: 58px 1fr;
             overflow: hidden;
-            border: 1.5px solid #e4e4e7;
-            transform: perspective(1600px) rotateY(-15deg) rotateX(4deg) translateZ(10px);
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
-            max-width: 520px;
+            border: 1px solid #e7e5e4;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+            max-width: 470px;
             width: 100%;
         }
 
         .auth-3d-tablet-frame:hover {
-            transform: perspective(1600px) rotateY(-8deg) rotateX(2deg) translateZ(24px);
-            box-shadow: -24px 40px 95px -12px rgba(0, 0, 0, 0.2), -6px 14px 28px -5px rgba(0, 0, 0, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.08);
+            transform: translateY(-4px);
+            box-shadow: 0 34px 72px -18px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
+        }
+
+        .auth-float-chip {
+            position: absolute;
+            z-index: 3;
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 10px;
+            padding: 0.45rem 0.78rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #111827;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.14);
+            white-space: nowrap;
+        }
+
+        .auth-float-chip.sync {
+            left: -24px;
+            bottom: 108px;
+        }
+
+        .auth-float-chip.margin {
+            left: -18px;
+            bottom: 66px;
         }
 
         .tablet-dock {
-            background: #f8fafc;
-            border-right: 1px solid #e4e4e7;
-            padding: 1.15rem 0;
+            background: #fafaf9;
+            border-right: 1px solid #e7e5e4;
+            padding: 1rem 0;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 1.1rem;
+            gap: 0.9rem;
         }
 
         .dock-btn {
-            width: 38px;
-            height: 38px;
+            width: 36px;
+            height: 36px;
             border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #71717a;
+            color: #78716c;
             border: none;
             background: transparent;
         }
 
         .dock-btn.active {
-            background: #18181b;
+            background: #be123c;
             color: #ffffff;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 6px 14px -4px rgba(190, 18, 60, 0.5);
         }
 
         .tablet-content {
-            padding: 1.35rem 1.5rem;
+            padding: 1.15rem 1.25rem;
             display: flex;
             flex-direction: column;
             gap: 0.85rem;
         }
 
-        /* 3. RIGHT AUTH DEDICATED CARD (Column 3) */
+        /* 3. RIGHT AUTH CARD */
         .auth-card-panel {
             background: #ffffff;
             border-radius: 24px;
-            padding: 2rem 2.2rem;
-            box-shadow: 0 20px 55px -12px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05);
+            padding: 2rem 2.1rem;
+            box-shadow: 0 28px 64px -22px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.05);
+            border: 1px solid #e7e5e4;
             width: 100%;
-            max-width: 440px;
+            max-width: 416px;
             margin-left: auto;
             position: relative;
-            transition: all 0.25s ease;
         }
 
         .auth-card-logo-wrap {
             text-align: center;
-            margin-bottom: 1rem;
+            margin-bottom: 0.85rem;
             display: flex;
             justify-content: center;
         }
 
         .auth-card-header {
             text-align: center;
-            margin-bottom: 1.25rem;
+            margin-bottom: 1.2rem;
         }
 
         .auth-card-header h2 {
-            font-size: 1.55rem;
+            font-size: 1.5rem;
             font-weight: 800;
-            color: #0f172a;
+            color: #111827;
             letter-spacing: -0.025em;
             margin-bottom: 0.25rem;
         }
 
         .auth-card-header p {
-            font-size: 0.85rem;
-            color: #64748b;
+            font-size: 0.84rem;
+            color: #78716c;
             font-weight: 500;
         }
 
-        /* Tab Switcher */
-        .auth-tab-switch {
-            display: flex;
-            background: #f4f4f5;
-            padding: 4px;
-            border-radius: 12px;
-            margin-bottom: 1.25rem;
+        /* =========================================================
+           CHOREOGRAPHED LOGIN MOTION ENGINE
+           ========================================================= */
+        @keyframes authFadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+                filter: blur(4px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
+        }
+        @keyframes authCardEnter {
+            0% {
+                opacity: 0;
+                transform: translateY(24px) scale(0.97);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        @keyframes authFloatGentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        @keyframes authFormSlideInRight {
+            0% { opacity: 0; transform: translateX(30px) scale(0.985); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes authFormSlideInLeft {
+            0% { opacity: 0; transform: translateX(-30px) scale(0.985); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes authHeadingSwap {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes authChartDraw {
+            from { stroke-dashoffset: 480; }
+            to { stroke-dashoffset: 0; }
         }
 
+        .anim-hero-line {
+            display: block;
+            opacity: 0;
+            animation: authFadeSlideUp 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .anim-hero-brand {
+            opacity: 0;
+            animation: authFadeSlideUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 40ms forwards;
+        }
+        .anim-hero-line-1 { animation-delay: 120ms; }
+        .anim-hero-line-2 { animation-delay: 230ms; }
+        .anim-hero-line-3 { animation-delay: 340ms; }
+        .anim-hero-desc {
+            opacity: 0;
+            animation: authFadeSlideUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 440ms forwards;
+        }
+        .anim-hero-features {
+            opacity: 0;
+            animation: authFadeSlideUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 540ms forwards;
+        }
+        .anim-hero-tag {
+            opacity: 0;
+            animation: authFadeSlideUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 640ms forwards;
+        }
+        .auth-3d-tablet-frame {
+            animation: authCardEnter 680ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+        }
+        .auth-card-panel {
+            animation: authCardEnter 680ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+        }
+        .auth-float-chip.sync {
+            animation: authCardEnter 520ms cubic-bezier(0.22, 1, 0.36, 1) 540ms both, authFloatGentle 4.2s ease-in-out 1.1s infinite;
+        }
+        .auth-float-chip.margin {
+            animation: authCardEnter 520ms cubic-bezier(0.22, 1, 0.36, 1) 660ms both, authFloatGentle 4.8s ease-in-out 1.4s infinite;
+        }
+        .auth-chart-line {
+            stroke-dasharray: 480;
+            stroke-dashoffset: 480;
+            animation: authChartDraw 1.2s cubic-bezier(0.22, 1, 0.36, 1) 520ms forwards;
+        }
+
+        /* Sliding Crimson Tab Switcher */
+        .auth-tab-switch {
+            position: relative;
+            display: flex;
+            background: #f5f5f4;
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 1.2rem;
+            border: 1px solid #e7e5e4;
+            overflow: hidden;
+        }
+        .auth-tab-thumb {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            border-radius: 9px;
+            background: #be123c;
+            box-shadow: 0 5px 14px -4px rgba(190, 18, 60, 0.5);
+            transform: translateX(0%);
+            transition: transform 360ms cubic-bezier(0.34, 1.35, 0.5, 1);
+            z-index: 0;
+            pointer-events: none;
+        }
+        .auth-tab-switch.is-signup .auth-tab-thumb {
+            transform: translateX(100%);
+        }
         .auth-tab-btn {
+            position: relative;
+            z-index: 1;
             flex: 1;
-            padding: 0.55rem 0.5rem;
+            padding: 0.54rem 0.5rem;
             border: none;
             background: transparent;
             font-size: 0.84rem;
             font-weight: 700;
-            color: #71717a;
+            color: #57534e;
             border-radius: 9px;
             cursor: pointer;
-            transition: all 0.16s ease;
+            transition: color 240ms ease;
+        }
+        .auth-tab-btn.active {
+            background: transparent;
+            color: #ffffff;
+            box-shadow: none;
         }
 
-        .auth-tab-btn.active {
-            background: #ffffff;
-            color: #09090b;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        /* Smooth Height-Morphing Form Stage */
+        .auth-forms-viewport {
+            position: relative;
+            overflow: hidden;
+            transition: height 400ms cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: height;
+        }
+        .auth-form-slide-right {
+            animation: authFormSlideInRight 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .auth-form-slide-left {
+            animation: authFormSlideInLeft 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .auth-heading-swap {
+            animation: authHeadingSwap 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .anim-hero-brand, .anim-hero-line, .anim-hero-desc, .anim-hero-features, .anim-hero-tag,
+            .auth-3d-tablet-frame, .auth-card-panel, .auth-float-chip, .auth-chart-line,
+            .auth-form-slide-right, .auth-form-slide-left, .auth-heading-swap {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+                filter: none !important;
+                stroke-dashoffset: 0 !important;
+            }
+            .auth-tab-thumb, .auth-forms-viewport {
+                transition: none !important;
+            }
         }
 
         /* Form Inputs & Eye Icons */
@@ -354,9 +501,9 @@
         }
 
         .auth-input-group label {
-            font-size: 0.78rem;
+            font-size: 0.77rem;
             font-weight: 700;
-            color: #27272a;
+            color: #292524;
         }
 
         .auth-field-box {
@@ -367,26 +514,27 @@
 
         .auth-field-box input {
             width: 100%;
-            height: 44px;
-            padding: 0 1rem 0 2.75rem;
-            border: 1.5px solid #e4e4e7;
+            height: 45px;
+            padding: 0 2.65rem 0 2.7rem;
+            border: 1px solid #d6d3d1;
             border-radius: 11px;
             font-size: 0.9rem;
-            color: #09090b;
-            background: #ffffff;
-            transition: all 0.15s ease;
+            color: #111827;
+            background: #fafaf9;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
             outline: none;
         }
 
         .auth-field-box input:focus {
-            border-color: #18181b;
-            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+            background: #ffffff;
+            border-color: #be123c;
+            box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.11);
         }
 
         .auth-field-icon {
             position: absolute;
-            left: 0.9rem;
-            color: #a1a1aa;
+            left: 0.88rem;
+            color: #78716c;
             pointer-events: none;
             display: flex;
             align-items: center;
@@ -395,19 +543,19 @@
 
         .auth-pwd-toggle {
             position: absolute;
-            right: 0.75rem;
+            right: 0.65rem;
             background: transparent;
             border: none;
             cursor: pointer;
-            color: #a1a1aa;
+            color: #78716c;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 4px;
+            padding: 6px;
         }
 
         .auth-pwd-toggle:hover {
-            color: #27272a;
+            color: #111827;
         }
 
         /* Action Row */
@@ -415,7 +563,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 1.15rem;
+            margin-bottom: 1.1rem;
             font-size: 0.8rem;
         }
 
@@ -423,13 +571,13 @@
             display: flex;
             align-items: center;
             gap: 0.45rem;
-            color: #52525b;
+            color: #44403c;
             font-weight: 600;
             cursor: pointer;
         }
 
         .auth-forgot-link {
-            color: #e11d48;
+            color: #be123c;
             font-weight: 700;
             text-decoration: none;
             cursor: pointer;
@@ -442,8 +590,8 @@
         /* Primary Action Button */
         .btn-auth-primary {
             width: 100%;
-            height: 44px;
-            background: #18181b;
+            height: 46px;
+            background: #be123c;
             color: #ffffff;
             border: none;
             border-radius: 11px;
@@ -454,36 +602,47 @@
             justify-content: center;
             gap: 0.5rem;
             cursor: pointer;
-            transition: all 0.15s ease;
-            box-shadow: 0 4px 14px rgba(24, 24, 27, 0.18);
+            transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 8px 20px -8px rgba(190, 18, 60, 0.55);
         }
 
         .btn-auth-primary:hover {
-            background: #27272a;
+            background: #9f1239;
             transform: translateY(-1px);
+        }
+
+        .btn-auth-primary:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
         }
 
         /* Google OAuth Button */
         .btn-auth-google {
             width: 100%;
-            height: 44px;
+            height: 45px;
             background: #ffffff;
-            color: #18181b;
-            border: 1.5px solid #e4e4e7;
+            color: #111827;
+            border: 1px solid #d6d3d1;
             border-radius: 11px;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.65rem;
+            gap: 0.6rem;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
         }
 
         .btn-auth-google:hover {
-            background: #f8fafc;
-            border-color: #cbd5e1;
+            background: #fafaf9;
+            border-color: #a8a29e;
+        }
+
+        .btn-auth-google:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
         }
 
         .auth-divider {
@@ -491,10 +650,11 @@
             align-items: center;
             gap: 0.75rem;
             margin: 1rem 0;
-            color: #a1a1aa;
-            font-size: 0.72rem;
+            color: #a8a29e;
+            font-size: 0.69rem;
             font-weight: 700;
             text-transform: uppercase;
+            letter-spacing: 0.06em;
         }
 
         .auth-divider::before,
@@ -502,34 +662,60 @@
             content: '';
             flex: 1;
             height: 1px;
-            background: #e4e4e7;
+            background: #e7e5e4;
         }
 
         .auth-switch-footer {
-            margin-top: 1.15rem;
+            margin-top: 1.05rem;
             text-align: center;
             font-size: 0.82rem;
-            color: #71717a;
+            color: #78716c;
         }
 
         .auth-switch-footer a {
-            color: #e11d48;
+            color: #be123c;
             font-weight: 700;
             text-decoration: none;
             cursor: pointer;
         }
 
+        .auth-switch-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .auth-legal-links {
+            margin-top: 0.7rem;
+            text-align: center;
+            font-size: 0.71rem;
+            color: #a8a29e;
+            display: flex;
+            justify-content: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .auth-legal-links a {
+            color: #78716c;
+            text-decoration: none;
+        }
+
+        .auth-legal-links a:hover {
+            color: #111827;
+            text-decoration: underline;
+        }
+
         /* Demo sandbox pill */
         .auth-demo-pill {
-            margin-top: 1rem;
-            padding: 0.55rem 0.85rem;
-            background: #f8fafc;
-            border: 1px dashed #cbd5e1;
+            margin-top: 0.9rem;
+            padding: 0.55rem 0.8rem;
+            background: #fafaf9;
+            border: 1px dashed #d6d3d1;
             border-radius: 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 0.78rem;
+            gap: 0.5rem;
+            font-size: 0.76rem;
         }
 
         /* Minimal Big Square Block OTP with Animated Number Popup & Premium Font */
@@ -637,9 +823,8 @@
 <body>
 
     <div class="bg-mesh">
-        <div class="ribbon-red-3d"></div>
-        <div class="ribbon-silver-3d"></div>
-        <div class="ribbon-soft-glow"></div>
+        <div class="bg-grid-pattern"></div>
+        <div class="bg-dots-accent"></div>
     </div>
 
     <div id="alert-container"></div>
@@ -648,7 +833,7 @@
 
         <!-- COLUMN 1: LEFT HERO BRANDING -->
         <div class="auth-hero-showcase">
-            <a href="/index.html" class="auth-hero-brand">
+            <a href="/index.html" class="auth-hero-brand anim-hero-brand">
                 <img src="/Pricelister.png" alt="PriceLister" width="46" height="46"
                     style="border-radius: 4px; object-fit: contain; flex-shrink: 0; box-shadow: 0 3px 10px rgba(0,0,0,0.06);">
                 <span style="font-weight: 800; font-size: 1.45rem; letter-spacing: -0.02em;">PriceLister</span>
@@ -656,17 +841,17 @@
 
             <div>
                 <h1 class="auth-hero-title">
-                    Smarter<br>
-                    Product <span class="accent-red">Listing</span><br>
-                    <span class="accent-sub">Made Simple</span>
+                    <span class="anim-hero-line anim-hero-line-1">Smarter</span>
+                    <span class="anim-hero-line anim-hero-line-2">Product <span class="accent-red">Listing</span></span>
+                    <span class="anim-hero-line anim-hero-line-3"><span class="accent-sub">Made Simple</span></span>
                 </h1>
-                <p class="auth-hero-desc">
+                <p class="auth-hero-desc anim-hero-desc">
                     Manage your products, set prices, and grow your business efficiently.
                 </p>
             </div>
 
             <!-- 3 Features Strip with vertical dividers -->
-            <div class="auth-features-strip">
+            <div class="auth-features-strip anim-hero-features">
                 <div class="auth-feat-item">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path
@@ -694,16 +879,25 @@
             </div>
 
             <!-- Reference Bottom Line Tag -->
-            <div
+            <div class="anim-hero-tag"
                 style="display:flex; align-items:center; gap:0.6rem; font-size:0.86rem; font-weight:700; color:#64748b; margin-top:0.75rem;">
                 <div style="width:26px; height:3px; background:#e11d48; border-radius:2px;"></div>
                 <span>Built for eCommerce Success</span>
             </div>
         </div>
 
-        <!-- COLUMN 2: DYNAMIC BANNER UI 3D CURVE -->
+        <!-- COLUMN 2: FLOATING DASHBOARD PREVIEW -->
         <div class="auth-3d-stage">
-            <div class="auth-3d-tablet-frame">
+            <div style="position:relative; width:100%; max-width:470px;">
+                <div class="auth-float-chip sync">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    <span>Sync: Live</span>
+                </div>
+                <div class="auth-float-chip margin">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                    <span>Avg. Margin: +24.8%</span>
+                </div>
+                <div class="auth-3d-tablet-frame">
                 <!-- Left Tablet Vertical Dock -->
                 <div class="tablet-dock">
                     <img src="/Pricelister.png" alt="PriceLister" width="32" height="32"
@@ -799,72 +993,83 @@
                             </div>
                         </div>
 
-                        <!-- Smooth Area Curve Chart -->
-                        <div style="margin:0.75rem 0 0.5rem 0; position:relative;">
-                            <svg viewBox="0 0 320 85" style="width:100%; height:75px; overflow:visible;">
+                        <!-- Smooth Crimson Area Curve Chart -->
+                        <div style="margin:0.65rem 0 0.25rem 0; position:relative;">
+                            <svg viewBox="0 0 320 96" style="width:100%; height:84px; overflow:visible;">
                                 <defs>
                                     <linearGradient id="chart3dGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#18181b" stop-opacity="0.14" />
-                                        <stop offset="100%" stop-color="#18181b" stop-opacity="0.0" />
+                                        <stop offset="0%" stop-color="#be123c" stop-opacity="0.28" />
+                                        <stop offset="100%" stop-color="#be123c" stop-opacity="0.02" />
                                     </linearGradient>
                                 </defs>
-                                <path d="M 0 60 Q 80 68 140 48 T 270 20 L 270 85 L 0 85 Z" fill="url(#chart3dGrad)" />
-                                <path d="M 0 60 Q 80 68 140 48 T 270 20" fill="none" stroke="#18181b" stroke-width="2.5"
-                                    stroke-linecap="round" />
-                                <circle cx="270" cy="20" r="4.5" fill="#18181b" stroke="#ffffff" stroke-width="2" />
+                                <line x1="0" y1="15" x2="320" y2="15" stroke="#f1f5f9" stroke-dasharray="3 3" />
+                                <line x1="0" y1="45" x2="320" y2="45" stroke="#f1f5f9" stroke-dasharray="3 3" />
+                                <line x1="0" y1="75" x2="320" y2="75" stroke="#e2e8f0" />
+                                <path d="M 0 64 C 42 52, 60 30, 95 44 C 130 58, 165 20, 200 28 C 235 36, 268 18, 316 8 L 316 75 L 0 75 Z" fill="url(#chart3dGrad)" />
+                                <path class="auth-chart-line" d="M 0 64 C 42 52, 60 30, 95 44 C 130 58, 165 20, 200 28 C 235 36, 268 18, 316 8" fill="none" stroke="#be123c" stroke-width="2.4" stroke-linecap="round" />
+                                <circle cx="195" cy="28" r="4.5" fill="#be123c" stroke="#ffffff" stroke-width="2.2" />
+                                <text x="4" y="92" font-size="9" fill="#94a3b8" font-weight="600">Mar</text>
+                                <text x="72" y="92" font-size="9" fill="#94a3b8" font-weight="600">May</text>
+                                <text x="148" y="92" font-size="9" fill="#94a3b8" font-weight="600">Jul</text>
+                                <text x="224" y="92" font-size="9" fill="#94a3b8" font-weight="600">Sep</text>
+                                <text x="294" y="92" font-size="9" fill="#94a3b8" font-weight="600">Nov</text>
                             </svg>
                         </div>
                     </div>
 
                     <!-- Catalog List Items -->
-                    <div style="display:flex; flex-direction:column; gap:0.6rem;">
-                        <div
-                            style="display:flex; align-items:center; justify-content:space-between; padding:0.65rem 0.85rem; background:#fafafa; border:1px solid #f4f4f5; border-radius:12px;">
-                            <div style="display:flex; align-items:center; gap:0.75rem;">
-                                <div
-                                    style="width:34px; height:34px; border-radius:8px; background:#ffffff; border:1px solid #e4e4e7; display:flex; align-items:center; justify-content:center;">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2" style="color: #0f172a;">
-                                        <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
-                                        <path
-                                            d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z">
-                                        </path>
-                                    </svg>
+                    <div style="font-size:0.74rem; font-weight:700; color:#44403c; margin-top:-2px;">Active Listings</div>
+                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.55rem 0.75rem; background:#fafaf9; border:1px solid #f0efed; border-radius:11px;">
+                            <div style="display:flex; align-items:center; gap:0.65rem;">
+                                <div style="width:32px; height:32px; border-radius:8px; background:#ffffff; border:1px solid #e7e5e4; display:flex; align-items:center; justify-content:center;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#111827;"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
                                 </div>
                                 <div>
-                                    <div style="font-size:0.85rem; font-weight:700; color:#18181b;">Wireless Headphone
-                                    </div>
-                                    <div style="font-size:0.72rem; color:#71717a;">Electronics &bull; Audio</div>
+                                    <div style="font-size:0.81rem; font-weight:700; color:#111827;">Wireless Headphone</div>
+                                    <div style="font-size:0.69rem; color:#78716c;">Audio</div>
                                 </div>
                             </div>
-                            <span
-                                style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:9999px;">Active</span>
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <span style="font-size:0.78rem; font-weight:700; color:#111827;">$129.00</span>
+                                <span style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:9999px;">Active</span>
+                            </div>
                         </div>
 
-                        <div
-                            style="display:flex; align-items:center; justify-content:space-between; padding:0.65rem 0.85rem; background:#fafafa; border:1px solid #f4f4f5; border-radius:12px;">
-                            <div style="display:flex; align-items:center; gap:0.75rem;">
-                                <div
-                                    style="width:34px; height:34px; border-radius:8px; background:#ffffff; border:1px solid #e4e4e7; display:flex; align-items:center; justify-content:center;">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2" style="color: #0f172a;">
-                                        <circle cx="12" cy="12" r="7"></circle>
-                                        <polyline points="12 9 12 12 13.5 13.5"></polyline>
-                                        <path
-                                            d="M16.51 17.35l-.85 3.83a2 2 0 0 1-2 1.82H10.34a2 2 0 0 1-2-1.82l-.85-3.83M8.34 2.82l.85 3.83M14.81 6.65l.85-3.83a2 2 0 0 1 2-1.82h3.32">
-                                        </path>
-                                    </svg>
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.55rem 0.75rem; background:#fafaf9; border:1px solid #f0efed; border-radius:11px;">
+                            <div style="display:flex; align-items:center; gap:0.65rem;">
+                                <div style="width:32px; height:32px; border-radius:8px; background:#ffffff; border:1px solid #e7e5e4; display:flex; align-items:center; justify-content:center;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#111827;"><circle cx="12" cy="12" r="7"></circle><polyline points="12 9 12 12 13.5 13.5"></polyline></svg>
                                 </div>
                                 <div>
-                                    <div style="font-size:0.85rem; font-weight:700; color:#18181b;">Smart Watch</div>
-                                    <div style="font-size:0.72rem; color:#71717a;">Wearables &bull; Fitness</div>
+                                    <div style="font-size:0.81rem; font-weight:700; color:#111827;">Smart Watch</div>
+                                    <div style="font-size:0.69rem; color:#78716c;">Wearables &bull; Fitness</div>
                                 </div>
                             </div>
-                            <span
-                                style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:9999px;">Active</span>
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <span style="font-size:0.78rem; font-weight:700; color:#111827;">$249.00</span>
+                                <span style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:9999px;">Active</span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; align-items:center; justify-content:space-between; padding:0.55rem 0.75rem; background:#fafaf9; border:1px solid #f0efed; border-radius:11px;">
+                            <div style="display:flex; align-items:center; gap:0.65rem;">
+                                <div style="width:32px; height:32px; border-radius:8px; background:#ffffff; border:1px solid #e7e5e4; display:flex; align-items:center; justify-content:center;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#111827;"><rect x="6" y="4" width="12" height="16" rx="3"></rect><circle cx="12" cy="12" r="2"></circle></svg>
+                                </div>
+                                <div>
+                                    <div style="font-size:0.81rem; font-weight:700; color:#111827;">Studio Earbuds</div>
+                                    <div style="font-size:0.69rem; color:#78716c;">Audio</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <span style="font-size:0.78rem; font-weight:700; color:#111827;">$189.00</span>
+                                <span style="background:rgba(16,185,129,0.12); color:#059669; font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:9999px;">Active</span>
+                            </div>
                         </div>
                     </div>
                 </div>
+            </div>
             </div>
         </div>
 
@@ -880,12 +1085,14 @@
                 <p id="auth-view-subtitle">Sign in to your PriceLister account</p>
             </div>
 
-            <!-- Tab Switcher: Login / Sign Up -->
+            <!-- Sliding Tab Switcher: Sign In / Sign Up -->
             <div class="auth-tab-switch" id="auth-tabs-row">
+                <div class="auth-tab-thumb" aria-hidden="true"></div>
                 <button type="button" class="auth-tab-btn active" id="tab-btn-signin">Sign In</button>
                 <button type="button" class="auth-tab-btn" id="tab-btn-signup">Sign Up</button>
             </div>
 
+            <div class="auth-forms-viewport" id="auth-forms-viewport">
             <!-- 1. SIGN IN FORM -->
             <form id="form-signin">
                 <div class="auth-input-group">
@@ -1066,7 +1273,7 @@
                             <input type="email" id="forgot-email" placeholder="name@company.com" required>
                         </div>
                     </div>
-                    <button type="submit" class="btn-auth-primary" id="btn-send-otp">Send 6-Digit OTP ;</button>
+                    <button type="submit" class="btn-auth-primary" id="btn-send-otp">Send 6-Digit OTP &rarr;</button>
                 </form>
 
                 <!-- Step 2: Confirm OTP to Unlock Reset Password -->
@@ -1098,7 +1305,7 @@
                     </div>
 
                     <button type="button" class="btn-auth-primary" id="btn-unlock-with-otp"
-                        style="margin-top: 0.85rem;">Verify OTP to Unlock ;</button>
+                        style="margin-top: 0.85rem;">Verify OTP to Unlock &rarr;</button>
                 </div>
 
                 <!-- Step 3: Set New Password (Unlocked ONLY after valid OTP verification) -->
@@ -1178,6 +1385,7 @@
                         Sign In</a>
                 </div>
             </div>
+            </div> <!-- /.auth-forms-viewport -->
 
             <!-- OR DIVIDER -->
             <div class="auth-divider" id="auth-social-divider">or</div>
@@ -1204,15 +1412,22 @@
                     <span style="color: #71717a; font-size: 0.72rem;">Enter offline sandbox without account</span>
                 </div>
                 <button type="button" id="btn-demo-sandbox" class="btn btn-sm btn-secondary"
-                    style="font-weight: 700; border-radius: 8px;">
-                    Test Enter ;
+                    style="font-weight: 700; border-radius: 8px; white-space:nowrap;">
+                    Try Demo &rarr;
                 </button>
             </div>
 
             <!-- Footer Switcher Link -->
             <div class="auth-switch-footer" id="auth-switch-footer-wrap">
-                <span id="auth-switch-prompt">Do not have an account?</span>
+                <span id="auth-switch-prompt">Don't have an account?</span>
                 <a id="auth-switch-link">Sign Up</a>
+            </div>
+            <div class="auth-legal-links">
+                <a href="/terms.html">Terms of Service</a>
+                <span>&bull;</span>
+                <a href="/privacy.html">Privacy Policy</a>
+                <span>&bull;</span>
+                <a href="/index.html">Help Center</a>
             </div>
         </div>
 
@@ -1260,8 +1475,43 @@
         const titleEl = document.getElementById('auth-view-title');
         const subtitleEl = document.getElementById('auth-view-subtitle');
 
+        const formsViewport = document.getElementById('auth-forms-viewport');
+        let currentAuthMode = 'signin';
+
+        const animateViewportTo = (activeEl) => {
+            if (!formsViewport || !activeEl) return;
+            const prevHeight = formsViewport.getBoundingClientRect().height;
+            if (prevHeight > 0) {
+                formsViewport.style.height = `${prevHeight}px`;
+            }
+            requestAnimationFrame(() => {
+                const nextHeight = activeEl.scrollHeight;
+                if (nextHeight > 0) {
+                    formsViewport.style.height = `${nextHeight}px`;
+                    setTimeout(() => {
+                        if (formsViewport.style.height === `${nextHeight}px`) {
+                            formsViewport.style.height = 'auto';
+                        }
+                    }, 420);
+                }
+            });
+        };
+
+        const replayClass = (el, cls) => {
+            if (!el) return;
+            el.classList.remove('auth-form-slide-right', 'auth-form-slide-left', 'auth-heading-swap');
+            void el.offsetWidth;
+            el.classList.add(cls);
+        };
+
         const setAuthMode = (mode) => {
+            const goingRight = (currentAuthMode === 'signin' && mode === 'signup') || mode === 'forgot';
+            const slideClass = goingRight ? 'auth-form-slide-right' : 'auth-form-slide-left';
+            const isFirst = (currentAuthMode === mode);
+            currentAuthMode = mode;
+
             if (mode === 'signin') {
+                tabsRow.classList.remove('is-signup');
                 tabSignIn.classList.add('active');
                 tabSignUp.classList.remove('active');
                 formSignIn.style.display = 'block';
@@ -1271,11 +1521,18 @@
                 socialDivider.style.display = 'flex';
                 googleBtn.style.display = 'flex';
                 switchWrap.style.display = 'block';
-                switchPrompt.textContent = "Do not have an account? ";
+                switchPrompt.textContent = "Don't have an account? ";
                 switchLink.textContent = "Sign Up";
                 titleEl.textContent = "Welcome Back";
                 subtitleEl.textContent = "Sign in to your PriceLister account";
+                if (!isFirst) {
+                    replayClass(formSignIn, slideClass);
+                    replayClass(titleEl, 'auth-heading-swap');
+                    replayClass(subtitleEl, 'auth-heading-swap');
+                    animateViewportTo(formSignIn);
+                }
             } else if (mode === 'signup') {
+                tabsRow.classList.add('is-signup');
                 tabSignIn.classList.remove('active');
                 tabSignUp.classList.add('active');
                 formSignIn.style.display = 'none';
@@ -1289,6 +1546,12 @@
                 switchLink.textContent = "Sign In";
                 titleEl.textContent = "Create Account";
                 subtitleEl.textContent = "Get started with your smart workspace";
+                if (!isFirst) {
+                    replayClass(formSignUp, slideClass);
+                    replayClass(titleEl, 'auth-heading-swap');
+                    replayClass(subtitleEl, 'auth-heading-swap');
+                    animateViewportTo(formSignUp);
+                }
             } else if (mode === 'forgot') {
                 tabsRow.style.display = 'none';
                 formSignIn.style.display = 'none';
@@ -1299,6 +1562,12 @@
                 switchWrap.style.display = 'none';
                 titleEl.textContent = "Reset Password";
                 subtitleEl.textContent = "Verify with 6-digit email OTP";
+                if (!isFirst) {
+                    replayClass(sectionForgot, slideClass);
+                    replayClass(titleEl, 'auth-heading-swap');
+                    replayClass(subtitleEl, 'auth-heading-swap');
+                    animateViewportTo(sectionForgot);
+                }
             }
         };
 
@@ -1349,6 +1618,9 @@
             if (code === 'auth/popup-closed-by-user') {
                 return 'Google sign-in was cancelled.';
             }
+            if (code === 'auth/popup-blocked') {
+                return 'Google sign-in pop-up was blocked by your browser. Please allow pop-ups for this site and click Continue with Google again.';
+            }
             return msg || 'Authentication error. Please check your connection.';
         };
 
@@ -1380,16 +1652,30 @@
             setTimeout(() => { window.location.href = '/index.html?view=connection'; }, 260);
         };
 
+        // Restore remembered email if previously saved
+        try {
+            const rememberedEmail = localStorage.getItem('pricelister_remembered_email');
+            if (rememberedEmail) {
+                const emailInput = document.getElementById('signin-email');
+                if (emailInput && !emailInput.value) emailInput.value = rememberedEmail;
+            }
+        } catch (_) {}
+
         // 3. Handle Sign In Submission
         formSignIn.addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('signin-email').value;
             const password = document.getElementById('signin-password').value;
+            const remember = Boolean(document.getElementById('signin-remember')?.checked);
             const btn = document.getElementById('btn-submit-signin');
 
             try {
                 btn.disabled = true;
                 btn.textContent = 'Signing in...';
+                try {
+                    if (remember) localStorage.setItem('pricelister_remembered_email', email.trim());
+                    else localStorage.removeItem('pricelister_remembered_email');
+                } catch (_) {}
                 const signedInUser = await authService.loginWithEmail(email, password);
                 await routeAfterLogin(signedInUser, btn);
             } catch (err) {
@@ -1573,13 +1859,16 @@
             }
         });
 
-        // 7. Google OAuth Login
+        // 7. Google OAuth Login (with safe button recovery)
+        const googleBtnDefaultHtml = googleBtn.innerHTML;
         googleBtn.addEventListener('click', async () => {
             try {
                 googleBtn.disabled = true;
+                googleBtn.innerHTML = '<span>Opening Google Sign-In...</span>';
                 const googleUser = await authService.loginWithGoogle(true);
                 if (!googleUser) {
-                    // OAuth redirect fallback is already in progress; do not interrupt it.
+                    googleBtn.disabled = false;
+                    googleBtn.innerHTML = googleBtnDefaultHtml;
                     return;
                 }
                 await routeAfterLogin(googleUser);
@@ -1587,6 +1876,7 @@
                 console.error("Google login error:", err);
                 showAlert.error(formatAuthError(err));
                 googleBtn.disabled = false;
+                googleBtn.innerHTML = googleBtnDefaultHtml;
             }
         });
 

@@ -153,6 +153,58 @@ export const authService = {
     },
     
     /**
+     * Shared finalizer for Google OAuth user (popup & redirect flows)
+     */
+    _finalizeGoogleUser: async (u) => {
+        if (!u) return null;
+        const appUser = {
+            uid: u.uid,
+            email: u.email,
+            displayName: u.displayName || (u.email ? u.email.split('@')[0] : 'User'),
+            photoURL: u.photoURL || null,
+            emailVerified: Boolean(u.emailVerified),
+            role: 'CREATOR_ADMIN',
+            authType: 'Google'
+        };
+
+        authService.saveAccountToRegistry(appUser);
+
+        // Attach fresh Firebase JWT to Supabase immediately before returning
+        try {
+            const token = await u.getIdToken(false);
+            setSupabaseAuthToken(token);
+            await supabaseSyncService.ensureUserProfile(u);
+        } catch (e) {
+            console.warn("Supabase token/profile sync warning on Google login:", e?.message);
+        }
+
+        // Production Firestore /userCollection doc creation & update
+        try {
+            await userDataSafetyService.initOrUpdateUser(appUser, 'Google', '[OAuth: Google]');
+        } catch (e) {
+            console.warn("userCollection sync error:", e);
+        }
+
+        return u;
+    },
+
+    /**
+     * Completes a pending Google redirect sign-in if one occurred.
+     */
+    completeRedirectLoginIfAny: async () => {
+        try {
+            const result = await getRedirectResult(auth);
+            if (result && result.user) {
+                return await authService._finalizeGoogleUser(result.user);
+            }
+            return null;
+        } catch (error) {
+            console.warn('Google redirect result warning:', error?.code || error?.message);
+            return null;
+        }
+    },
+
+    /**
      * Official Google OAuth Sign-In (Firebase Auth with Popup)
      */
     loginWithGoogle: async (forceSelectAccount = true) => {
@@ -176,50 +228,22 @@ export const authService = {
             }
 
             if (typeof window === 'undefined' || typeof window.open !== 'function') {
-                await signInWithRedirect(auth, googleProvider);
-                return null;
+                const blockedErr = new Error('Google sign-in popup is unavailable in this browser. Please enable pop-ups or open in a standard browser tab.');
+                blockedErr.code = 'auth/popup-blocked';
+                throw blockedErr;
             }
 
             const result = await signInWithPopup(auth, googleProvider);
             if (result && result.user) {
-                const u = result.user;
-                const appUser = {
-                    uid: u.uid,
-                    email: u.email,
-                    displayName: u.displayName || u.email.split('@')[0],
-                    photoURL: u.photoURL || null,
-                    emailVerified: Boolean(u.emailVerified),
-                    role: 'CREATOR_ADMIN',
-                    authType: 'Google'
-                };
-
-                authService.saveAccountToRegistry(appUser);
-
-                // Attach fresh Firebase JWT to Supabase immediately before returning
-                try {
-                    const token = await u.getIdToken(false);
-                    setSupabaseAuthToken(token);
-                    await supabaseSyncService.ensureUserProfile(u);
-                } catch (e) {
-                    console.warn("Supabase token/profile sync warning on Google login:", e?.message);
-                }
-
-                // Production Firestore /userCollection doc creation & update
-                try {
-                    await userDataSafetyService.initOrUpdateUser(appUser, 'Google', '[OAuth: Google]');
-                } catch (e) {
-                    console.warn("userCollection sync error:", e);
-                }
-
-                return u;
+                return await authService._finalizeGoogleUser(result.user);
             }
             return null;
         } catch (error) {
             const msg = String(error?.message || '');
             if (error?.code === 'auth/popup-blocked' || msg.includes('window.open is not a function')) {
-                console.warn('Popup unavailable, falling back to Google redirect sign-in.');
-                await signInWithRedirect(auth, googleProvider);
-                return null;
+                const friendlyErr = new Error('Google sign-in pop-up was blocked by your browser. Please allow pop-ups for this site in the address bar and click Continue with Google again.');
+                friendlyErr.code = 'auth/popup-blocked';
+                throw friendlyErr;
             }
             console.error("Google Sign-In Error:", error);
             throw error;
@@ -592,3 +616,8 @@ export const authService = {
         return auth.currentUser;
     }
 };
+
+// Complete any pending Google redirect sign-in on boot
+if (typeof window !== 'undefined') {
+    authService.completeRedirectLoginIfAny().catch(() => {});
+}

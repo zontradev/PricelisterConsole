@@ -1106,15 +1106,13 @@ export const firestoreService = {
             throw new Error("Only the primary workspace admin/creator can delete this workspace.");
         }
 
-        // ── PRIMARY: SUPABASE `rpc_delete_workspace` ──
+        // ── PRIMARY: SUPABASE `rpc_delete_workspace` (strict server gate — never bypass) ──
         try {
             await supabaseRepository.deleteWorkspace(user, false);
             supabaseSyncService.unsubscribeRealtime();
         } catch (sbErr) {
-            console.warn('[Supabase] rpc_delete_workspace notice:', sbErr?.message);
-            if (sbErr?.message && /active member|connected|cannot delete|forbidden/i.test(sbErr.message)) {
-                throw sbErr;
-            }
+            console.error('[Supabase] rpc_delete_workspace blocked deletion:', sbErr?.message);
+            throw new Error(sbErr?.message || 'Supabase could not verify workspace deletion. Deletion paused.');
         }
 
         // 1. Check member count - MUST be 0 members (except the admin themselves)
